@@ -245,13 +245,14 @@ function order(s,m,pv='',killer=''){
  return n;
 }
 function profile(level){
- if(level<=12)return {depth:1,maxMs:40,width:12,q:1,jitter:1800};
- if(level<=28)return {depth:1,maxMs:100,width:15,q:1,jitter:450};
- if(level<=45)return {depth:2,maxMs:240,width:20,q:2,jitter:150};
- if(level<=65)return {depth:3,maxMs:750,width:26,q:3,jitter:35};
- if(level<=80)return {depth:5,maxMs:2100,width:38,q:4,jitter:8};
- if(level<=92)return {depth:6,maxMs:4500,width:54,q:5,jitter:0};
- return {depth:8,maxMs:12000,width:64,q:6,jitter:0};
+ if(level<=12)return {depth:1,maxMs:45,width:12,q:1,jitter:1800};
+ if(level<=28)return {depth:1,maxMs:125,width:17,q:2,jitter:380};
+ if(level<=45)return {depth:2,maxMs:325,width:23,q:3,jitter:115};
+ if(level<=60)return {depth:3,maxMs:1050,width:32,q:4,jitter:30};
+ if(level<=74)return {depth:4,maxMs:1900,width:42,q:4,jitter:7};
+ if(level<=85)return {depth:5,maxMs:3500,width:48,q:5,jitter:0};
+ if(level<=94)return {depth:7,maxMs:7500,width:58,q:6,jitter:0};
+ return {depth:8,maxMs:14500,width:70,q:7,jitter:0};
 }
 // Verified opening sequences in USI square notation (files 9..1, ranks a..i).
 // Exact-board matching means a different human move never forces a book reply.
@@ -317,9 +318,11 @@ function bestMove(s,skill=60,config={}){
   checkTime();let stand=score(pos,pos.turn);
   const check=E.inCheck(pos,pos.turn);
   if(!check){if(stand>=beta)return beta;if(stand>alpha)alpha=stand;}
-  if(remaining<=0)return stand;
+  // A checked king must consider escape moves, even at the nominal leaf.
+  if(!check&&remaining<=0)return alpha;
   const moves=E.legalMoves(pos);
   if(!moves.length)return -MATE+ply;
+  if(check&&remaining<=-2)return stand; // bound emergency extensions
   const tactical=check?moves:moves.filter(m=>!m.drop&&(pos.board[m.to]||m.promote));
   tactical.sort((a,b)=>order(pos,b)-order(pos,a));
   for(const m of tactical.slice(0,check?28:12)){
@@ -515,14 +518,18 @@ function runStrongCPU(stamp){
   };
   strongWorker.onerror=error=>{console.warn('strong worker',error.message);if(stamp!==epoch)return;fallbackCPU(stamp,'軽量AI（高性能AIが起動しませんでした）');};
   const moves=session.s.trail.map(usiMove);
-  strongWorker.postMessage({id:stamp,moves,level:session.level,ms:clamp(session.time*1000,2000,30000)});
+  // Preserve the 1-100 scale: higher levels receive more engine time.
+  const fullMs=clamp(session.time*1000,2000,30000);
+  const fraction=session.level>=95?1:session.level>=85?.78:session.level>=75?.52:.32;
+  strongWorker.postMessage({id:stamp,moves,level:session.level,
+    ms:clamp(Math.round(fullMs*fraction),1000,30000)});
  }catch(err){console.warn('strong engine unavailable',err);fallbackCPU(stamp,'軽量AI（本格AIの実行に失敗）');}
 }
 function scheduleCPU(){clearCPU(true);if(!session||session.done||session.s.turn===session.side||modal)return;
  thinking=true;render();const stamp=++epoch;
  thinkTimer=setTimeout(()=>{
   if(stamp!==epoch||!session||session.done||modal)return;
-  if(session.level>=80)runStrongCPU(stamp);
+  if(session.level>=70)runStrongCPU(stamp);
   else fallbackCPU(stamp,'軽量AI（難易度設定）');
  },180);
 }
@@ -746,13 +753,14 @@ function order(s,m,pv='',killer=''){
  return n;
 }
 function profile(level){
- if(level<=12)return {depth:1,maxMs:40,width:12,q:1,jitter:1800};
- if(level<=28)return {depth:1,maxMs:100,width:15,q:1,jitter:450};
- if(level<=45)return {depth:2,maxMs:240,width:20,q:2,jitter:150};
- if(level<=65)return {depth:3,maxMs:750,width:26,q:3,jitter:35};
- if(level<=80)return {depth:5,maxMs:2100,width:38,q:4,jitter:8};
- if(level<=92)return {depth:6,maxMs:4500,width:54,q:5,jitter:0};
- return {depth:8,maxMs:12000,width:64,q:6,jitter:0};
+ if(level<=12)return {depth:1,maxMs:45,width:12,q:1,jitter:1800};
+ if(level<=28)return {depth:1,maxMs:125,width:17,q:2,jitter:380};
+ if(level<=45)return {depth:2,maxMs:325,width:23,q:3,jitter:115};
+ if(level<=60)return {depth:3,maxMs:1050,width:32,q:4,jitter:30};
+ if(level<=74)return {depth:4,maxMs:1900,width:42,q:4,jitter:7};
+ if(level<=85)return {depth:5,maxMs:3500,width:48,q:5,jitter:0};
+ if(level<=94)return {depth:7,maxMs:7500,width:58,q:6,jitter:0};
+ return {depth:8,maxMs:14500,width:70,q:7,jitter:0};
 }
 // Verified opening sequences in USI square notation (files 9..1, ranks a..i).
 // Exact-board matching means a different human move never forces a book reply.
@@ -818,9 +826,11 @@ function bestMove(s,skill=60,config={}){
   checkTime();let stand=score(pos,pos.turn);
   const check=E.inCheck(pos,pos.turn);
   if(!check){if(stand>=beta)return beta;if(stand>alpha)alpha=stand;}
-  if(remaining<=0)return stand;
+  // A checked king must consider escape moves, even at the nominal leaf.
+  if(!check&&remaining<=0)return alpha;
   const moves=E.legalMoves(pos);
   if(!moves.length)return -MATE+ply;
+  if(check&&remaining<=-2)return stand; // bound emergency extensions
   const tactical=check?moves:moves.filter(m=>!m.drop&&(pos.board[m.to]||m.promote));
   tactical.sort((a,b)=>order(pos,b)-order(pos,a));
   for(const m of tactical.slice(0,check?28:12)){
