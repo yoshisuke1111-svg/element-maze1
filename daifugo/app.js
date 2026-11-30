@@ -24,16 +24,17 @@ const suitLabel=card=>card.rank===16?'':E.SUIT_LABEL[card.suit]||'';
 let initial={};
 try{initial=JSON.parse(localStorage.getItem('daifugo-options-1')||'{}')||{};}catch{}
 let options=E.settings(initial);
-const CPU_DEFAULT_SKILL=65; // 強さは非公開固定値。後日管理画面で設定する。
+let cpuSkill=clamp(Math.round(Number(initial.cpuSkill)||75),1,100); // CPU only: actual skill is uncalibrated
 let myName=nickname(initial.myName||'あなた');
 let roomPlayers=4,initialCards=13;
 const maxInitial=()=>Math.min(13,Math.floor((52+options.jokers)/roomPlayers));
-const publicSettings=()=>({playerCount:roomPlayers,initialCards,rules:{...options}});
+const publicSettings=()=>({playerCount:roomPlayers,initialCards,cpuSkill,rules:{...options}});
 function setRoomSettings(data){
  if(!data||!Number.isInteger(data.playerCount)||data.playerCount<2||data.playerCount>6)return;
  roomPlayers=data.playerCount;
  options=E.settings(data.rules||{});
  initialCards=clamp(Number(data.initialCards)||13,1,maxInitial());
+ cpuSkill=clamp(Math.round(Number(data.cpuSkill)||75),1,100);
 }
 
 let mode='home',screen='home',full=null,display=null,mySeat=0;
@@ -41,7 +42,7 @@ let chosen=new Set(),message='',error='',roomCode='',lobbySeats=[],roomReady=fal
 let hostPeer=null,clientPeer=null,guestConn=null,connections=new Map(),tickets=new Map();
 let guestTicket='',generation=0,cpuTimer=null,guestLoading=false;
 const P=()=>window.Peer||window.peerjs?.Peer;
-function persist(){try{localStorage.setItem('daifugo-options-1',JSON.stringify({...options,myName}));}catch{}}
+function persist(){try{localStorage.setItem('daifugo-options-1',JSON.stringify({...options,myName,cpuSkill}));}catch{}}
 function cancelThinking(){if(cpuTimer){clearTimeout(cpuTimer);cpuTimer=null;}}
 function stopNetworking(){
  generation++;cancelThinking();
@@ -313,7 +314,7 @@ function scheduleCPU(){
    if(full.pending){
     E.resolveSpecial(full,seat,E.pickCPUSpecial(full,seat));
    }else{
-    const ids=E.pickCPU(full,seat,CPU_DEFAULT_SKILL);
+    const ids=E.pickCPU(full,seat,cpuSkill);
     if(ids)E.move(full,seat,ids);
     else E.pass(full,seat);
    }
@@ -413,6 +414,8 @@ function hostRoomSettingsMarkup(){
  '<label class="field-label" for="initial-cards">最初の手札<select id="initial-cards">'+Array.from({length:max},(_,i)=>i+1).map(n=>'<option value="'+n+'" '+(n===initialCards?'selected':'')+'>'+n+'枚 / 人</option>').join('')+'</select></label>'+
  '<label class="field-label" for="jokers">ジョーカー<select id="jokers">'+[0,1,2].map(n=>'<option value="'+n+'" '+(n===options.jokers?'selected':'')+'>'+n+'枚</option>').join('')+'</select></label></div>'+
  '<div class="soft-note">人数に応じて手札の上限が変わります。使わないカードは山札に残し、対局では使用しません。</div>'+
+ '<div class="panel-head rules-title">CPU の強さ</div><label class="field-label" for="cpu-skill">レベル '+cpuSkill+' / 100（目安）<input type="range" id="cpu-skill" min="1" max="100" step="1" value="'+cpuSkill+'" style="display:block;width:100%;min-height:40px;accent-color:#edc883"></label>'+
+ '<p class="soft-note">弱いCPUほど判断にばらつきがあり、強いCPUは残り手札と相手の枚数を考慮します。実力を保証する数値ではありません。</p>'+
  '<div class="panel-head rules-title">ローカルルール</div>'+ruleControlMarkup()+
  '<div class="soft-note">7渡し：次の人に手札を渡す。10捨て：カードを選んで捨てる。5飛ばし・6戻し・9リバース・都落ちも個別に選べます。</div></section>';
 }
@@ -426,6 +429,7 @@ function guestRoomSettingsMarkup(){
  return '<section class="panel"><div class="panel-head">部屋の設定</div><div class="info-item"><span>対局人数</span><strong>'+cfg.playerCount+'人</strong></div>'+
  '<div class="info-item"><span>最初の手札</span><strong>'+cfg.initialCards+'枚 / 人</strong></div>'+
  '<div class="info-item"><span>ジョーカー</span><strong>'+cfg.rules.jokers+'枚</strong></div>'+
+ '<div class="info-item"><span>CPUの強さ</span><strong>'+cfg.cpuSkill+' / 100</strong></div>'+
  '<p class="soft-note">採用ルール：'+esc(enabled.join('・')||'なし')+'</p><p class="hint">設定は部屋主のみ変更できます。</p></section>';
 }
 function homeMarkup(){
@@ -507,6 +511,8 @@ root.addEventListener('change',event=>{
   initialCards=clamp(Number(el.value)||13,1,maxInitial());error='';
  }else if(el.id==='jokers'){
   options.jokers=clamp(Number(el.value),0,2);initialCards=Math.min(initialCards,maxInitial());error='';
+ }else if(el.id==='cpu-skill'){
+  cpuSkill=clamp(Math.round(Number(el.value)||75),1,100);error='';
  }else if(el.dataset?.rule){
   options[el.dataset.rule]=el.checked;error='';
  }else return;
