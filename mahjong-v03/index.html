@@ -371,21 +371,67 @@ function scorePoints(base,dealer,tsumo){
 }
 function winTypes(p){const out=[],c=count(p.hand);for(let t=0;t<34;t++){if(c[t]===4)continue;c[t]++;if(winningShape(c,p.melds.length))out.push(t);c[t]--;}return out;}
 function furiten(p){const waits=winTypes(p);return p.tempFuriten||p.riichiFuriten||p.river.some(x=>waits.includes(ttype(x.id)));}
-function discardCandidates(p){
+function discardCandidates(p,visible=null){
   const c=count(p.hand),uniq=[...new Set(p.hand.map(ttype))];return uniq.map(t=>{c[t]--;const s=shanten(c,p.melds.length);let eff=0;
-    for(let u=0;u<34;u++){if(c[u]>=4)continue;c[u]++;if(shanten(c,p.melds.length)<s)eff+=4-c[u]+1;c[u]--;}
+    for(let u=0;u<34;u++){if(c[u]>=4)continue;c[u]++;if(shanten(c,p.melds.length)<s)eff+=visible?Math.max(0,4-visible[u]):4-c[u]+1;c[u]--;}
     c[t]++;return {t,s,eff};
   });
 }
-function chooseCpuDiscard(p, level, rng=Math.random){
-  if(p.riichi)return p.hand.length-1;
-  const options=discardCandidates(p),min=Math.min(...options.map(o=>o.s));let candidates=options.filter(o=>o.s===min);
-  const precision=level>=90?.96:Math.max(.35,level/110);
-  if(rng()>precision)candidates=options;
-  candidates.sort((a,b)=>b.eff-a.eff+((a.t>=27?0:rank(a.t)===1||rank(a.t)===9?1:0)-(b.t>=27?0:rank(b.t)===1||rank(b.t)===9?1:0))*.2);
-  let pick=candidates[0];if(rng()<(.5-precision/2))pick=candidates[Math.floor(rng()*Math.min(4,candidates.length))];
-  let idx=p.hand.findIndex(id=>ttype(id)===pick.t&&!isRed(id));if(idx<0)idx=p.hand.findIndex(id=>ttype(id)===pick.t);
-  return idx;
+function chooseCpuDiscard(p, level, rng=Math.random, game=null, allowedIndices=null){
+  if(p.riichi)return p.hand.length-1; // riichi tsumogiri
+  const strength=Math.max(1,Math.min(100,Number(level)||60));
+  const visible=game?count(p.hand):null;
+  if(game){
+    // Only public rivers, called/open melds and currently shown Dora indicators.
+    // Do not inspect any opponent's concealed hand or unknown wall tiles.
+    for(const q of game.players||[]){
+      for(const r of q.river||[])if(!r.called)visible[ttype(r.id)]++;
+      for(const m of q.melds||[])for(const id of m.tiles||[])visible[ttype(id)]++;
+    }
+    for(let i=0;i<=Math.min(4,game.kans||0);i++){
+      const id=game.dead?.[4+i*2];if(id!=null)visible[ttype(id)]++;
+    }
+  }
+  const all=discardCandidates(p,visible);
+  const allow=allowedIndices?new Set(allowedIndices.map(i=>ttype(p.hand[i]))):null;
+  const options=allow?all.filter(x=>allow.has(x.t)):all;
+  if(!options.length)return allowedIndices?.[0]??p.hand.length-1;
+  const min=Math.min(...options.map(x=>x.s));
+  const attacking=options.filter(x=>x.s<=min+(strength>=75?0:strength<34?1:0));
+  const use=attacking.length?attacking:options;
+  const own=count(p.hand);
+  const dora=game?doraOf(game):[];
+  const riichiOpp=game?.players?.filter(q=>q!==p&&q.riichi)||[];
+  const danger=(t,op)=>{
+    if(op.river?.some(r=>ttype(r.id)===t))return 0; // genbutsu (furiten)
+    if(t>=27)return Math.max(.22,1.1-(visible?.[t]||0)*.26);
+    const r=t%9;
+    const suji=(r>=3&&op.river?.some(x=>ttype(x.id)===t-3))||
+               (r<=5&&op.river?.some(x=>ttype(x.id)===t+3));
+    return Math.max(.24,1-(visible?.[t]||0)*.15)*(suji?.68:1);
+  };
+  const weighted=use.map(x=>{
+    let value=-x.s*170+x.eff*3.2;
+    // Fewer visible tiles = more realistic ukeire (improving draws).
+    if(x.s===0)value+=48;
+    if(x.t>=27&&own[x.t]>=2)value-=42; // keep honor triplet potential
+    if(own[x.t]>=3)value-=14;
+    if(dora.length)value-=dora.filter(d=>d===x.t).length*(strength>=70?65:38);
+    if(x.t>=27&&(x.t===27+(p.seat-game.dealer+4)%4||x.t===27+game.wind))value-=10;
+    const terminals=x.t<27&&(x.t%9===0||x.t%9===8);
+    if(terminals&&own[x.t]===1)value+=3;
+    if(riichiOpp.length){
+      const perThreat=riichiOpp.reduce((sum,q)=>sum+danger(x.t,q),0);
+      const defending=(p.melds.length>0||min>=2)?1.4:1;
+      value-=perThreat*(strength>=80?150:strength>=50?103:55)*defending;
+    }
+    const jitter=(rng()-.5)*(101-strength)*2.2;
+    return {...x,value:value+jitter};
+  }).sort((a,b)=>b.value-a.value);
+  const chosen=weighted[0];
+  let idx=p.hand.findIndex((id,i)=>(!allowedIndices||allowedIndices.includes(i))&&ttype(id)===chosen.t&&!isRed(id));
+  if(idx<0)idx=p.hand.findIndex((id,i)=>(!allowedIndices||allowedIndices.includes(i))&&ttype(id)===chosen.t);
+  return idx>=0?idx:(allowedIndices?.[0]??p.hand.length-1);
 }
 function canRiichiDiscard(game,p,idx){
   if(p.riichi||p.melds.some(m=>m.open)||p.score<1000||game.live.length<4)return false;
@@ -471,8 +517,8 @@ class Game {
   _nextAfterDiscard(){this.current=(this.lastDiscard.seat+1)%4;this.phase='draw';this.draw();}
   cpuPlay(){if(this.phase!=='play'||!this.active().bot)return false;
     const p=this.active();if(this.possibleTsumo()){this.tsumo();return true;}
-    if(!p.riichi){const candidates=this.possibleRiichi();if(candidates.length&&this.rng()<p.level/120){let pick=chooseCpuDiscard(p,p.level,this.rng);if(!candidates.includes(pick))pick=candidates[0];return this.discard(pick,true);}}
-    let idx=chooseCpuDiscard(p,p.level,this.rng);return this.discard(idx);}
+    if(!p.riichi){const candidates=this.possibleRiichi();if(candidates.length&&this.rng()<p.level/120){let pick=chooseCpuDiscard(p,p.level,this.rng,this,candidates);return this.discard(pick,true);}}
+    let idx=chooseCpuDiscard(p,p.level,this.rng,this);return this.discard(idx);}
   finishWin(seat,from,id,tsumo,score){if(!score)throw Error('アガリ判定失敗');
     const p=this.players[seat];this.phase='result';this.result={type:'win',seat,from,id,tsumo,score,detail:[]};
     if(!tsumo){let amt=score.pay.ron+this.honba*300;this.players[from].score-=amt;p.score+=amt;this.result.detail.push(`${this.players[from].name} → ${p.name}: ${amt.toLocaleString()}点`);}
