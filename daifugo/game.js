@@ -317,32 +317,86 @@ function legalMoves(s,playerId){
  walk(0);
  return out;
 }
+// Heuristics use only own cards and public information (hand sizes, table, rules).
+// Never inspect another player's cards to decide a CPU move.
+function handShape(cards,reverse){
+ const counts=Array(17).fill(0),bySuit={S:[],H:[],D:[],C:[]};
+ for(const c of cards){counts[c.rank]++;if(c.rank!==16)bySuit[c.suit]?.push(c.rank);}
+ let value=0;
+ for(let r=3;r<=15;r++){
+  if(counts[r]===2)value+=42;
+  if(counts[r]===3)value+=115;
+  if(counts[r]===4)value+=215;
+ }
+ // Consecutive same-suit runs can be played together, so avoid breaking them.
+ for(const ranks of Object.values(bySuit)){
+  ranks.sort((a,b)=>a-b);
+  let streak=1;
+  for(let i=1;i<=ranks.length;i++){
+   if(i<ranks.length&&ranks[i]===ranks[i-1]+1){streak++;continue;}
+   if(streak>=3)value+=(streak-2)*36;
+   streak=1;
+  }
+ }
+ // Powerful singles work as late-game control cards, especially in small hands.
+ const strong=reverse?[3,4,5]:[15,14,13];
+ for(const r of strong)value+=counts[r]*Math.max(0,12-(cards.length*1.1));
+ value+=counts[16]*175;
+ return value;
+}
 function pickCPU(s,playerId,skill=65,random=Math.random){
  const options=legalMoves(s,playerId);
  if(!options.length)return null;
- const p=s.players[playerId],opponents=s.players.filter(x=>x.id!==playerId&&x.hand.length>0);
- const danger=Math.min(...opponents.map(x=>x.hand.length),99)<=3;
- const weights=options.map(entry=>{
+ const level=Math.max(1,Math.min(100,Number(skill)||65));
+ const p=s.players[playerId],opponents=s.players.filter(x=>x.id!==playerId&&active(s,x.id));
+ const minOpponent=Math.min(99,...opponents.map(x=>x.hand.length));
+ const owner=s.table?.owner;
+ const ownerCards=owner==null?99:s.players[owner]?.hand.length??99;
+ const urgent=ownerCards<=2||minOpponent<=2;
+ const reverse=inversed(s),initialPotential=handShape(p.hand,reverse);
+ const originalCounts=Array(17).fill(0);
+ for(const c of p.hand)originalCounts[c.rank]++;
+ const scored=options.map(entry=>{
   const {ids,combo}=entry,removed=new Set(ids);
   const remaining=p.hand.filter(c=>!removed.has(c.id));
-  const jokerCount=combo.jokerCount,power=combo.rank===16?16:inversed(s)?18-combo.rank:combo.rank;
-  let score=combo.count*105 - power*5 - jokerCount*105;
-  if(remaining.length===0)score+=100000;
-  if(combo.type==='run')score+=combo.count*32;
-  if(combo.fourNatural&&s.rules.revolution)score+=40;
-  if(combo.hasEight&&s.rules.eightCut)score+=danger?115:22;
-  if(danger&&s.table)score+=125;
-  // Preserve natural pairs/triples when not finishing.
-  const counts={};for(const c of p.hand)if(c.rank!==16)counts[c.rank]=(counts[c.rank]||0)+1;
-  if(combo.type==='set'&&combo.count===1&&counts[combo.rank]>=2)score-=60;
-  if(!s.table&&combo.count===1&&combo.rank>=14)score-=120;
-  if(s.rules.spadeThree&&s.table?.rank===16&&combo.rank===3)score+=1000;
-  return {entry,score:score+(random()-.5)*Math.max(0,100-skill)*8};
+  const power=combo.rank===16?17:reverse?18-combo.rank:combo.rank;
+  let value=combo.count*122 - power*(s.table?6.8:9.5) - combo.jokerCount*145;
+  if(!remaining.length)value+=100000;
+  if(combo.type==='run')value+=combo.count*34;
+  if(combo.fourNatural&&s.rules.revolution)value+=s.revolution?-65:35;
+  if(combo.hasEight&&s.rules.eightCut)value+=urgent?190:55;
+  if(combo.hasEleven&&s.rules.elevenBack)value+=reverse?-10:8;
+  if(s.rules.fiveSkip&&ids.some(id=>p.hand.find(c=>c.id===id)?.rank===5))value+=ownerCards<=3?85:16;
+  if(s.rules.nineReverse&&ids.some(id=>p.hand.find(c=>c.id===id)?.rank===9))value+=12;
+  if(s.rules.tenDiscard&&ids.some(id=>p.hand.find(c=>c.id===id)?.rank===10))value+=38;
+  if(s.table&&urgent)value+=Math.max(40,150-minOpponent*25);
+  // Keep pairs, triples and potential straights unless the endgame is urgent.
+  if(combo.type==='set'&&combo.count===1&&originalCounts[combo.rank]>=2)
+   value-=originalCounts[combo.rank]===4?145:originalCounts[combo.rank]===3?95:65;
+  if(!s.table&&combo.count===1&&power>=14)value-=130;
+  if(remaining.length && level>=48){
+   value+=(handShape(remaining,reverse)-initialPotential)*(level/100)*.82;
+  }
+  if(s.rules.spadeThree&&s.table?.rank===16&&combo.rank===3&&combo.signature==='S')value+=900;
+  const noise=(random()-.5)*Math.pow((100-level)/100,1.5)*320;
+  return {entry,score:value+noise};
  });
- weights.sort((a,b)=>b.score-a.score);
- // Easier CPU selects a wider range of legal choices.
- const index=skill>=65?0:Math.floor(random()*Math.min(weights.length,1+Math.floor((65-skill)/7)));
- return weights[index].entry.ids;
+ scored.sort((a,b)=>b.score-a.score);
+ const top=scored[0];
+ if(s.table && !urgent && level>=48 && p.hand.length>=4){
+  // Passing can save a Joker or a two when beating the current single
+  // would waste an important finisher. Always avoid this in urgent endgames.
+  const candidate=top.entry.combo;
+  const veryHigh=candidate.count===1 &&
+    (candidate.rank===16 || (!reverse&&candidate.rank===15) || (reverse&&candidate.rank===3));
+  if(veryHigh && s.table.rank!==16 && ownerCards>3){
+   const conserve=candidate.rank===16?.78:.43;
+   if(random()<conserve*(level/100))return null;
+  }
+ }
+ // Weaker CPUs may choose a non-optimal legal alternative.
+ const spread=level>=78?1:level>=50?Math.min(2,scored.length):Math.min(4,scored.length);
+ return scored[Math.floor(random()*spread)].entry.ids;
 }
 function publicView(s,seat){
  const player=s.players[seat];
