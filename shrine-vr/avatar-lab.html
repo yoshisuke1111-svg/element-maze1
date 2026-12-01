@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>アバター試作室 | 山上の神社</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f0e8;color:#2a342b;font-family:system-ui,sans-serif}header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px;border-bottom:1px solid #d7d2c5}header h1{font-family:serif;font-size:20px;letter-spacing:.08em;margin:0}a{color:#49604b}main{max-width:1100px;margin:auto;padding:16px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(260px,.8fr);gap:20px}.stage{position:relative;min-height:400px;height:min(72vh,680px);background:linear-gradient(#d7e2df,#e8e8da);border:1px solid #b8c1b6;border-radius:8px;overflow:hidden}canvas{display:block;width:100%;height:100%;touch-action:none}.stage-note{position:absolute;bottom:12px;left:0;right:0;text-align:center;pointer-events:none;font-size:12px;color:#43584a}.settings{min-width:0}h2{font-family:serif;font-size:17px;margin:16px 0 9px}h2:first-child{margin-top:0}p{line-height:1.6;font-size:13px;margin:8px 0;color:#526052}button,select,input[type=file]{font:inherit;max-width:100%}button,select{padding:10px 12px;border:1px solid #b6b9a9;background:#fffdf7;border-radius:6px;color:#2a342b}button{cursor:pointer}button:active{background:#dddccf}button.primary{background:#4d6951;border-color:#4d6951;color:white}button:disabled{opacity:.6}.buttons{display:flex;flex-wrap:wrap;gap:8px}label.control{display:grid;grid-template-columns:74px 1fr 40px;align-items:center;gap:8px;margin:10px 0;font-size:13px}input[type=range]{width:100%;accent-color:#526b52}input[type=color]{width:100%;height:35px;border:1px solid #b6b9a9;border-radius:4px}select{width:100%}.divider{border-top:1px solid #d7d2c5;margin-top:16px;padding-top:12px}.status{padding:10px 12px;background:#e6e9de;border-radius:6px;overflow-wrap:anywhere;color:#34453a}.error{background:#f4e2df;color:#873d37}#modelInfo{font-size:12px}#material{display:block;margin:8px 0}.file{display:block;margin:10px 0}.credits{font-size:11px;color:#657162}#loading{position:absolute;inset:0;display:grid;place-items:center;padding:20px;text-align:center;color:#35483a;background:#dce5dfb0;pointer-events:none}#loading[hidden]{display:none}#warning{color:#9b482f}@media(max-width:700px){main{display:block;padding:10px}.stage{min-height:280px;height:49vh;position:sticky;top:0;z-index:1}.settings{padding:12px 2px}header{padding:10px 12px}header h1{font-size:18px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/","@pixiv/three-vrm":"https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.5.5/lib/three-vrm.module.min.js"}}</script>
+</head><body>
+<header><h1>アバター試作室</h1><a href="./">神社へ戻る</a></header>
+<main><div class="stage"><canvas id="view" aria-label="3Dアバター"></canvas><div id="loading">3D描画の準備中…</div><div class="stage-note">ドラッグで回転・拡大縮小</div></div>
+<section class="settings">
+<h2>モデル</h2><div class="buttons"><button class="primary" id="sample">サンプルの女の子</button><button id="seed">別の公式サンプル</button></div>
+<label class="file">自分のVRMを読み込む <input id="file" type="file" accept=".vrm,model/gltf-binary"></label>
+<p>手元のVRMファイルはこの端末だけで読み込みます。アップロードや他の参加者への送信はしません。30MB以内の自己利用・改変が許可されたモデルをご使用ください。</p>
+<p id="status" class="status" role="status">初期化中</p><p id="modelInfo"></p>
+<h2 class="divider">表情・動き</h2><div class="buttons" id="poses"><button data-pose="idle">待機</button><button data-pose="walk">歩く</button><button data-pose="wave">手を振る</button></div>
+<label for="expression" class="control"><span>表情</span><select id="expression"><option value="neutral">通常</option><option value="happy">笑顔</option><option value="surprised">驚き</option><option value="sad">悲しい</option><option value="angry">怒り</option></select><span></span></label>
+<label class="control">視線・首<input id="look" type="range" min="-45" max="45" value="0"><output id="lookOut">0°</output></label>
+<label class="control">身長比<input id="height" type="range" min="85" max="115" value="100"><output id="heightOut">100%</output></label>
+<div class="buttons"><button id="front">正面</button><button id="closeup">顔アップ</button><button id="fullbody">全身</button></div>
+<h2 class="divider">色の調整（試作）</h2><label for="material">モデルに含まれる素材</label><select id="material" disabled><option value="">モデルを読み込んでください</option></select>
+<label class="control">色合い<input id="tint" type="color" value="#ffffff" disabled><span></span></label>
+<div class="buttons"><button id="resetColor">色を元に戻す</button><button id="resetAll">設定リセット</button></div>
+<p>素材の色を重ねるテストです。髪型・衣装そのものを交換する機能はまだありません。色の調整もモデルによって異なります。</p>
+<p id="warning"></p>
+<p class="credits">サンプル：β Ver AvatarSample_1 / Sendagaya Shibu © pixiv Inc.（CC0、<a href="https://vroid.pixiv.help/hc/ja/articles/360012381793">利用条件</a>、<a href="https://github.com/madjin/vrm-samples">モデル配布元</a>）。Seed-san model by VirtualCast, Inc.（<a href="https://vrm.dev/licenses/1.0/">VRM Public License 1.0</a>、<a href="https://github.com/vrm-c/vrm-specification/tree/master/samples/Seed-san">公式モデル</a>）。Three.js / @pixiv/three-vrm（MIT）。</p>
+<p class="credits">神社本編とは独立したVRM描画検証ページ。設定はまだ神社に反映されません。</p>
+</section></main>
+<script>
+(function(){const el=document.getElementById('status'),box=document.getElementById('loading');window.addEventListener('error',e=>{if(e.message){el.textContent='描画エラー: '+e.message;el.classList.add('error');box.textContent='描画エラー';box.hidden=false;}});window.addEventListener('unhandledrejection',e=>{el.textContent='処理エラー: '+String(e.reason?.message||e.reason);el.classList.add('error');});})();
+</script>
+<script type="module">
+const $=id=>document.getElementById(id), canvas=$('view');
+const SAMPLE='https://raw.githubusercontent.com/madjin/vrm-samples/master/vroid/beta/Sendagaya_Shibu.vrm';
+const SEED='https://raw.githubusercontent.com/vrm-c/vrm-specification/master/samples/Seed-san/vrm/Seed-san.vrm';
+const MAX_BYTES=30*1024*1024;
+let active=null,pose='idle',loadSeq=0,materials=[],baseColors=new Map(),renderer,scene,camera,controls,THREE,VRMUtils,loader;
+let busy=false,frontAngle=0,frameId=0,prev=0,clock=0,baseHeight=1.6,baseCenter=0,paused=false;
+function status(s,err=false){$('status').textContent=s;$('status').classList.toggle('error',err);}
+function overlay(s){$('loading').hidden=!s;$('loading').textContent=s||'';}
+function loading(v){busy=v;for(const x of ['sample','seed','file'])$(x).disabled=v;}
+function validateGLB(ab){
+ if(ab.byteLength<20||ab.byteLength>MAX_BYTES)throw Error('30MB以内のVRMを選択してください。');
+ const d=new DataView(ab);if(d.getUint32(0,true)!==0x46546c67||d.getUint32(4,true)!==2||d.getUint32(8,true)!==ab.byteLength)throw Error('有効なVRM/GLB形式ではありません。');
+ const length=d.getUint32(12,true);if(length<2||20+length>ab.byteLength||d.getUint32(16,true)!==0x4e4f534a)throw Error('モデルのJSONが不正です。');
+ const j=JSON.parse(new TextDecoder().decode(new Uint8Array(ab,20,length)));
+ if(!j.extensions?.VRM&&!j.extensions?.VRMC_vrm)throw Error('VRM 0.x / 1.0の人型モデルを選択してください。');
+ for(const a of [...(j.buffers||[]),...(j.images||[])])if(a.uri&&!a.uri.startsWith('data:'))throw Error('外部ファイル付きVRMには対応していません。');
+ return j;
+}
+function clearModel(){if(active){scene.remove(active.scene);VRMUtils.deepDispose(active.scene);active=null;}materials=[];baseColors.clear();$('material').replaceChildren(new Option('モデルを読み込んでください',''));$('material').disabled=true;$('tint').disabled=true;}
+function buildMaterials(vrm){materials=[];baseColors.clear();vrm.scene.traverse(n=>{if(!n.isMesh)return;for(const m of Array.isArray(n.material)?n.material:[n.material])if(m?.color?.isColor&&!materials.includes(m)){materials.push(m);baseColors.set(m,m.color.clone());}});
+ $('material').replaceChildren(new Option('素材を選択',''));materials.forEach((m,i)=>{$('material').append(new Option(m.name||('素材 '+(i+1)),String(i)));});$('material').disabled=!materials.length;$('tint').disabled=true;
+}
+function frameModel(close=false){if(!active)return;const scale=active.scene.scale.y||1,h=baseHeight*scale,y=baseCenter*scale;controls.target.set(0,close?h*.86:y,0);const dist=close?Math.max(.65,h*.55):Math.max(2.5,h*1.75);camera.position.set(Math.sin(frontAngle)*dist,controls.target.y+(close?.025:.05),Math.cos(frontAngle)*dist);controls.minDistance=.35;controls.maxDistance=10;controls.update();}
+async function loadBytes(ab,label){
+ const seq=++loadSeq;let next=null;
+ try{
+  validateGLB(ab);status('VRMの骨格・表情を読み込み中…');overlay('モデルを展開中…');
+  const gltf=await loader.parseAsync(ab,'');next=gltf.userData.vrm;
+  if(!next)throw Error('VRMデータが読み込めませんでした。');
+  if(seq!==loadSeq){VRMUtils.deepDispose(next.scene);return;}
+  VRMUtils.rotateVRM0(next);
+  try{VRMUtils.removeUnnecessaryVertices(next.scene);VRMUtils.combineMorphs(next);VRMUtils.combineSkeletons(next.scene);}catch(e){console.warn('model optimization:',e);}
+  next.scene.traverse(n=>{n.frustumCulled=false;});
+  next.scene.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(next.scene);
+  if(!Number.isFinite(bounds.min.y)||!Number.isFinite(bounds.max.y)||bounds.isEmpty())throw Error('モデルの形状を取得できません。');
+  baseHeight=Math.max(.4,bounds.max.y-bounds.min.y);baseCenter=(bounds.max.y+bounds.min.y)/2;
+  clearModel();active=next;next=null;scene.add(active.scene);$('height').value='100';$('heightOut').value='100%';$('expression').value='neutral';$('look').value='0';$('lookOut').value='0°';pose='idle';frontAngle=0;
+  buildMaterials(active);frameModel();const meta=active.meta||{};$('modelInfo').textContent=(meta.name||meta.title||label)+' / '+(ab.byteLength/1048576).toFixed(1)+'MB / '+(meta.metaVersion==='0'?'VRM 0.x':'VRM 1.0');
+  status('読み込み完了：'+label);overlay('');
+ }catch(e){if(next)VRMUtils.deepDispose(next.scene);if(seq===loadSeq){status('読み込めませんでした：'+e.message,true);overlay(active?'':'モデルの読み込みに失敗しました');}}
+ finally{if(seq===loadSeq)loading(false);}
+}
+async function sample(url,label){if(busy||!loader)return;loading(true);status('サンプルを読み込み中…');overlay('サンプルを取得中…');try{const r=await fetch(url,{signal:AbortSignal.timeout(45000)});if(!r.ok)throw Error('HTTP '+r.status);const size=Number(r.headers.get('content-length'));if(size>MAX_BYTES)throw Error('ファイルが大きすぎます。');await loadBytes(await r.arrayBuffer(),label);}catch(e){status('サンプルを取得できません：'+e.message,true);overlay(active?'':'サンプル取得に失敗。VRMファイルを選択できます。');loading(false);}}
+function bone(n,x=0,y=0,z=0){const b=active.humanoid?.getNormalizedBoneNode(n);if(b)b.rotation.set(x,y,z);}
+function animate(dt){
+ if(!active)return;clock+=dt;const t=clock,w=pose==='walk',wave=pose==='wave',s=Math.sin(t*6.2),c=Math.cos(t*6.2),breath=Math.sin(t*2.1);
+ bone('hips',0,w?.035*s:0,0);bone('spine',w?.06:0,0,.012*breath);bone('chest',.012*breath,0,0);
+ bone('neck',.025*breath,Number($('look').value)*Math.PI/180*.7,0);bone('head',.02*Math.sin(t*1.4),Number($('look').value)*Math.PI/180*.3,0);
+ bone('leftUpperArm',w?.27*s:0,0,-1.15);bone('rightUpperArm',wave?-.2:(w?-.27*s:0),0,wave?-.20:1.15);
+ bone('leftLowerArm',0,0,-.12);bone('rightLowerArm',wave?-.3:0,0,wave?-1.05+.22*Math.sin(t*9):.12);
+ bone('leftUpperLeg',w?.32*s:0,0,0);bone('rightUpperLeg',w?-.32*s:0,0,0);bone('leftLowerLeg',w?Math.max(0,-s)*.42:0);bone('rightLowerLeg',w?Math.max(0,s)*.42:0);
+ const em=active.expressionManager;if(em){for(const e of ['happy','sad','angry','surprised','relaxed'])if(em.getExpression(e))em.setValue(e,$('expression').value===e?.8:0);if(em.getExpression('blink')){const k=t%4.5;em.setValue('blink',k<.16?Math.sin(Math.PI*k/.16):0);}}
+ active.update(dt);
+}
+function resize(){const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);if(renderer.domElement.width!==Math.floor(w*renderer.getPixelRatio())||renderer.domElement.height!==Math.floor(h*renderer.getPixelRatio())){renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}}
+function frame(now){frameId=requestAnimationFrame(frame);if(paused||document.hidden){prev=now;return;}if(now-prev<29)return;const dt=Math.min(.05,Math.max(0,(now-prev)/1000));prev=now;try{resize();animate(dt);controls.update();renderer.render(scene,camera);}catch(e){paused=true;status('描画を停止しました：'+e.message,true);overlay('描画停止。ページを再読み込みしてください。');}}
+async function init(){
+ try{
+  if(!canvas.getContext('webgl2',{alpha:false,antialias:false}))throw Error('WebGL2に対応したブラウザが必要です。');
+  THREE=await import('three');const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');const {OrbitControls}=await import('three/addons/controls/OrbitControls.js');const v=await import('@pixiv/three-vrm');VRMUtils=v.VRMUtils;
+  renderer=new THREE.WebGLRenderer({canvas,context:canvas.getContext('webgl2'),antialias:false,alpha:false,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.35));renderer.outputColorSpace=THREE.SRGBColorSpace;
+  scene=new THREE.Scene();scene.background=new THREE.Color(0xdce5dd);camera=new THREE.PerspectiveCamera(32,1,.025,50);camera.position.set(0,1,3);controls=new OrbitControls(camera,canvas);controls.target.set(0,.85,0);controls.enableDamping=true;controls.enablePan=false;controls.update();
+  scene.add(new THREE.HemisphereLight(0xffffff,0xc8c5bb,1.4));const light=new THREE.DirectionalLight(0xfff8ec,2.0);light.position.set(3,4,5);scene.add(light);const fill=new THREE.DirectionalLight(0xd8e8ff,.65);fill.position.set(-3,2,-2);scene.add(fill);
+  loader=new GLTFLoader();loader.register(parser=>new v.VRMLoaderPlugin(parser));
+  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();paused=true;status('グラフィックスの描画が中断されました。再読み込みしてください。',true);overlay('描画中断');});
+  $('sample').onclick=()=>sample(SAMPLE,'Sendagaya Shibu');$('seed').onclick=()=>sample(SEED,'Seed-san');
+  $('file').onchange=async e=>{const f=e.target.files?.[0];if(!f||busy)return;if(f.size>MAX_BYTES){status('30MB以内のファイルを選択してください。',true);e.target.value='';return;}loading(true);try{await loadBytes(await f.arrayBuffer(),f.name);}catch(err){status(err.message,true);loading(false);}finally{e.target.value='';}};
+  $('poses').onclick=e=>{if(e.target.dataset.pose)pose=e.target.dataset.pose;};
+  $('look').oninput=e=>$('lookOut').value=e.target.value+'°';
+  $('height').oninput=e=>{$('heightOut').value=e.target.value+'%';if(active)active.scene.scale.setScalar(Number(e.target.value)/100);};
+  $('front').onclick=()=>{frontAngle=0;frameModel();};$('closeup').onclick=()=>{frontAngle=0;frameModel(true);};$('fullbody').onclick=()=>frameModel();
+  $('material').onchange=e=>{const m=e.target.value===''?null:materials[Number(e.target.value)];$('tint').disabled=!m;$('tint').value=m?'#'+m.color.getHexString():'#ffffff';};
+  $('tint').oninput=e=>{if($('material').value==='')return;const m=materials[Number($('material').value)];if(m)m.color.set(e.target.value);};
+  $('resetColor').onclick=()=>{for(const [m,c] of baseColors)m.color.copy(c);$('material').value='';$('tint').disabled=true;};
+  $('resetAll').onclick=()=>{$('height').value='100';$('heightOut').value='100%';if(active)active.scene.scale.setScalar(1);$('look').value='0';$('lookOut').value='0°';$('expression').value='neutral';pose='idle';$('resetColor').click();frontAngle=0;frameModel();};
+  status('3D準備完了。モデルを選択してください。');overlay('モデルを選択してください');prev=performance.now();frameId=requestAnimationFrame(frame);sample(SAMPLE,'Sendagaya Shibu');
+ }catch(e){status('3Dを起動できません：'+e.message,true);overlay('3D描画を起動できません');loading(false);}
+}
+init();
+</script></body></html>
