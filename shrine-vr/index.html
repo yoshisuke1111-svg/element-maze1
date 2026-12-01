@@ -3,9 +3,9 @@
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080e15;color:#e8f5ff;font-family:system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:auto}canvas{touch-action:none;display:block;width:100%;height:100%;position:absolute;inset:0}#top{position:absolute;top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));display:flex;gap:8px;justify-content:space-between;pointer-events:none;align-items:flex-start}#brand{font-size:13px;letter-spacing:.15em;text-shadow:0 1px 5px #000}#brand small{display:block;letter-spacing:0;color:#b9d3e0;font-size:11px}button{font:inherit;color:inherit;background:#142635ee;border:1px solid #416176;border-radius:10px;padding:10px 13px;cursor:pointer;touch-action:manipulation}button:active{background:#275875}#top button{pointer-events:auto}#panel{position:absolute;inset:0;display:grid;place-items:center;background:#030a12b8;overflow:auto;touch-action:pan-y;padding:12px}#panel[hidden]{display:none}.card{width:min(100%,470px);max-height:100%;overflow:auto;background:#101d2bf5;border:1px solid #4b7085;border-radius:18px;padding:20px;box-shadow:0 15px 80px #0008}h1{font-size:30px;line-height:1;margin:0 0 7px;letter-spacing:.12em}p{font-size:13px;line-height:1.6;color:#c5d6e0;margin:10px 0}strong{color:#fff} .buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px}.primary{background:#12616b;border-color:#4ac6c2;font-weight:700}.setting{display:flex;align-items:center;gap:10px;font-size:13px;margin:12px 0}.setting input{flex:1;min-width:30px;accent-color:#52d8ca}.setting output{min-width:44px;text-align:right}.setting span{min-width:67px}#status{font-size:12px;color:#a8dcd5;min-height:1.5em}#hud{position:absolute;left:0;right:0;top:0;bottom:0;pointer-events:none}.eye{position:absolute;top:0;height:100%;display:grid;place-items:center}.reticle{width:27px;height:27px;position:relative;border-radius:50%;background:conic-gradient(#75fff3 var(--progress,0%),transparent 0);display:grid;place-items:center;filter:drop-shadow(0 0 3px #000)}.reticle:before{content:'';width:21px;height:21px;background:#0003;border:1px solid #fff9;border-radius:50%}.reticle:after{content:'';width:4px;height:4px;border-radius:50%;background:#fff;position:absolute}.eye .msg{position:absolute;top:calc(50% + 24px);width:95%;text-align:center;font-size:12px;text-shadow:0 1px 4px #000,0 1px 3px #000}.eye .hint{position:absolute;bottom:9%;font-size:11px;text-align:center;width:90%;color:#d3e9f4;text-shadow:0 1px 4px #000}.stereo #brand{display:none}.stereo #top{justify-content:flex-end}.stereo #line{display:block}#line{display:none;position:absolute;top:0;bottom:0;left:50%;width:1px;background:#000;pointer-events:none}#error{position:absolute;inset:0;display:none;place-items:center;padding:30px;background:#101d2b;text-align:center} @media(max-height:440px){.card{padding:12px 16px}h1{font-size:23px}p{margin:5px 0}.setting{margin:5px 0}.buttons button{padding:7px 8px}} 
 #brand{font-size:14px;color:#fff4dc}#top button{background:#1e3029a8;border-color:#d4dbc36b;font-size:12px}#panel{background:#1529217d}.card{background:#23342df2;border-color:#a9b99b;border-radius:12px}h1{font-family:serif;letter-spacing:.18em;font-weight:500}.primary{background:#964b3d;border-color:#d7a17c}.reticle{width:17px;height:17px;background:transparent;opacity:.8}.reticle:before{width:13px;height:13px;background:transparent}.reticle:after{width:3px;height:3px}.eye .hint{font-size:11px;color:#fff9e6;bottom:6%}.eye .msg{font-size:11px;top:calc(50% + 16px)}.walking .reticle:before{border-color:#e8d99b;background:#f2d78233}
-#walkControls{position:absolute;inset:0;pointer-events:none}#walkControls[hidden]{display:none}.walkButton{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);min-width:106px;min-height:53px;padding:12px 20px;border-radius:32px;background:#1e3029ba;border:1px solid #dfd7bca8;box-shadow:0 2px 12px #0005;pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-size:15px;font-weight:600}.walkButton:active,.walking .walkButton{background:#a66b45dd;border-color:#f5d4a5}.walkButton[data-eye="1"]{display:none}.stereo .walkButton[data-eye="0"]{left:25%}.stereo .walkButton[data-eye="1"]{display:block;left:75%}.stereo .walkButton{min-width:82px;min-height:42px;padding:8px 14px;font-size:12px}.eye .hint{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 65px)}.stereo .eye .hint{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 51px)}#codeForm{margin:12px 0;display:flex;align-items:center;gap:8px}#codeForm input{min-width:0;flex:1;border:1px solid #a9b99b66;background:#14231e;color:#fff;font:inherit;border-radius:8px;padding:10px;-webkit-user-select:text;user-select:text;-webkit-touch-callout:default;touch-action:auto}#codeForm button{flex-shrink:0}#modeStatus{color:#e9d4ab;font-size:12px;margin:6px 0}.card{touch-action:pan-y}
+#walkControls{position:absolute;inset:0;pointer-events:none}#walkControls[hidden]{display:none}.walkButton{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);min-width:106px;min-height:53px;padding:12px 20px;border-radius:32px;background:#1e3029ba;border:1px solid #dfd7bca8;box-shadow:0 2px 12px #0005;pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-size:15px;font-weight:600}.walkButton:active,.walking .walkButton{background:#a66b45dd;border-color:#f5d4a5}.walkButton[data-eye="1"]{display:none}.stereo .walkButton[data-eye="0"]{left:25%}.stereo .walkButton[data-eye="1"]{display:block;left:75%}.stereo .walkButton{min-width:82px;min-height:42px;padding:8px 14px;font-size:12px}.eye .hint{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 65px)}.stereo .eye .hint{display:none}.stereo .eye .msg{font-size:10px}.stereo .reticle{opacity:.65}#codeForm{margin:12px 0;display:flex;align-items:center;gap:8px}#codeForm input{min-width:0;flex:1;border:1px solid #a9b99b66;background:#14231e;color:#fff;font:inherit;border-radius:8px;padding:10px;-webkit-user-select:text;user-select:text;-webkit-touch-callout:default;touch-action:auto}#codeForm button{flex-shrink:0}#modeStatus{color:#e9d4ab;font-size:12px;margin:6px 0}.card{touch-action:pan-y}
 #skinSettings{border:1px solid #9ba78a55;border-radius:9px;padding:10px;margin:12px 0;background:#17272055}#skinSettings label{display:flex;align-items:center;gap:10px;font-size:13px}#skinChoice{flex:1;min-width:0;background:#172720;color:#fff7e7;border:1px solid #a9b99b77;border-radius:7px;font:inherit;padding:9px}#skinHint{font-size:11px;color:#cbd7c4;margin:6px 0}#skinDetails summary{font-size:13px;cursor:pointer;padding:8px 0}#skinPreview{display:block;position:relative;inset:auto;width:100%;height:220px;border-radius:8px;background:#c2cdbf;touch-action:none}#skinPreviewHelp{font-size:11px;text-align:center;margin:4px 0}#modeCode{font-size:16px}
-</style></head><body><canvas id="scene"></canvas><div id="hud"></div><div id="line"></div><div id="walkControls" hidden><button class="walkButton" data-eye="0" type="button" aria-label="長押しして前進">歩く</button><button class="walkButton" data-eye="1" type="button" aria-label="長押しして前進">歩く</button></div><div id="top"><div id="brand">山上の神社<small id="live">手動視点</small><small id="onlineStatus" aria-live="polite">単独プレイ</small></div><button id="menu">設定 / 終了</button></div><div id="panel"><div class="card"><h1>山上の神社</h1><p>山の上の静かな神社。歩くボタンを長押しして、見ている方向へ進もう。</p><div class="buttons"><button class="primary" id="vr">VR モード</button><button id="normal">通常モード</button><button id="sensor">センサーを有効化</button><button id="reset">正面・位置リセット</button></div><label class="setting"><span>目の間隔</span><input id="ipd" type="range" min="50" max="75" value="64"><output id="ipdval">64 mm</output></label><label class="setting"><span>視野角</span><input id="fov" type="range" min="55" max="100" value="72"><output id="fovval">72°</output></label><form id="codeForm"><input id="modeCode" type="text" inputmode="text" maxlength="32" autocomplete="off" spellcheck="false" aria-label="コード入力" placeholder="コード入力" required><button type="submit">入力</button></form><p id="modeStatus" role="status">通常モード</p><section id="skinSettings"><label for="skinChoice">スキン<select id="skinChoice"><option value="standard">旅人（通常）</option></select></label><p id="skinHint" hidden></p><details id="skinDetails"><summary>3Dで自分の姿を確認</summary><canvas id="skinPreview" aria-label="スキンの3Dプレビュー"></canvas><p id="skinPreviewHelp">ドラッグで回転</p></details></section><p id="connectionStatus">通信：未接続</p><p style="font-size:11px">オンライン接続時は、仮想空間内の位置・向き・移動状態がほかの参加者に共有されます。</p><p id="status" role="status"></p><p>歩くボタンを長押しで前進、指を離すと停止。スマホは横向き推奨。センサーを許可すると首振りで視点を操作できます。手動ではドラッグで見回し、PCではWASDでも移動できます。VRは座ったまま短時間でお試しください。</p><div class="buttons"><button id="full">全画面（対応端末）</button><button id="resume">設定を閉じる</button></div><p style="font-size:10px;text-align:right">作成者：鈾　/　Prototype 05.2</p></div></div><div id="error"></div>
+</style></head><body><canvas id="scene"></canvas><div id="hud"></div><div id="line"></div><div id="walkControls" hidden><button class="walkButton" data-eye="0" type="button" aria-label="長押しして前進">歩く</button><button class="walkButton" data-eye="1" type="button" aria-label="長押しして前進">歩く</button></div><div id="top"><div id="brand">山上の神社<small id="live">手動視点</small><small id="onlineStatus" aria-live="polite">単独プレイ</small></div><button id="menu">設定 / 終了</button></div><div id="panel"><div class="card"><h1>山上の神社</h1><p>山の上の静かな神社。歩くボタンを長押しして、見ている方向へ進もう。</p><div class="buttons"><button class="primary" id="vr">ゴーグル用 VR</button><button id="normal">一画面モード</button><button id="sensor">センサーを有効化</button><button id="reset">正面・位置リセット</button></div><label class="setting"><span>目の間隔</span><input id="ipd" type="range" min="50" max="75" value="64"><output id="ipdval">64 mm</output></label><label class="setting"><span>視野角</span><input id="fov" type="range" min="55" max="100" value="72"><output id="fovval">72°</output></label><label class="setting"><span>立体視焦点</span><input id="focus" type="range" min="2" max="12" step=".5" value="5"><output id="focusval">5 m</output></label><p style="font-size:11px">左右分割はゴーグル専用です。裸眼では一画面モード＋センサーを使ってください。立体視焦点は左右の画像が重なる距離の調整です。</p><form id="codeForm"><input id="modeCode" type="text" inputmode="text" maxlength="32" autocomplete="off" spellcheck="false" aria-label="コード入力" placeholder="コード入力" required><button type="submit">入力</button></form><p id="modeStatus" role="status">通常モード</p><section id="skinSettings"><label for="skinChoice">スキン<select id="skinChoice"><option value="standard">旅人（通常）</option></select></label><p id="skinHint" hidden></p><details id="skinDetails"><summary>3Dで自分の姿を確認</summary><canvas id="skinPreview" aria-label="スキンの3Dプレビュー"></canvas><p id="skinPreviewHelp">ドラッグで回転</p></details></section><p id="connectionStatus">通信：未接続</p><p style="font-size:11px">オンライン接続時は、仮想空間内の位置・向き・移動状態がほかの参加者に共有されます。</p><p id="status" role="status"></p><p>歩くボタンを長押しで前進、指を離すと停止。スマホは横向き推奨。センサーを許可すると首振りで視点を操作できます。手動ではドラッグで見回し、PCではWASDでも移動できます。VRは座ったまま短時間でお試しください。</p><div class="buttons"><button id="full">全画面（対応端末）</button><button id="resume">設定を閉じる</button></div><p style="font-size:10px;text-align:right">作成者：鈾　/　Prototype 06</p></div></div><div id="error"></div>
 <script>
 function shrineRenderError(t){const box=document.getElementById("error");box.style.display="grid";box.style.zIndex="999";box.textContent="描画を再開できません。 "+t;const b=document.createElement("button");b.textContent="ゲームを再読み込み";b.onclick=()=>location.reload();box.append(b);}
 window.addEventListener("error",e=>{if(e.message)shrineRenderError(e.message);});
@@ -27,7 +27,7 @@ const qaxis=(axis,a)=>[...scale(axis,Math.sin(a/2)),Math.cos(a/2)],qi=q=>[-q[0],
 function rot(q,v){return qm(qm(q,[...v,0]),qi(q)).slice(0,3);}
 function mul(a,b){const r=new Float32Array(16);for(let c=0;c<4;c++)for(let i=0;i<4;i++)for(let k=0;k<4;k++)r[c*4+i]+=a[k*4+i]*b[c*4+k];return r;}
 function view(p,q){const r=rot(q,X),u=rot(q,Y),z=rot(q,Z);return new Float32Array([r[0],u[0],z[0],0,r[1],u[1],z[1],0,r[2],u[2],z[2],0,-dot(r,p),-dot(u,p),-dot(z,p),1]);}
-function perspective(fov,aspect){const f=1/Math.tan(fov/2),n=.045,b=180;return new Float32Array([f/aspect,0,0,0,0,f,0,0,0,0,(b+n)/(n-b),-1,0,0,2*b*n/(n-b),0]);}
+function perspective(fov,aspect,eyeOffset=0,focus=5){const f=1/Math.tan(fov/2),fx=f/aspect,n=.045,b=180;return new Float32Array([fx,0,0,0,0,f,0,0,-fx*eyeOffset/focus,0,(b+n)/(n-b),-1,0,0,2*b*n/(n-b),0]);}
 let seed=63976;function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}const rng=(a,b)=>a+(b-a)*rand(),pick=a=>a[Math.floor(rand()*a.length)];
 const color=h=>Array.isArray(h)?h:[parseInt(h.slice(0,2),16)/255,parseInt(h.slice(2,4),16)/255,parseInt(h.slice(4,6),16)/255];
 let data=[],solids=[],roofSurfaces=[];
@@ -105,7 +105,7 @@ for(let i=0;i<250;i++){let t=pick([[-7,7],[8,6],[-11,-7],[12,-11],[-7,-18],[7,-1
 const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);const count=data.length/9;data=null;const attribs=['aPos','aNorm','aColor'].map(n=>gl.getAttribLocation(prog,n));function bindMesh(mesh){gl.bindBuffer(gl.ARRAY_BUFFER,mesh);for(let i=0;i<attribs.length;i++){const l=attribs[i];gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,3,gl.FLOAT,false,36,i*12);}}bindMesh(buf);gl.enable(gl.DEPTH_TEST);gl.clearColor(.70,.82,.88,1);
 // movement and tracking.
 let skinUnlocked=false,selectedSkin='standard',localColor=0;try{skinUnlocked=localStorage.getItem('shrine.mikoUnlocked')==='1';selectedSkin=skinUnlocked&&localStorage.getItem('shrine.skin')==='miko'?'miko':'standard';}catch(e){}
-let pos=[0,1.65,15.2],yaw=0,pitch=0,stereo=false,ipd=.064,fov=72*D,sensor=false,raw=null,offset=[0,0,0,1],needsCal=true,seen=0,permissionPending=false,keys={},pointer=null,walking=false,walkPointer=null,noclip=false,lastSafe=[0,1.65,15.2],verticalVelocity=0,grounded=true;
+let pos=[0,1.65,15.2],yaw=0,pitch=0,stereo=false,ipd=.064,fov=72*D,stereoFocus=5,sensor=false,raw=null,offset=[0,0,0,1],needsCal=true,seen=0,permissionPending=false,keys={},pointer=null,walking=false,walkPointer=null,noclip=false,lastSafe=[0,1.65,15.2],verticalVelocity=0,grounded=true;
 function orientation(){return sensor&&raw?qm(offset,raw):qm(qaxis(Y,yaw),qaxis(X,pitch));}
 function screenAngle(){return (screen.orientation?.angle ?? window.orientation ?? 0)*D;}
 window.addEventListener('deviceorientation',e=>{if(!sensor||[e.alpha,e.beta,e.gamma].some(x=>x===null||!Number.isFinite(x)))return;raw=qm(qm(qm(qm(qaxis(Y,e.alpha*D),qaxis(X,e.beta*D)),qaxis(Z,-e.gamma*D)),qaxis(X,-PI/2)),qaxis(Z,-screenAngle()));seen=performance.now();if(needsCal){const f=rot(raw,[0,0,-1]);offset=qaxis(Y,Math.atan2(f[0],-f[2]));needsCal=false;message('センサー接続済み。正面を向いてリセットできます。');}});
@@ -123,7 +123,7 @@ function reset(){pos=[0,1.65,15.2];lastSafe=pos.slice();verticalVelocity=0;groun
 function hud(){const h=$('hud');h.replaceChildren();for(let i=0;i<(stereo?2:1);i++){const e=document.createElement('div');e.className='eye';e.style.left=stereo?`${i*50}%`:'0';e.style.width=stereo?'50%':'100%';e.innerHTML='<div class="reticle"></div><div class="msg"></div><div class="hint"></div>';h.append(e);}document.body.classList.toggle('stereo',stereo);}
 function start(s){stereo=s;hud();showPanel(false);startNetwork();if(s&&!sensor)enableSensor();}
 $('vr').onclick=()=>start(true);$('normal').onclick=()=>start(false);$('sensor').onclick=enableSensor;$('reset').onclick=reset;$('menu').onclick=()=>showPanel(true);$('resume').onclick=()=>{showPanel(false);startNetwork();};$('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else message('全画面API非対応です。横向きでお試しください。');}catch(e){message('全画面にできませんでした。');}};
-$('ipd').oninput=e=>{ipd=+e.target.value/1000;$('ipdval').value=e.target.value+' mm';};$('fov').oninput=e=>{fov=+e.target.value*D;$('fovval').value=e.target.value+'°';};
+$('ipd').oninput=e=>{ipd=+e.target.value/1000;$('ipdval').value=e.target.value+' mm';};$('fov').oninput=e=>{fov=+e.target.value*D;$('fovval').value=e.target.value+'°';};$('focus').oninput=e=>{stereoFocus=clamp(+e.target.value,2,12);$('focusval').value=stereoFocus+' m';};
 canvas.addEventListener('contextmenu',e=>e.preventDefault());canvas.addEventListener('pointerdown',e=>{if(pointer||e.button!==0||!$('panel').hidden)return;e.preventDefault();pointer={id:e.pointerId,x:e.clientX,y:e.clientY,ox:e.clientX,oy:e.clientY,time:performance.now(),drag:false};canvas.setPointerCapture(e.pointerId);});
 canvas.addEventListener('pointermove',e=>{if(!pointer||e.pointerId!==pointer.id||sensor&&raw)return;const p=pointer;if(Math.hypot(e.clientX-p.ox,e.clientY-p.oy)>8)p.drag=true;if(p.drag){yaw-=(e.clientX-p.x)*.0045;pitch=clamp(pitch-(e.clientY-p.y)*.0045,-1.48,1.48);}p.x=e.clientX;p.y=e.clientY;});
 for(const evt of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(evt,e=>{if(pointer&&pointer.id===e.pointerId)pointer=null;});
@@ -223,79 +223,112 @@ function loft(rings,col,n=24,pleats=0){
 }
 function ribbon(points,col){for(let i=1;i<points.length-1;i++)tri(points[0],points[i],points[i+1],col,[0,0,-1]);}
 function line(points,r,col){for(let i=1;i<points.length;i++)tube(points[i-1],points[i],r,r,col,7);}
+// Sculpted cross-section head, surface-integrated face paint and tailored clothing.
+// Each ring is [height, half width, half depth, x offset, z offset].
+const headRings=[[.006,.043,.052,0,-.021],[.028,.076,.075,0,-.016],[.058,.108,.099,0,-.007],[.092,.134,.119,0,0],[.128,.15,.134,0,.002],[.161,.157,.139,0,.004],[.192,.156,.142,0,.007],[.23,.151,.141,0,.009],[.27,.135,.125,0,.012],[.303,.107,.102,0,.016],[.326,.065,.064,0,.019],[.34,.006,.006,0,.019]];
+const torsoRings=[[.83,.151,.109],[.91,.147,.112],[1.00,.139,.106],[1.12,.153,.116],[1.25,.17,.117],[1.33,.185,.113],[1.375,.153,.09],[1.415,.075,.065]];
+function sectionAt(rings,y){let i=0;while(i<rings.length-2&&rings[i+1][0]<y)i++;const a=rings[i],b=rings[i+1],t=clamp((y-a[0])/(b[0]-a[0]),0,1);return [1,2,3,4].map(k=>(a[k]||0)*(1-t)+(b[k]||0)*t);}
+function surfaceZ(rings,x,y,side=-1){const [rx,rz,cx,cz]=sectionAt(rings,y);return cz+side*rz*Math.sqrt(Math.max(.003,1-Math.pow((x-cx)/Math.max(rx,.001),2)));}
+function patchPoint(rings,x,y,lift=.003,side=-1){return [x,y,surfaceZ(rings,x,y,side)+side*lift];}
+function patchNormal(rings,x,y,side=-1){const e=.0004;const dx=(surfaceZ(rings,x+e,y,side)-surfaceZ(rings,x-e,y,side))/(2*e),dy=(surfaceZ(rings,x,y+e,side)-surfaceZ(rings,x,y-e,side))/(2*e);return norm([-dx*side,-dy*side,side]);}
+function surfaceTri(rings,a,b,c,col,lift=.004,side=-1){const ps=[a,b,c].map(p=>patchPoint(rings,p[0],p[1],lift,side));const ns=[a,b,c].map(p=>patchNormal(rings,p[0],p[1],side));avTri(ps[0],ps[1],ps[2],ns[0],ns[1],ns[2],col);}
+function surfaceQuad(rings,a,b,c,d,col,lift=.004,side=-1){surfaceTri(rings,a,b,c,col,lift,side);surfaceTri(rings,a,c,d,col,lift,side);}
+// Continuous strips conform to the surface instead of intersecting it.
+function surfaceStrip(rings,points,width,col,lift=.005,side=-1){
+ for(let i=0;i<points.length-1;i++){let a=points[i],b=points[i+1],dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy)||1,nx=-dy/len*width/2,ny=dx/len*width/2;surfaceQuad(rings,[a[0]+nx,a[1]+ny],[a[0]-nx,a[1]-ny],[b[0]-nx,b[1]-ny],[b[0]+nx,b[1]+ny],col,lift,side);}
+}
+function faceDisc(cx,cy,rx,ry,col,lift,eye=null){
+ const n=28,rows=3;
+ function p(j,i){const t=i*2*PI/n,r=j/rows,x=cx+rx*r*Math.cos(t),y=cy+ry*r*Math.sin(t);if(eye){const q=clamp((x-eye.x)/eye.w,-1,1),shape=Math.pow(Math.max(0,1-q*q),.72),mid=eye.y+.004*q*eye.side;y;return [x,clamp(y,mid-eye.lower*shape,mid+eye.upper*shape)];}return [x,y];}
+ for(let j=0;j<rows;j++)for(let i=0;i<n;i++){let k=(i+1)%n;surfaceQuad(headRings,p(j,i),p(j+1,i),p(j+1,k),p(j,k),col,lift);}
+}
+function animeEye(side,miko){
+ const x=side*.065,y=.154,w=.041,upper=.024,lower=.017,n=18,eye={x,y,w,upper,lower,side};
+ const top=[],bot=[];
+ for(let i=0;i<=n;i++){const t=-1+2*i/n,s=Math.pow(Math.max(0,1-t*t),.72),xx=x+w*t,mid=y+.004*t*side;top.push([xx,mid+upper*s]);bot.push([xx,mid-lower*s]);}
+ for(let i=0;i<n;i++){const a=top[i],b=top[i+1],c=bot[i+1],d=bot[i];surfaceQuad(headRings,a,b,c,d,'fff5eb',.004);}
+ const ix=x-side*.002,iy=y+.001;
+ faceDisc(ix,iy,.021,.022,miko?'60354b':'594237',.006,eye);
+ faceDisc(ix,iy-.002,.017,.018,miko?'a15b68':'936b4c',.007,eye);
+ faceDisc(ix,iy+.002,.011,.015,'292330',.008,eye);
+ faceDisc(ix-.007,iy+.009,.006,.007,'fffaf3',.009,eye);
+ faceDisc(ix+.007,iy-.008,.0028,.003,'ffe5dc',.009,eye);
+ surfaceStrip(headRings,top,.0056,'392732',.010);
+ surfaceStrip(headRings,bot.slice(2,-2),.002,'b17a7e',.006);
+ const corner=side===1?top[n-1]:top[1];surfaceTri(headRings,[corner[0],corner[1]+.002],[corner[0]+side*.010,corner[1]+.005],[corner[0]+side*.003,corner[1]-.004],'392732',.008);
+ surfaceStrip(headRings,[[x-.026,.202],[x-.013,.207],[x+.004,.208],[x+.026,.203]],.003,'4b3540',.004);
+}
+function hairLock(points,col,lift=.009){ // rows are [y, left x, right x], sampled on the head.
+ const n=8;
+ for(let j=0;j<points.length-1;j++){const a=points[j],b=points[j+1];for(let i=0;i<n;i++){const x1=i/n,x2=(i+1)/n,shade=1+.055*Math.sin(PI*(i+.5)/n);surfaceQuad(headRings,[a[1]+(a[2]-a[1])*x1,a[0]],[a[1]+(a[2]-a[1])*x2,a[0]],[b[1]+(b[2]-b[1])*x2,b[0]],[b[1]+(b[2]-b[1])*x1,b[0]],scale(color(col),shade),lift);}}
+}
 function face(miko){
- const skin='f3cfbc',hair=miko?'302638':'4d3834',hairLight=miko?'49384e':'65483c';
- smoothBall(0,.145,0,.157,.181,.143,skin,24,18);
- // Neck joins the head continuously to the collar.
- smoothBall(0,-.022,.015,.067,.084,.065,skin,12,8);
- // Hair shell with a shorter front hairline and longer back.
- const rows=12,n=28,ps=[],ns=[];
+ const skin='f5d5c6',hair=miko?'302939':'463630',edge=miko?'3b3044':'594239';
+ loft(headRings,skin,40);
+ loft([[-.065,.055,.053,0,.006],[-.015,.057,.054,0,.008],[.035,.06,.054,0,.008]],skin,20);
+ // A single hair shell, with a raised crown and an intentional front hairline.
+ const n=40,rows=16,ps=[],ns=[];
  for(let j=0;j<=rows;j++){let pr=[],nr=[];for(let i=0;i<n;i++){
-  const t=2*PI*i/n,front=Math.max(0,-Math.sin(t)),side=Math.abs(Math.cos(t)),limit=2.16-1.12*Math.pow(front,3)+.12*side,v=.025+(limit-.025)*j/rows;
-  const x=Math.sin(v)*Math.cos(t),y=Math.cos(v),z=Math.sin(v)*Math.sin(t);
-  pr.push([.171*x,.158+.185*y,.010+.153*z]);nr.push(norm([x/.171,y/.185,z/.153]));
+  const t=2*PI*i/n,f=Math.max(0,-Math.sin(t)),side=Math.abs(Math.cos(t)),limit=2.38-1.06*Math.pow(f,3)+.05*side,v=.012+(limit-.012)*j/rows,dx=Math.sin(v)*Math.cos(t),dy=Math.cos(v),dz=Math.sin(v)*Math.sin(t);
+  pr.push([.165*dx,.174+.183*dy,.019+.158*dz]);nr.push(norm([dx/.165,dy/.183,dz/.158]));
  }ps.push(pr);ns.push(nr);}
- for(let j=0;j<rows;j++)for(let i=0;i<n;i++){const k=(i+1)%n;avQuad(ps[j][i],ps[j+1][i],ps[j+1][k],ps[j][k],ns[j][i],ns[j+1][i],ns[j+1][k],ns[j][k],i%7===0?hairLight:hair);}
- // Curved, tapered locks over the forehead; no blocky fringe.
+ for(let j=0;j<rows;j++)for(let i=0;i<n;i++){const k=(i+1)%n;avQuad(ps[j][i],ps[j+1][i],ps[j+1][k],ps[j][k],ns[j][i],ns[j+1][i],ns[j+1][k],ns[j][k],hair);}
+ // Designed overlapping asymmetric pointed bangs, instead of oval tufts.
+ hairLock([[.322,-.068,.064],[.29,-.124,.051],[.25,-.143,.018],[.221,-.139,-.035],[.196,-.121,-.117]],hair,.011);
+ hairLock([[.321,-.04,.052],[.291,-.008,.11],[.257,.031,.143],[.224,.081,.146],[.190,.122,.125]],edge,.014);
+ hairLock([[.314,-.038,.044],[.28,-.06,.046],[.248,-.073,.014],[.218,-.066,-.032],[.202,-.054,-.051]],hair,.018);
  for(const side of [-1,1]){
-  loft([[.185,.012,.012,side*.117,-.113],[.222,.042,.018,side*.095,-.132],[.264,.052,.030,side*.077,-.125],[.303,.047,.031,side*.046,-.098],[.329,.024,.018,side*.014,-.067]],hair,12);
-  loft([[miko?-.19:-.035,.006,.007,side*.142,.015],[miko?-.11:.01,.022,.029,side*.155,.012],[.105,.039,.042,side*.145,.005],[.224,.043,.042,side*.139,.014],[.276,.022,.022,side*.111,.02]],hair,14);
+  const length=miko?-.25:-.035;
+  loft([[length,.007,.008,side*.138,.037],[length+.075,.026,.027,side*.153,.026],[.055,.026,.045,side*.153,.017],[.17,.027,.049,side*.151,.018],[.248,.032,.046,side*.132,.028],[.286,.018,.023,side*.104,.047]],hair,18);
+  smoothBall(side*.151,.112,.009,.018,.031,.018,skin,12,8);
  }
- loft([[.212,.006,.006,-.015,-.142],[.25,.037,.023,-.026,-.139],[.292,.055,.025,-.02,-.116],[.326,.039,.025,.007,-.083],[.338,.014,.018,.026,-.053]],hairLight,14);
- // Long dark back hair sits behind the shoulders, never in front of the face.
  if(miko){
-  loft([[-.51,.055,.035,0,.123],[-.39,.133,.047,0,.125],[-.15,.165,.063,0,.122],[.04,.16,.076,0,.105],[.23,.124,.061,0,.082]],hair,24);
-  for(const side of [-1,1])loft([[-.46,.008,.009,side*.106,.136],[-.26,.037,.035,side*.119,.142],[.05,.041,.04,side*.119,.112],[.21,.027,.032,side*.092,.089]],hairLight,12);
-  // Red and white ribbon at the back of the head, visible from either side.
+  loft([[-.58,.047,.025,0,.166],[-.49,.11,.041,0,.159],[-.28,.154,.049,0,.15],[-.03,.158,.063,0,.13],[.15,.145,.062,0,.102],[.25,.102,.05,0,.077]],hair,32);
   for(const side of [-1,1]){
-   smoothBall(side*.105,.274,.116,.111,.056,.032,'ae3546',14,10);
-   ribbon([[side*.06,.28,.150],[side*.156,.306,.151],[side*.184,.235,.152],[side*.078,.249,.151]],'bf4e59');
-   ribbon([[side*.032,.251,.15],[side*.073,.241,.151],[side*.132,.145,.15],[side*.087,.163,.15]],'ad3549');
+   loft([[-.53,.005,.006,side*.102,.164],[-.38,.027,.019,side*.126,.179],[-.08,.034,.023,side*.131,.166],[.17,.026,.018,side*.105,.141]],edge,14);
+   // Flat folded bow with pointed corners and narrow knot; no spherical loops.
+   const c=[side*.018,.304,.165],upper=[side*.164,.345,.158],outer=[side*.193,.286,.151],lower=[side*.145,.253,.152],fold=[side*.088,.294,.182];
+   tri(c,upper,fold,'c94b5d',[0,0,1]);tri(upper,outer,fold,'b1374b',[0,0,1]);tri(outer,lower,fold,'98283e',[0,0,1]);tri(lower,c,fold,'c34859',[0,0,1]);
+   const p=[side*.022,.292,.162],q=[side*.067,.276,.166],r=[side*.12,.169,.166],t=[side*.07,.186,.17];quad(p,q,r,t,'b7354b',[0,0,1]);
   }
-  smoothBall(0,.274,.15,.045,.042,.024,'e9d8cc',12,8);
+  box(0,.299,.167,.051,.058,.035,'d54f60');
  }
- // Layered anime-style eyes, dark top lash, glints, and soft smile.
- for(const side of [-1,1]){
-  const x=side*.066;
-  smoothBall(x,.148,-.125,.048,.047,.021,'fff8f0',16,12);
-  smoothBall(x-side*.002,.146,-.143,.032,.041,.015,miko?'85434d':'6d4d3c',14,12);
-  smoothBall(x-side*.002,.151,-.155,.018,.027,.009,'392b35',12,10);
-  smoothBall(x-.009,.166,-.163,.009,.011,.004,'fffdfa',10,8);
-  smoothBall(x+.009,.136,-.162,.004,.005,.004,'f7e0da',8,6);
-  line([[x-.046,.153,-.129],[x-.035,.18,-.139],[x-.012,.193,-.142],[x+.018,.19,-.141],[x+.042,.171,-.132],[x+side*.049,.166,-.13]],.005,'49323d');
-  line([[x-.028,.207,-.121],[x,.215,-.128],[x+.026,.208,-.122]],.004,'63464c');
-  smoothBall(side*.101,.093,-.102,.023,.010,.009,'e7a4a1',12,8);
-  smoothBall(side*.15,.126,.004,.022,.039,.022,skin,10,8);
- }
- smoothBall(0,.104,-.142,.013,.018,.012,'e9b8a6',10,8);
- line([[-.025,.062,-.124],[-.012,.055,-.131],[0,.053,-.133],[.012,.055,-.131],[.025,.062,-.124]],.0045,'ae626c');
- smoothBall(0,.041,-.121,.012,.005,.004,'f4d8c7',8,6);
+ animeEye(-1,miko);animeEye(1,miko);
+ // Flush blush, tiny nose and small curved mouth.
+ for(const side of [-1,1])faceDisc(side*.098,.105,.016,.007,'e6b1aa',.0025);
+ surfaceStrip(headRings,[[.004,.111],[.01,.102],[.003,.097]],.0028,'d5a399',.003);
+ surfaceStrip(headRings,[[-.020,.062],[-.010,.058],[0,.057],[.01,.058],[.02,.062]],.0035,'a85e68',.004);
 }
-function costume(top,trim,bottom,miko){
- return meshPart(()=>{
-  // Fitted kosode and continuous obi/waist, with a layered V collar.
-  loft([[.76,.172,.123],[.86,.169,.121],[1.02,.151,.113],[1.19,.163,.123],[1.34,.194,.128],[1.40,.144,.096],[1.435,.074,.07]],top,24);
-  loft([[.80,.184,.135],[.88,.178,.128],[.95,.167,.126]],trim,24);
-  const collar='fff9ee';
-  ribbon([[-.079,1.44,-.065],[-.138,1.395,-.104],[.044,1.15,-.132],[.081,1.183,-.136]],collar);
-  ribbon([[.08,1.44,-.065],[.138,1.395,-.104],[-.045,1.15,-.134],[-.08,1.183,-.137]],trim);
-  ribbon([[.061,1.435,-.075],[.101,1.41,-.109],[-.04,1.189,-.139],[-.018,1.17,-.141]],collar);
-  // Hakama or long pleated travel skirt. Hem stays above the ankles.
-  loft([[.12,.298,.218],[.22,.284,.213],[.46,.248,.18],[.71,.199,.147],[.86,.18,.133]],bottom,28,.055);
-  loft([[.11,.301,.22],[.145,.298,.217]],miko?'9f293c':trim,28,.045);
-  for(const side of [-1,1]){
-   smoothBall(side*.09,.882,.132,.103,.047,.045,trim,14,8);
-   ribbon([[side*.02,.86,.164],[side*.126,.852,.161],[side*.094,.69,.165],[side*.056,.705,.166]],trim);
-  }
-  smoothBall(0,.884,.171,.048,.044,.026,trim,12,8);
- });
-}
+function costume(top,trim,bottom,miko){return meshPart(()=>{
+ loft(torsoRings,top,32);
+ // Double overlapping collar follows the chest and neck exactly.
+ const outerL=[[-.059,1.407],[-.084,1.378],[-.051,1.323],[-.011,1.256],[.035,1.185],[.056,1.149]];
+ const outerR=[[.059,1.407],[.084,1.378],[.051,1.323],[.011,1.256],[-.035,1.185],[-.056,1.149]];
+ surfaceStrip(torsoRings,outerL,.029,trim,.005);
+ surfaceStrip(torsoRings,outerR,.044,'fff9ee',.009);
+ surfaceStrip(torsoRings,outerR,.012,trim,.012);
+ // Long hakama with crisp vertical folds and a waist sash.
+ loft([[.145,.259,.174],[.22,.252,.171],[.47,.22,.155],[.73,.177,.135],[.9,.151,.112]],bottom,40,.048);
+ loft([[.137,.259,.174],[.16,.259,.174]],miko?'9e293d':trim,40,.045);
+ loft([[.86,.16,.121],[.905,.161,.122],[.965,.157,.12]],trim,32);
+ const belt=[[.86,.16,.121],[.965,.157,.12]];
+ surfaceStrip(belt,[[-.128,.925],[0,.925],[.128,.925]],.012,miko?'d06468':top,.004);
+ // Narrow tied sash in back, angular cloth.
+ const o=[0,.923,.137];for(const side of [-1,1]){const a=[side*.125,.972,.139],b=[side*.133,.871,.143],c=[side*.061,.911,.173];tri(o,a,c,trim);tri(a,b,c,miko?'aa3042':trim);tri(b,o,c,trim);quad(o,[side*.047,.895,.155],[side*.078,.74,.158],[side*.032,.77,.16],trim);}
+ box(0,.92,.153,.05,.055,.036,trim);
+});}
+// Tailored rounded-rectangular sleeve, narrower shoulder and hanging square fabric.
 function sleeve(miko,c){return meshPart(()=>{
- const top=miko?'fff8ed':'e9e4d7',trim=miko?'bf374d':c;
- smoothBall(0,-.035,0,.092,.11,.097,top,14,10);
- loft([[-.405,.113,.107],[-.33,.121,.119],[-.20,.112,.108],[-.08,.085,.088],[.035,.074,.071]],top,20);
- loft([[-.409,.115,.109],[-.378,.117,.112]],trim,20);
- smoothBall(0,-.448,-.011,.047,.075,.044,'f0c7b2',14,10);
+ const top=miko?'fff8ee':'e9e4d7',trim=miko?'ba374a':c;
+ function sleeveShell(rings,col){
+  const n=24,p=[],ns=[];
+  for(const [y,rx,rz,z=0] of rings){let pr=[],nr=[];for(let i=0;i<n;i++){const t=2*PI*i/n,co=Math.cos(t),si=Math.sin(t),x=Math.sign(co)*Math.pow(Math.abs(co),.58),d=Math.sign(si)*Math.pow(Math.abs(si),.58);pr.push([rx*x,y,rz*d+z]);nr.push(norm([Math.sign(x)*Math.pow(Math.abs(x),2.4)/rx,0,Math.sign(d)*Math.pow(Math.abs(d),2.4)/rz]));}p.push(pr);ns.push(nr);}
+  for(let j=0;j<p.length-1;j++)for(let i=0;i<n;i++){const k=(i+1)%n;avQuad(p[j][i],p[j][k],p[j+1][k],p[j+1][i],ns[j][i],ns[j][k],ns[j+1][k],ns[j+1][i],col);}
+  for(const j of [0,p.length-1]){const v=rings[j],mid=[0,v[0],v[3]||0],normal=[0,j===0?-1:1,0];for(let i=0;i<n;i++)avTri(mid,p[j][i],p[j][(i+1)%n],normal,normal,normal,j===0?'d9c4b7':col);}
+ }
+ sleeveShell([[-.39,.099,.101,.008],[-.31,.102,.106,.006],[-.15,.085,.089],[-.055,.069,.071],[.018,.053,.058]],top);
+ sleeveShell([[-.397,.101,.102,.008],[-.368,.101,.104,.007]],trim);
+ loft([[-.47,.032,.024,0,-.007],[-.445,.039,.031,0,-.006],[-.402,.038,.032],[-.378,.03,.027]],'f2cebc',16);
 });}
 function makeFootPart(){return meshPart(()=>{loft([[-.50,.049,.055],[-.35,.047,.052],[-.13,.056,.062],[0,.065,.071]],'f8f0e5',12);smoothBall(0,-.521,-.034,.062,.039,.12,'59463c',14,10);smoothBall(0,-.498,-.046,.059,.034,.105,'f0e6d4',14,10);line([[-.044,-.471,-.015],[0,-.467,-.065],[.044,-.471,-.015]],.009,'b94a50');});}
 // Cache immutable avatar meshes on the GPU. Upload each skin only when it is needed.
@@ -317,7 +350,7 @@ function drawPart(part,a,pivot,angle=0){gl.uniformMatrix4fv(U.model,false,partMa
 function drawAvatar(a){
  const model=modelFor(a.skin,a.color),swing=Math.sin(a.phase||0)*.22*(a.step||0);
  drawPart(model.body,a,[0,0,0]);drawPart(sharedFoot,a,[-.12,.56,0],swing*.65);drawPart(sharedFoot,a,[.12,.56,0],-swing*.65);
- drawPart(model.arm,a,[-.224,1.33,0],-swing);drawPart(model.arm,a,[.224,1.33,0],swing);drawPart(model.head,a,[0,1.46,0],clamp(a.pitch||0,-.55,.55));
+ drawPart(model.arm,a,[-.205,1.32,0],-swing);drawPart(model.arm,a,[.205,1.32,0],swing);drawPart(model.head,a,[0,1.46,0],clamp(a.pitch||0,-.55,.55));
 }
 function updateAvatars(dt){
  const visible=[],blend=1-Math.exp(-dt*12);
@@ -345,7 +378,7 @@ function drawPreview(now){
   const cache=selectedSkin+':'+localColor+':'+previewAngle.toFixed(4)+':'+w+':'+h;if(cache===previewCache)return;
   if(previewCanvas.width!==w||previewCanvas.height!==h){previewCanvas.width=w;previewCanvas.height=h;}
   gl.viewport(0,0,w,h);gl.clearColor(.72,.78,.72,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-  const cam=[0,1.04,2.75],q=qaxis(X,-.035);gl.uniformMatrix4fv(U.vp,false,mul(perspective(46*D,w/h),view(cam,q)));gl.uniform3fv(U.eye,cam);
+  const cam=[0,.99,2.65],q=qaxis(X,-.025);gl.uniformMatrix4fv(U.vp,false,mul(perspective(46*D,w/h),view(cam,q)));gl.uniform3fv(U.eye,cam);
   drawAvatar({skin:selectedSkin,color:localColor,pos:[0,EYE_HEIGHT,0],yaw:previewAngle,pitch:0,phase:0,step:0});
   gl.flush();preview2d.drawImage(canvas,0,canvas.height-h,w,h,0,0,w,h);previewCache=cache;
  }catch(e){previewFailed=true;$('skinPreviewHelp').textContent='プレビューを表示できませんでした。スキン変更は可能です。';console.error('preview:',e);}
@@ -354,6 +387,6 @@ function drawPreview(now){
 function safeFrame(now){if(contextLost||gl.isContextLost())return;try{frame(now);}catch(e){console.error('render:',e);shrineRenderError(e.message||'描画エラー');}}
 let prev=performance.now(),lastF=[0,0,-1];hud();function frame(now){const dt=Math.min((now-prev)/1000,.05);prev=now;let q=orientation(),forward=rot(q,[0,0,-1]),right=rot(q,X),flat=[forward[0],0,forward[2]];if(Math.hypot(...flat)>.09)lastF=norm(flat);let r=norm([right[0],0,right[2]]);walking=!!((walkPointer!==null||keys.w)&&$('panel').hidden);if($('panel').hidden){let move=add(scale(noclip?forward:lastF,Number(walking)-Number(!!keys.s)),scale(noclip?right:r,Number(!!keys.d)-Number(!!keys.a)));if(Math.hypot(...move)>.01){let v=scale(norm(move),dt*1.55);if(noclip){pos=add(pos,v);}else{walkAxis(v[0],0);walkAxis(0,v[2]);}}if(!noclip)applyGravity(dt);}
  document.body.classList.toggle('walking',walking);for(const e of $('hud').children){e.querySelector('.msg').textContent=walking?(noclip?'自由移動中':'歩行中'):'';e.querySelector('.hint').textContent=walking?'':(noclip?'自由移動：視線方向へ飛行':'ボタン長押しで歩く');} $('live').textContent=sensor&&raw?(now-seen>1500?'センサー信号停止':'センサー追従中'):'手動視点';
- let dpr=Math.min(devicePixelRatio||1,1.3,Math.sqrt(1350000/Math.max(1,canvas.clientWidth*canvas.clientHeight))),w=Math.max(2,Math.floor(canvas.clientWidth*dpr)),h=Math.max(2,Math.floor(canvas.clientHeight*dpr));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}const visibleAvatars=updateAvatars(dt);drawPreview(now);gl.clearColor(.70,.82,.88,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);let eyes=stereo?2:1;for(let i=0;i<eyes;i++){let x=Math.floor(w*i/eyes),ew=Math.floor(w*(i+1)/eyes)-x;gl.viewport(x,0,ew,h);let p=add(pos,scale(right,stereo?(i===0?-ipd/2:ipd/2):0));gl.uniformMatrix4fv(U.vp,false,mul(perspective(fov,ew/h),view(p,q)));gl.uniform3fv(U.eye,p);gl.uniformMatrix4fv(U.model,false,identity);bindMesh(buf);gl.drawArrays(gl.TRIANGLES,0,count);drawRemoteAvatars(visibleAvatars);}requestAnimationFrame(safeFrame);}
+ let dpr=Math.min(devicePixelRatio||1,1.3,Math.sqrt(1350000/Math.max(1,canvas.clientWidth*canvas.clientHeight))),w=Math.max(2,Math.floor(canvas.clientWidth*dpr)),h=Math.max(2,Math.floor(canvas.clientHeight*dpr));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}const visibleAvatars=updateAvatars(dt);drawPreview(now);gl.clearColor(.70,.82,.88,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);let eyes=stereo?2:1;for(let i=0;i<eyes;i++){let x=Math.floor(w*i/eyes),ew=Math.floor(w*(i+1)/eyes)-x;gl.viewport(x,0,ew,h);let eyeOffset=stereo?(i===0?-ipd/2:ipd/2):0,p=add(pos,scale(right,eyeOffset));gl.uniformMatrix4fv(U.vp,false,mul(perspective(fov,ew/h,eyeOffset,stereoFocus),view(p,q)));gl.uniform3fv(U.eye,p);gl.uniformMatrix4fv(U.model,false,identity);bindMesh(buf);gl.drawArrays(gl.TRIANGLES,0,count);drawRemoteAvatars(visibleAvatars);}requestAnimationFrame(safeFrame);}
 requestAnimationFrame(safeFrame);message(window.isSecureContext?'準備完了。VRは横向きで開始してください。':'通常操作は可能です。センサーはHTTPS公開時に利用できます。');
 </script></body></html>
