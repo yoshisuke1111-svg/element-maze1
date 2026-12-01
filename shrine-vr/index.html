@@ -4,7 +4,7 @@
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080e15;color:#e8f5ff;font-family:system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:auto}canvas{touch-action:none;display:block;width:100%;height:100%;position:absolute;inset:0}#top{position:absolute;top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));display:flex;gap:8px;justify-content:space-between;pointer-events:none;align-items:flex-start}#brand{font-size:13px;letter-spacing:.15em;text-shadow:0 1px 5px #000}#brand small{display:block;letter-spacing:0;color:#b9d3e0;font-size:11px}button{font:inherit;color:inherit;background:#142635ee;border:1px solid #416176;border-radius:10px;padding:10px 13px;cursor:pointer;touch-action:manipulation}button:active{background:#275875}#top button{pointer-events:auto}#panel{position:absolute;inset:0;display:grid;place-items:center;background:#030a12b8;overflow:auto;touch-action:pan-y;padding:12px}#panel[hidden]{display:none}.card{width:min(100%,470px);max-height:100%;overflow:auto;background:#101d2bf5;border:1px solid #4b7085;border-radius:18px;padding:20px;box-shadow:0 15px 80px #0008}h1{font-size:30px;line-height:1;margin:0 0 7px;letter-spacing:.12em}p{font-size:13px;line-height:1.6;color:#c5d6e0;margin:10px 0}strong{color:#fff} .buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px}.primary{background:#12616b;border-color:#4ac6c2;font-weight:700}.setting{display:flex;align-items:center;gap:10px;font-size:13px;margin:12px 0}.setting input{flex:1;min-width:30px;accent-color:#52d8ca}.setting output{min-width:44px;text-align:right}.setting span{min-width:67px}#status{font-size:12px;color:#a8dcd5;min-height:1.5em}#hud{position:absolute;left:0;right:0;top:0;bottom:0;pointer-events:none}.eye{position:absolute;top:0;height:100%;display:grid;place-items:center}.reticle{width:27px;height:27px;position:relative;border-radius:50%;background:conic-gradient(#75fff3 var(--progress,0%),transparent 0);display:grid;place-items:center;filter:drop-shadow(0 0 3px #000)}.reticle:before{content:'';width:21px;height:21px;background:#0003;border:1px solid #fff9;border-radius:50%}.reticle:after{content:'';width:4px;height:4px;border-radius:50%;background:#fff;position:absolute}.eye .msg{position:absolute;top:calc(50% + 24px);width:95%;text-align:center;font-size:12px;text-shadow:0 1px 4px #000,0 1px 3px #000}.eye .hint{position:absolute;bottom:9%;font-size:11px;text-align:center;width:90%;color:#d3e9f4;text-shadow:0 1px 4px #000}.stereo #brand{display:none}.stereo #top{justify-content:flex-end}.stereo #line{display:block}#line{display:none;position:absolute;top:0;bottom:0;left:50%;width:1px;background:#000;pointer-events:none}#error{position:absolute;inset:0;display:none;place-items:center;padding:30px;background:#101d2b;text-align:center} @media(max-height:440px){.card{padding:12px 16px}h1{font-size:23px}p{margin:5px 0}.setting{margin:5px 0}.buttons button{padding:7px 8px}} 
 #brand{font-size:14px;color:#fff4dc}#top button{background:#1e3029a8;border-color:#d4dbc36b;font-size:12px}#panel{background:#1529217d}.card{background:#23342df2;border-color:#a9b99b;border-radius:12px}h1{font-family:serif;letter-spacing:.18em;font-weight:500}.primary{background:#964b3d;border-color:#d7a17c}.reticle{width:17px;height:17px;background:transparent;opacity:.8}.reticle:before{width:13px;height:13px;background:transparent}.reticle:after{width:3px;height:3px}.eye .hint{font-size:11px;color:#fff9e6;bottom:6%}.eye .msg{font-size:11px;top:calc(50% + 16px)}.walking .reticle:before{border-color:#e8d99b;background:#f2d78233}
 #walkControls{position:absolute;inset:0;pointer-events:none}#walkControls[hidden]{display:none}.walkButton{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);min-width:106px;min-height:53px;padding:12px 20px;border-radius:32px;background:#1e3029ba;border:1px solid #dfd7bca8;box-shadow:0 2px 12px #0005;pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-size:15px;font-weight:600}.walkButton:active,.walking .walkButton{background:#a66b45dd;border-color:#f5d4a5}.walkButton[data-eye="1"]{display:none}.stereo .walkButton[data-eye="0"]{left:25%}.stereo .walkButton[data-eye="1"]{display:block;left:75%}.stereo .walkButton{min-width:82px;min-height:42px;padding:8px 14px;font-size:12px}.eye .hint{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 65px)}.stereo .eye .hint{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 51px)}#codeForm{margin:12px 0;display:flex;align-items:center;gap:8px}#codeForm input{min-width:0;flex:1;border:1px solid #a9b99b66;background:#14231e;color:#fff;font:inherit;border-radius:8px;padding:10px;-webkit-user-select:text;user-select:text;-webkit-touch-callout:default;touch-action:auto}#codeForm button{flex-shrink:0}#modeStatus{color:#e9d4ab;font-size:12px;margin:6px 0}.card{touch-action:pan-y}
-</style></head><body><canvas id="scene"></canvas><div id="hud"></div><div id="line"></div><div id="walkControls" hidden><button class="walkButton" data-eye="0" type="button" aria-label="長押しして前進">歩く</button><button class="walkButton" data-eye="1" type="button" aria-label="長押しして前進">歩く</button></div><div id="top"><div id="brand">山上の神社<small id="live">手動視点</small></div><button id="menu">設定 / 終了</button></div><div id="panel"><div class="card"><h1>山上の神社</h1><p>山の上の静かな神社。歩くボタンを長押しして、見ている方向へ進もう。</p><div class="buttons"><button class="primary" id="vr">VR モード</button><button id="normal">通常モード</button><button id="sensor">センサーを有効化</button><button id="reset">正面・位置リセット</button></div><label class="setting"><span>目の間隔</span><input id="ipd" type="range" min="50" max="75" value="64"><output id="ipdval">64 mm</output></label><label class="setting"><span>視野角</span><input id="fov" type="range" min="55" max="100" value="72"><output id="fovval">72°</output></label><form id="codeForm"><input id="modeCode" type="text" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" autocomplete="off" spellcheck="false" aria-label="コード入力" placeholder="コード入力" required><button type="submit">入力</button></form><p id="modeStatus" role="status">通常モード</p><p id="status" role="status"></p><p>歩くボタンを長押しで前進、指を離すと停止。スマホは横向き推奨。センサーを許可すると首振りで視点を操作できます。手動ではドラッグで見回し、PCではWASDでも移動できます。VRは座ったまま短時間でお試しください。</p><div class="buttons"><button id="full">全画面（対応端末）</button><button id="resume">設定を閉じる</button></div><p style="font-size:10px;text-align:right">作成者：鈾　/　Prototype 03</p></div></div><div id="error"></div>
+</style></head><body><canvas id="scene"></canvas><div id="hud"></div><div id="line"></div><div id="walkControls" hidden><button class="walkButton" data-eye="0" type="button" aria-label="長押しして前進">歩く</button><button class="walkButton" data-eye="1" type="button" aria-label="長押しして前進">歩く</button></div><div id="top"><div id="brand">山上の神社<small id="live">手動視点</small><small id="onlineStatus" aria-live="polite">単独プレイ</small></div><button id="menu">設定 / 終了</button></div><div id="panel"><div class="card"><h1>山上の神社</h1><p>山の上の静かな神社。歩くボタンを長押しして、見ている方向へ進もう。</p><div class="buttons"><button class="primary" id="vr">VR モード</button><button id="normal">通常モード</button><button id="sensor">センサーを有効化</button><button id="reset">正面・位置リセット</button></div><label class="setting"><span>目の間隔</span><input id="ipd" type="range" min="50" max="75" value="64"><output id="ipdval">64 mm</output></label><label class="setting"><span>視野角</span><input id="fov" type="range" min="55" max="100" value="72"><output id="fovval">72°</output></label><form id="codeForm"><input id="modeCode" type="text" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" autocomplete="off" spellcheck="false" aria-label="コード入力" placeholder="コード入力" required><button type="submit">入力</button></form><p id="modeStatus" role="status">通常モード</p><p id="connectionStatus">通信：未接続</p><p style="font-size:11px">オンライン接続時は、仮想空間内の位置・向き・移動状態がほかの参加者に共有されます。</p><p id="status" role="status"></p><p>歩くボタンを長押しで前進、指を離すと停止。スマホは横向き推奨。センサーを許可すると首振りで視点を操作できます。手動ではドラッグで見回し、PCではWASDでも移動できます。VRは座ったまま短時間でお試しください。</p><div class="buttons"><button id="full">全画面（対応端末）</button><button id="resume">設定を閉じる</button></div><p style="font-size:10px;text-align:right">作成者：鈾　/　Prototype 04</p></div></div><div id="error"></div>
 <script>
 'use strict';
 const $=id=>document.getElementById(id),canvas=$('scene'),gl=canvas.getContext('webgl',{antialias:true,alpha:false});
@@ -24,11 +24,11 @@ function view(p,q){const r=rot(q,X),u=rot(q,Y),z=rot(q,Z);return new Float32Arra
 function perspective(fov,aspect){const f=1/Math.tan(fov/2),n=.045,b=180;return new Float32Array([f/aspect,0,0,0,0,f,0,0,0,0,(b+n)/(n-b),-1,0,0,2*b*n/(n-b),0]);}
 let seed=63976;function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}const rng=(a,b)=>a+(b-a)*rand(),pick=a=>a[Math.floor(rand()*a.length)];
 const color=h=>Array.isArray(h)?h:[parseInt(h.slice(0,2),16)/255,parseInt(h.slice(2,4),16)/255,parseInt(h.slice(4,6),16)/255];
-let data=[],solids=[];
+let data=[],solids=[],roofSurfaces=[];
 function tri(a,b,c,col,normal){let n=normal||norm(cross(sub(b,a),sub(c,a))),rgb=color(col);for(const v of [a,b,c])data.push(...v,...n,...rgb);}
 function quad(a,b,c,d,col,n){tri(a,b,c,col,n);tri(a,c,d,col,n);}
 function box(x,y,z,sx,sy,sz,col,ang=0){const co=Math.cos(ang),si=Math.sin(ang),p=[];for(const [a,b,c] of [[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]]){let xx=a*sx/2,zz=c*sz/2;p.push([x+xx*co+zz*si,y+b*sy/2,z-xx*si+zz*co]);}for(const [a,b,c,d] of [[0,3,2,1],[4,5,6,7],[0,4,7,3],[1,2,6,5],[0,1,5,4],[3,7,6,2]])quad(p[a],p[b],p[c],p[d],col);}
-function block(x,z,hx,hz){solids.push({x,z,hx,hz});}
+function block(x,z,hx,hz,top=2){solids.push({x,z,hx,hz,top});}
 function tube(a,b,ra,rb,col,n=9){const axis=norm(sub(b,a)),u=norm(cross(axis,Math.abs(axis[1])>.95?X:Y)),v=cross(axis,u);let A=[],B=[];for(let i=0;i<n;i++){let t=i*2*PI/n,d=add(scale(u,Math.cos(t)),scale(v,Math.sin(t)));A.push(add(a,scale(d,ra)));B.push(add(b,scale(d,rb)));}for(let i=0;i<n;i++){let j=(i+1)%n;quad(A[i],A[j],B[j],B[i],col);tri(a,A[j],A[i],col,scale(axis,-1));tri(b,B[i],B[j],col,axis);}}
 function ellipsoid(x,y,z,rx,ry,rz,col,seg=9,rows=5,rough=.09){let pts=[];for(let j=0;j<=rows;j++){let v=PI*j/rows,ring=[];for(let i=0;i<seg;i++){let t=2*PI*i/seg,rr=1+rng(-rough,rough);ring.push([x+rx*Math.sin(v)*Math.cos(t)*rr,y+ry*Math.cos(v)*rr,z+rz*Math.sin(v)*Math.sin(t)*rr]);}pts.push(ring);}for(let j=0;j<rows;j++)for(let i=0;i<seg;i++){let k=(i+1)%seg,a=pts[j][i],b=pts[j+1][i],c=pts[j+1][k],d=pts[j][k],n=norm(sub(scale(add(add(a,b),add(c,d)),.25),[x,y,z]));const rgb=scale(color(col),rng(.88,1.08));if(j===0)tri(a,b,c,rgb,n);else if(j===rows-1)tri(a,b,d,rgb,n);else quad(a,b,c,d,rgb,n);}}
 function disk(x,z,rx,rz,col,y=.014,n=20){for(let i=0;i<n;i++){let a=2*PI*i/n,b=2*PI*(i+1)/n;tri([x,y,z],[x+rx*Math.cos(b),y,z+rz*Math.sin(b)],[x+rx*Math.cos(a),y,z+rz*Math.sin(a)],col,Y);}}
@@ -43,7 +43,7 @@ for(let z=-8;z<19;z+=.84)for(let j=0;j<3;j++){let x=(j-1)*.99+rng(-.035,.035);bo
 for(const x of [-1.61,1.61])for(let z=-8;z<19;z+=1.1)box(x,.08,z,.22,.15,1.07,'96998d');
 // vermilion torii, curved black-capped top crossbeam.
 const red='a33d32',redlit='b64e3f',dark='343b3b',wood='694737',cream='e3d9bd';
-function torii(x,z){for(const side of [-1,1]){let xx=x+side*2.35;tube([xx,.1,z],[xx-side*.16,4.65,z],.26,.22,redlit,12);tube([xx,.05,z],[xx,.69,z],.34,.30,dark,12);block(xx,z,.33,.33);}
+function torii(x,z){for(const side of [-1,1]){let xx=x+side*2.35;tube([xx,.1,z],[xx-side*.16,4.65,z],.26,.22,redlit,12);tube([xx,.05,z],[xx,.69,z],.34,.30,dark,12);block(xx,z,.33,.33,4.65);}
  box(x,3.25,z,6.04,.28,.37,red);box(x,4.31,z,5.82,.30,.53,redlit);box(x,3.77,z,.56,1.05,.21,'6e342b');box(x,3.75,z+.13,.42,.65,.065,'a78b50');for(let i=0;i<25;i++){let xx=-3.37+i*6.74/25,xx2=-3.37+(i+1)*6.74/25,y1=4.58+.38*Math.pow(Math.abs(xx)/3.37,4),y2=4.58+.38*Math.pow(Math.abs(xx2)/3.37,4),c=x+(xx+xx2)/2;box(c,(y1+y2)/2,z,xx2-xx+.018,.24,.75,redlit);let a=[x+xx,y1+.13,z-.44],b=[x+xx2,y2+.13,z-.44],d=[x+xx,y1+.13,z+.44],cc=[x+xx2,y2+.13,z+.44];quad(a,d,cc,b,dark,Y);quad(d,[d[0],d[1]-.12,d[2]], [cc[0],cc[1]-.12,cc[2]],cc,dark);quad(a,b,[b[0],b[1]-.12,b[2]],[a[0],a[1]-.12,a[2]],dark);}}
 torii(0,8.5);
 // Main sanctuary, based on the atmosphere of a mountain shrine rather than a copied model.
@@ -55,7 +55,7 @@ box(0,2.65,-14.9,9.25,3.28,.22,cream);for(const s of [-1,1])box(s*4.55,2.65,-12.
 box(0,2.6,-11.35,9.15,3.08,.24,'c9b99a');
 for(let x=-4.55;x<4.7;x+=2.275){box(x,2.64,-11.16,.24,3.30,.27,red);box(x,2.64,-15,.24,3.30,.27,red);}
 for(const s of [-1,1])for(const z of [-14.95,-12.9,-10.8,-9.15])box(s*4.55,2.7,z,.30,3.4,.30,red);
-for(const x of [-2.95,2.95]){box(x,2.7,-9.15,.30,3.4,.30,red);box(x,1.04,-9.15,.5,.13,.5,'55504a');block(x,-9.15,.22,.22);}
+for(const x of [-2.95,2.95]){box(x,2.7,-9.15,.30,3.4,.30,red);box(x,1.04,-9.15,.5,.13,.5,'55504a');block(x,-9.15,.22,.22,4.4);}
 for(const z of [-15,-11.18,-9.15]){box(0,4.06,z,9.5,.33,.33,red);box(0,3.79,z,9.3,.14,.23,'784337');}
 for(const s of [-1,1]){box(s*4.55,4.06,-12.1,.33,.33,6.05,red);box(s*4.55,1.2,-12.9,.22,.18,4.4,red);}
 // wood floor slats on porch, railings.
@@ -64,7 +64,7 @@ for(const s of [-1,1]){box(s*3.65,1.75,-8.96,2.6,.16,.17,red);for(let x=2.5;x<5;
 // Center dark wooden doors, lattice windows.
 box(0,2.56,-11.17,3.75,2.94,.12,'4d3c30');for(let x=-1.78;x<=1.82;x+=.18)box(x,2.56,-11.08,.032,2.88,.055,'8d6945');for(let y=1.30;y<3.95;y+=.41)box(0,y,-11.045,3.65,.045,.065,'9b724b');box(0,2.55,-10.99,.08,2.95,.09,red);for(const s of [-1,1]){box(s*.30,2.34,-10.98,.12,.26,.10,'c8a66b');box(s*3.18,2.75,-10.99,1.90,1.8,.1,'5c4938');for(let x=2.34;x<=4.06;x+=.22)box(s*x,2.75,-10.91,.045,1.8,.055,'9d7e57');for(let y=1.92;y<3.6;y+=.26)box(s*3.18,y,-10.9,1.91,.04,.06,'9d7e57');}
 // Roof with a curved pitch and rows of tile seams.
-function roof(x,z,w,depth,base,rise,col){let m=14;function pt(side,t,xx){return [x+xx,base+rise*Math.pow(1-t,1.45)+.18*Math.pow(t,9)+.22*Math.pow(Math.abs(xx)/(w/2),8),z+side*t*depth/2];}
+function roof(x,z,w,depth,base,rise,col){roofSurfaces.push({x,z,w,depth,base,rise});let m=14;function pt(side,t,xx){return [x+xx,base+rise*Math.pow(1-t,1.45)+.18*Math.pow(t,9)+.22*Math.pow(Math.abs(xx)/(w/2),8),z+side*t*depth/2];}
  for(const s of [-1,1]){for(let i=0;i<m;i++){let a=i/m,b=(i+1)/m;for(let j=0;j<16;j++){let l=-w/2+w*j/16,r=-w/2+w*(j+1)/16;const A=pt(s,a,l),B=pt(s,a,r),C=pt(s,b,r),E=pt(s,b,l);quad(A,B,C,E,scale(color(col),rng(.91,1.06)),norm([0,1,s*.6]));} }
   for(let j=0;j<=Math.round(w/.34);j++){let xx=-w/2+w*j/Math.round(w/.34);for(let i=0;i<8;i++){let a=pt(s,i/8,xx),b=pt(s,(i+1)/8,xx);a[1]+=.035;b[1]+=.035;tube(a,b,.046,.047,'555b57',5);}}
   for(let i=0;i<24;i++){let a=pt(s,1,-w/2+w*i/24),b=pt(s,1,-w/2+w*(i+1)/24);tube(a,b,.105,.105,'343d39',6);}
@@ -76,29 +76,29 @@ roof(0,-12.25,11.55,8.8,4.12,2.25,'4b5651');
 for(let x=-5.3;x<5.4;x+=.40)box(x,4.00,-8.2,.11,.16,1.19,'614633');
 roof(0,-8.99,6.2,3.45,3.88,1.05,'4c5650');
 // Donation box with wooden slats, sacred rope and paper streamers.
-box(0,1.48,-9.15,1.75,.72,.93,'795037');box(0,1.84,-9.15,1.89,.16,1.04,'a07a4c');for(let x=-.78;x<.85;x+=.20)box(x,1.94,-9.15,.11,.10,.86,'4f392a');box(0,1.49,-8.67,1.12,.37,.04,'9f7951');for(const x of [-.58,.58])box(x,1.48,-8.64,.09,.40,.035,'6a4934');block(0,-9.15,.95,.55);
+box(0,1.48,-9.15,1.75,.72,.93,'795037');box(0,1.84,-9.15,1.89,.16,1.04,'a07a4c');for(let x=-.78;x<.85;x+=.20)box(x,1.94,-9.15,.11,.10,.86,'4f392a');box(0,1.49,-8.67,1.12,.37,.04,'9f7951');for(const x of [-.58,.58])box(x,1.48,-8.64,.09,.40,.035,'6a4934');block(0,-9.15,.95,.55,1.99);
 let rope=[];for(let i=0;i<=24;i++){let x=-2.88+i*5.76/24;rope.push([x,3.48-.36*(1-Math.pow(x/2.88,2)),-8.94]);}for(let i=0;i<24;i++)tube(rope[i],rope[i+1],.10,.10,'b8a06a',7);for(const x of [-1.85,-.62,.62,1.85]){let y=3.48-.36*(1-Math.pow(x/2.88,2)),z=-8.83;const p=[[x-.07,y-.05,z],[x+.08,y-.05,z],[x+.22,y-.25,z],[x+.08,y-.25,z],[x+.23,y-.47,z],[x+.09,y-.47,z],[x+.13,y-.64,z],[x-.02,y-.59,z],[x-.17,y-.36,z],[x-.03,y-.36,z],[x-.18,y-.16,z]];for(let i=1;i<p.length-1;i++)tri(p[0],p[i],p[i+1],'f4efd9',[0,0,1]);}
 tube([0,3.43,-8.69],[0,2.89,-8.69],.07,.18,'bda06c');tube([0,2.89,-8.69],[0,2.15,-8.69],.034,.034,'a13e38');
-block(0,-13.1,4.95,2.65);
+block(0,-13.1,4.95,2.65,4.24);
 // Stone lanterns, water pavilion and ema rack.
-function lantern(x,z){disk(x,z,.57,.48,'a7a68e');box(x,.12,z,.85,.22,.85,'a0a194');box(x,.34,z,.58,.22,.58,'8d9186');tube([x,.44,z],[x,1.37,z],.19,.14,'9a9c8d',8);box(x,1.40,z,.65,.15,.65,'a8a99b');box(x,1.70,z,.51,.49,.51,'777d70');for(const s of [-1,1]){box(x+s*.266,1.70,z,.035,.27,.30,'d1ae65');box(x,1.70,z+s*.266,.30,.27,.035,'d1ae65');}for(const xx of [-1,1])for(const zz of [-1,1])box(x+xx*.25,1.71,z+zz*.25,.10,.56,.10,'a0a193');tube([x,1.92,z],[x,2.18,z],.53,.19,'989c8c',4);ellipsoid(x,2.23,z,.15,.16,.15,'b2b3a0',8,4,0);block(x,z,.43,.43);}
+function lantern(x,z){disk(x,z,.57,.48,'a7a68e');box(x,.12,z,.85,.22,.85,'a0a194');box(x,.34,z,.58,.22,.58,'8d9186');tube([x,.44,z],[x,1.37,z],.19,.14,'9a9c8d',8);box(x,1.40,z,.65,.15,.65,'a8a99b');box(x,1.70,z,.51,.49,.51,'777d70');for(const s of [-1,1]){box(x+s*.266,1.70,z,.035,.27,.30,'d1ae65');box(x,1.70,z+s*.266,.30,.27,.035,'d1ae65');}for(const xx of [-1,1])for(const zz of [-1,1])box(x+xx*.25,1.71,z+zz*.25,.10,.56,.10,'a0a193');tube([x,1.92,z],[x,2.18,z],.53,.19,'989c8c',4);ellipsoid(x,2.23,z,.15,.16,.15,'b2b3a0',8,4,0);block(x,z,.43,.43,2.39);}
 for(const z of [-5.8,2.6,11.8])for(const x of [-3.1,3.1])lantern(x,z);
 // Small ablution basin with water and a simple roof.
-for(const x of [-10,-6.7])for(const z of [-1.8,1.5]){box(x,1.6,z,.18,3.2,.18,'795442');block(x,z,.18,.18);}roof(-8.35,-.15,4.35,4.2,3.1,1.03,'555e54');box(-8.35,.36,-.15,2.6,.72,1.55,'999a86');box(-8.35,.80,-.15,2.8,.18,1.75,'afafa0');box(-8.35,.90,-.15,2.36,.045,1.33,'749c98');for(const z of [-.92,.62])box(-8.35,.96,z,2.8,.16,.21,'a4a797');for(const x of [-9.65,-7.05])box(x,.96,-.15,.21,.16,1.55,'a4a797');block(-8.35,-.15,1.4,.87);
-for(const x of [7.8,10.8]){box(x,1.15,-5.4,.20,2.3,.20,'79523a');block(x,-5.4,.16,.16);}box(9.3,1.9,-5.4,3.4,.17,.26,'906541');box(9.3,.90,-5.4,3.4,.16,.21,'906541');roof(9.3,-5.4,3.85,1.1,2.30,.43,'544e43');for(let i=0;i<24;i++){let x=rng(7.9,10.7),y=rng(1.07,1.8);box(x,y,-5.21,.27,.21,.045,pick(['cda36e','c29862','d4b480']),rng(-.12,.12));}
+for(const x of [-10,-6.7])for(const z of [-1.8,1.5]){box(x,1.6,z,.18,3.2,.18,'795442');block(x,z,.18,.18,3.2);}roof(-8.35,-.15,4.35,4.2,3.1,1.03,'555e54');box(-8.35,.36,-.15,2.6,.72,1.55,'999a86');box(-8.35,.80,-.15,2.8,.18,1.75,'afafa0');box(-8.35,.90,-.15,2.36,.045,1.33,'749c98');for(const z of [-.92,.62])box(-8.35,.96,z,2.8,.16,.21,'a4a797');for(const x of [-9.65,-7.05])box(x,.96,-.15,.21,.16,1.55,'a4a797');block(-8.35,-.15,1.4,.87,1.04);
+for(const x of [7.8,10.8]){box(x,1.15,-5.4,.20,2.3,.20,'79523a');block(x,-5.4,.16,.16,2.3);}box(9.3,1.9,-5.4,3.4,.17,.26,'906541');box(9.3,.90,-5.4,3.4,.16,.21,'906541');roof(9.3,-5.4,3.85,1.1,2.30,.43,'544e43');for(let i=0;i<24;i++){let x=rng(7.9,10.7),y=rng(1.07,1.8);box(x,y,-5.21,.27,.21,.045,pick(['cda36e','c29862','d4b480']),rng(-.12,.12));}
 // Low garden boundary; walking area remains open on both sides.
-for(const s of [-1,1])for(let z=-20;z<19;z+=1.55){box(s*14,.46,z,.32,.92,.32,'888d77');box(s*14,.42,z+.76,.18,.20,1.45,'a2a48f');block(s*14,z,.17,.17);}
+for(const s of [-1,1])for(let z=-20;z<19;z+=1.55){box(s*14,.46,z,.32,.92,.32,'888d77');box(s*14,.42,z+.76,.18,.20,1.45,'a2a48f');block(s*14,z,.17,.17,.92);}
 // Vegetation and gentle polygonal shadows.
-function tree(x,z,h,cherry=false){let trunk=cherry?'745346':'695744',r=h*.055;disk(x+.45,z+.12,h*.32,h*.25,cherry?'aaa185':'788652',.022);tube([x,0,z],[x+.12,h*.53,z+.14],r,r*.68,trunk,9);block(x,z,r*1.05,r*1.05);for(let i=0;i<5;i++){let a=i*2*PI/5+rng(-.3,.3),rr=h*rng(.15,.25),tx=x+Math.cos(a)*rr,tz=z+Math.sin(a)*rr,ty=h*rng(.61,.83);tube([x+.08,h*.39,z],[tx,ty,tz],r*.47,r*.14,trunk,7);const cols=cherry?['df9caf','e8b5c0','efc8cc','d88fa7','e7a7ba']:['5b7546','6c874d','527342','718b50','839454'];ellipsoid(tx,ty+.30,tz,h*.23,h*.18,h*.23,pick(cols),9,5,.19);ellipsoid(tx+Math.cos(a)*h*.09,ty+.1,tz+Math.sin(a)*h*.10,h*.17,h*.14,h*.18,pick(cols),8,5,.15);}ellipsoid(x,h*.92,z,h*.28,h*.20,h*.27,cherry?'e9b6c2':'67854b',10,5,.14);}
+function tree(x,z,h,cherry=false){let trunk=cherry?'745346':'695744',r=h*.055;disk(x+.45,z+.12,h*.32,h*.25,cherry?'aaa185':'788652',.022);tube([x,0,z],[x+.12,h*.53,z+.14],r,r*.68,trunk,9);block(x,z,r*1.05,r*1.05,h*.55);for(let i=0;i<5;i++){let a=i*2*PI/5+rng(-.3,.3),rr=h*rng(.15,.25),tx=x+Math.cos(a)*rr,tz=z+Math.sin(a)*rr,ty=h*rng(.61,.83);tube([x+.08,h*.39,z],[tx,ty,tz],r*.47,r*.14,trunk,7);const cols=cherry?['df9caf','e8b5c0','efc8cc','d88fa7','e7a7ba']:['5b7546','6c874d','527342','718b50','839454'];ellipsoid(tx,ty+.30,tz,h*.23,h*.18,h*.23,pick(cols),9,5,.19);ellipsoid(tx+Math.cos(a)*h*.09,ty+.1,tz+Math.sin(a)*h*.10,h*.17,h*.14,h*.18,pick(cols),8,5,.15);}ellipsoid(x,h*.92,z,h*.28,h*.20,h*.27,cherry?'e9b6c2':'67854b',10,5,.14);}
 for(const [x,z,h] of [[-7,7,6.4],[8,6,7.3],[-11,-7,7.2],[12,-11,7.5],[-7,-18,7.3],[7,-18,7.7]])tree(x,z,h,true);
 for(let i=0;i<51;i++){let x,z;if(i<28){x=(i%2===0?-1:1)*rng(15,26);z=rng(-29,24);}else{x=rng(-24,24);z=rng(-32,-20);}tree(x,z,rng(6,12));}
 for(let i=0;i<75;i++){let x=(i%2===0?-1:1)*rng(10.8,18),z=rng(-20,19);if(Math.abs(x-11)<2&&Math.abs(z+5)<2)continue;ellipsoid(x,.40,z,rng(.4,.9),rng(.35,.65),rng(.42,.85),pick(['70834b','84954e','617d46']),8,4,.14);}
 // Fallen petals near the cherry trees and tufts of grass along the outskirts.
 for(let i=0;i<250;i++){let t=pick([[-7,7],[8,6],[-11,-7],[12,-11],[-7,-18],[7,-18]]),x=t[0]+rng(-4,4),z=t[1]+rng(-4,4);let c=pick(['e1a4b5','e9b9c2','f3d2d4']);let s=rng(.035,.075);tri([x-s,.031,z],[x+s,.031,z+.04],[x,.031,z-s],c,Y);}
 // Upload static mesh: one draw call per eye.
-const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);const count=data.length/9;data=null;for(const [i,n] of ['aPos','aNorm','aColor'].entries()){const l=gl.getAttribLocation(prog,n);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,3,gl.FLOAT,false,36,i*12);}gl.enable(gl.DEPTH_TEST);gl.clearColor(.70,.82,.88,1);
+const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);const count=data.length/9;data=null;const attribs=['aPos','aNorm','aColor'].map(n=>gl.getAttribLocation(prog,n));function bindMesh(mesh){gl.bindBuffer(gl.ARRAY_BUFFER,mesh);for(let i=0;i<attribs.length;i++){const l=attribs[i];gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,3,gl.FLOAT,false,36,i*12);}}bindMesh(buf);gl.enable(gl.DEPTH_TEST);gl.clearColor(.70,.82,.88,1);
 // movement and tracking.
-let pos=[0,1.65,15.2],yaw=0,pitch=0,stereo=false,ipd=.064,fov=72*D,sensor=false,raw=null,offset=[0,0,0,1],needsCal=true,seen=0,permissionPending=false,keys={},pointer=null,walking=false,walkPointer=null,noclip=false,lastSafe=[0,1.65,15.2];
+let pos=[0,1.65,15.2],yaw=0,pitch=0,stereo=false,ipd=.064,fov=72*D,sensor=false,raw=null,offset=[0,0,0,1],needsCal=true,seen=0,permissionPending=false,keys={},pointer=null,walking=false,walkPointer=null,noclip=false,lastSafe=[0,1.65,15.2],verticalVelocity=0,grounded=true;
 function orientation(){return sensor&&raw?qm(offset,raw):qm(qaxis(Y,yaw),qaxis(X,pitch));}
 function screenAngle(){return (screen.orientation?.angle ?? window.orientation ?? 0)*D;}
 window.addEventListener('deviceorientation',e=>{if(!sensor||[e.alpha,e.beta,e.gamma].some(x=>x===null||!Number.isFinite(x)))return;raw=qm(qm(qm(qm(qaxis(Y,e.alpha*D),qaxis(X,e.beta*D)),qaxis(Z,-e.gamma*D)),qaxis(X,-PI/2)),qaxis(Z,-screenAngle()));seen=performance.now();if(needsCal){const f=rot(raw,[0,0,-1]);offset=qaxis(Y,Math.atan2(f[0],-f[2]));needsCal=false;message('センサー接続済み。正面を向いてリセットできます。');}});
@@ -106,13 +106,13 @@ function message(t){$('status').textContent=t;}
 async function enableSensor(){if(permissionPending||sensor)return;permissionPending=true;try{if(typeof DeviceOrientationEvent==='undefined'){message('向きセンサー非対応。ドラッグで操作できます。');return;}if(!window.isSecureContext){message('センサーにはHTTPSが必要です。通常操作は可能です。');return;}if(typeof DeviceOrientationEvent.requestPermission==='function'&&(await DeviceOrientationEvent.requestPermission())!=='granted'){message('センサーが許可されませんでした。ドラッグで操作できます。');return;}sensor=true;raw=null;needsCal=true;message('センサーの信号を待っています…');setTimeout(()=>{if(sensor&&!raw)message('センサー信号なし。ドラッグ操作は使用できます。');},2500);}catch(e){message('センサーを開始できません：'+e.message);}finally{permissionPending=false;}}
 function stop(){pointer=null;walkPointer=null;walking=false;keys={};document.body.classList.remove('walking');}
 function showPanel(open){stop();$('panel').hidden=!open;$('walkControls').hidden=open;}
-function modeLabel(){ $('modeStatus').textContent=noclip?'自由移動モード：飛行・壁抜け ON':'通常モード：地上歩行・衝突判定 ON';for(const b of document.querySelectorAll('.walkButton')){b.textContent=noclip?'移動':'歩く';} }
-function toggleNoclip(){stop();noclip=!noclip;if(!noclip){if(!free(pos[0],pos[2]))pos=lastSafe.slice();pos[1]=1.65+floorHeight(pos[0],pos[2]);lastSafe=pos.slice();}modeLabel();message(noclip?'自由移動 ON。視線方向へ飛行できます。':'通常移動 ON。地上に戻りました。');}
+function modeLabel(){ $('modeStatus').textContent=noclip?'自由移動モード：飛行・壁抜け ON':'通常モード：着地・衝突判定 ON';for(const b of document.querySelectorAll('.walkButton')){b.textContent=noclip?'移動':'歩く';} }
+function toggleNoclip(){stop();noclip=!noclip;verticalVelocity=0;grounded=false;if(!noclip){returnToSolid();}modeLabel();message(noclip?'自由移動 ON。視線方向へ飛行できます。':'通常移動 ON。足元の地面・屋根に着地します。');}
 $('codeForm').addEventListener('submit',e=>{e.preventDefault();const input=$('modeCode');if(input.value.trim()==='2512639104')toggleNoclip();else message('コードが違います。');input.value='';input.blur();});
-function reset(){pos=[0,1.65,15.2];lastSafe=pos.slice();yaw=0;pitch=0;needsCal=true;stop();if(raw){const f=rot(raw,[0,0,-1]);offset=qaxis(Y,Math.atan2(f[0],-f[2]));needsCal=false;}message('参道の入口に戻りました。');}
+function reset(){pos=[0,1.65,15.2];lastSafe=pos.slice();verticalVelocity=0;grounded=true;yaw=0;pitch=0;needsCal=true;stop();if(raw){const f=rot(raw,[0,0,-1]);offset=qaxis(Y,Math.atan2(f[0],-f[2]));needsCal=false;}message('参道の入口に戻りました。');}
 function hud(){const h=$('hud');h.replaceChildren();for(let i=0;i<(stereo?2:1);i++){const e=document.createElement('div');e.className='eye';e.style.left=stereo?`${i*50}%`:'0';e.style.width=stereo?'50%':'100%';e.innerHTML='<div class="reticle"></div><div class="msg"></div><div class="hint"></div>';h.append(e);}document.body.classList.toggle('stereo',stereo);}
-function start(s){stereo=s;hud();showPanel(false);if(s&&!sensor)enableSensor();}
-$('vr').onclick=()=>start(true);$('normal').onclick=()=>start(false);$('sensor').onclick=enableSensor;$('reset').onclick=reset;$('menu').onclick=()=>showPanel(true);$('resume').onclick=()=>showPanel(false);$('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else message('全画面API非対応です。横向きでお試しください。');}catch(e){message('全画面にできませんでした。');}};
+function start(s){stereo=s;hud();showPanel(false);startNetwork();if(s&&!sensor)enableSensor();}
+$('vr').onclick=()=>start(true);$('normal').onclick=()=>start(false);$('sensor').onclick=enableSensor;$('reset').onclick=reset;$('menu').onclick=()=>showPanel(true);$('resume').onclick=()=>{showPanel(false);startNetwork();};$('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else message('全画面API非対応です。横向きでお試しください。');}catch(e){message('全画面にできませんでした。');}};
 $('ipd').oninput=e=>{ipd=+e.target.value/1000;$('ipdval').value=e.target.value+' mm';};$('fov').oninput=e=>{fov=+e.target.value*D;$('fovval').value=e.target.value+'°';};
 canvas.addEventListener('contextmenu',e=>e.preventDefault());canvas.addEventListener('pointerdown',e=>{if(pointer||e.button!==0||!$('panel').hidden)return;e.preventDefault();pointer={id:e.pointerId,x:e.clientX,y:e.clientY,ox:e.clientX,oy:e.clientY,time:performance.now(),drag:false};canvas.setPointerCapture(e.pointerId);});
 canvas.addEventListener('pointermove',e=>{if(!pointer||e.pointerId!==pointer.id||sensor&&raw)return;const p=pointer;if(Math.hypot(e.clientX-p.ox,e.clientY-p.oy)>8)p.drag=true;if(p.drag){yaw-=(e.clientX-p.x)*.0045;pitch=clamp(pitch-(e.clientY-p.y)*.0045,-1.48,1.48);}p.x=e.clientX;p.y=e.clientY;});
@@ -120,10 +120,121 @@ for(const evt of ['pointerup','pointercancel','lostpointercapture'])canvas.addEv
 for(const b of document.querySelectorAll('.walkButton')){b.addEventListener('contextmenu',e=>e.preventDefault());b.addEventListener('selectstart',e=>e.preventDefault());b.addEventListener('pointerdown',e=>{if(e.button!==0||walkPointer!==null||!$('panel').hidden)return;e.preventDefault();walkPointer=e.pointerId;try{b.setPointerCapture(e.pointerId);}catch(err){}});for(const evt of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(evt,e=>{if(walkPointer===e.pointerId){walkPointer=null;walking=false;}});}
 for(const evt of ['pointerup','pointercancel'])window.addEventListener(evt,e=>{if(walkPointer===e.pointerId){walkPointer=null;walking=false;}});
 window.addEventListener('keydown',e=>{if(e.key==='Escape'){showPanel(true);}else if($('panel').hidden)keys[e.key.toLowerCase()]=true;});window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);window.addEventListener('blur',stop);document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
-function free(x,z){if(x<-13.5||x>13.5||z<-19.6||z>20.2)return false;return !solids.some(b=>Math.abs(x-b.x)<b.hx+.24&&Math.abs(z-b.z)<b.hz+.24);}
+function inside(x,z){return x>=-13.5&&x<=13.5&&z>=-19.6&&z<=20.2;}
+function free(x,z,foot=0){return inside(x,z)&&!solids.some(b=>foot<b.top-.035&&Math.abs(x-b.x)<b.hx+.24&&Math.abs(z-b.z)<b.hz+.24);}
 function floorHeight(x,z){if(Math.abs(x)<2.15&&z>-8.85&&z<-6.55)return clamp(((-z-6.55)/2.05)*1.08,0,1.08);if(Math.abs(x)<4.95&&z<=-8.85&&z>-10.84)return 1.08;return 0;}
-let prev=performance.now(),lastF=[0,0,-1];hud();function frame(now){const dt=Math.min((now-prev)/1000,.05);prev=now;let q=orientation(),forward=rot(q,[0,0,-1]),right=rot(q,X),flat=[forward[0],0,forward[2]];if(Math.hypot(...flat)>.09)lastF=norm(flat);let r=norm([right[0],0,right[2]]);walking=!!((walkPointer!==null||keys.w)&&$('panel').hidden);if($('panel').hidden){let move=add(scale(noclip?forward:lastF,Number(walking)-Number(!!keys.s)),scale(noclip?right:r,Number(!!keys.d)-Number(!!keys.a)));if(Math.hypot(...move)>.01){let v=scale(norm(move),dt*1.55);if(noclip){pos=add(pos,v);}else{if(free(pos[0]+v[0],pos[2]))pos[0]+=v[0];if(free(pos[0],pos[2]+v[2]))pos[2]+=v[2];}}if(!noclip){const targetY=1.65+floorHeight(pos[0],pos[2]);pos[1]+=(targetY-pos[1])*Math.min(1,dt*10);if(free(pos[0],pos[2]))lastSafe=[pos[0],targetY,pos[2]];}}
+const EYE_HEIGHT=1.65;
+function surfaceHeight(x,z,limit=Infinity){
+ let y=floorHeight(x,z);
+ for(const b of solids){if(Math.abs(x-b.x)<=b.hx&&Math.abs(z-b.z)<=b.hz&&b.top<=limit)y=Math.max(y,b.top);}
+ for(const a of roofSurfaces){
+  if(Math.abs(x-a.x)>a.w/2||Math.abs(z-a.z)>a.depth/2)continue;
+  const t=Math.abs(z-a.z)/(a.depth/2),u=Math.abs(x-a.x)/(a.w/2);
+  const height=a.base+a.rise*Math.pow(1-t,1.45)+.18*Math.pow(t,9)+.22*Math.pow(u,8)+.085;
+  const ridge=Math.abs(z-a.z)<=.17?a.base+a.rise+.28:height;
+  const h=Math.max(height,ridge);if(h<=limit)y=Math.max(y,h);
+ }
+ if(Math.abs(x)<=3.37&&Math.abs(z-8.5)<=.44){const h=4.71+.38*Math.pow(Math.abs(x)/3.37,4);if(h<=limit)y=Math.max(y,h);}
+ if(Math.abs(x)<=3.02&&Math.abs(z-8.5)<=.185&&3.39<=limit)y=Math.max(y,3.39);
+ return y;
+}
+function returnToSolid(){
+ const foot=pos[1]-EYE_HEIGHT,support=surfaceHeight(pos[0],pos[2],pos[1]-.12),candidate=Math.max(foot,support);
+ if(!free(pos[0],pos[2],candidate)||pos[1]<floorHeight(pos[0],pos[2])+.1){pos=lastSafe.slice();grounded=true;return;}
+ if(foot<=support+.04){pos[1]=support+EYE_HEIGHT;grounded=true;lastSafe=pos.slice();}
+}
+function walkAxis(dx,dz){
+ const x=pos[0]+dx,z=pos[2]+dz,foot=pos[1]-EYE_HEIGHT;
+ const support=surfaceHeight(x,z,foot+(grounded?.32:.02)),nextFoot=grounded&&support>foot&&support-foot<=.32?support:foot;
+ if(!free(x,z,nextFoot))return;
+ pos[0]=x;pos[2]=z;
+ if(grounded&&Math.abs(support-foot)<=.32)pos[1]=support+EYE_HEIGHT;
+ else if(grounded&&foot-support>.32)grounded=false;
+}
+function applyGravity(dt){
+ let foot=pos[1]-EYE_HEIGHT,support=surfaceHeight(pos[0],pos[2],foot+.025);
+ if(grounded&&Math.abs(foot-support)<=.32){pos[1]=support+EYE_HEIGHT;verticalVelocity=0;}
+ else{grounded=false;verticalVelocity=Math.max(-22,verticalVelocity-9.81*dt);const next=foot+verticalVelocity*dt;
+  if(next<=support&&foot>=support-.03){pos[1]=support+EYE_HEIGHT;grounded=true;verticalVelocity=0;}
+  else if(next<floorHeight(pos[0],pos[2])){pos=lastSafe.slice();grounded=true;verticalVelocity=0;}
+  else pos[1]=next+EYE_HEIGHT;
+ }
+ if(grounded&&free(pos[0],pos[2],pos[1]-EYE_HEIGHT))lastSafe=pos.slice();
+}
+
+// Anonymous shared presence. No real-world location or sensor readings are sent.
+const PRESENCE_URL=location.hostname.endsWith('.github.io')?'':'/api/presence';
+const remotePlayers=new Map(),avatarBuffer=gl.createBuffer();
+let presenceToken='',networkStarted=false,online=false;
+function networkLabel(t){$('onlineStatus').textContent=t;$('connectionStatus').textContent='通信：'+t;}
+function startNetwork(){if(networkStarted)return;networkStarted=true;if(!PRESENCE_URL){networkLabel('単独プレイ（通信サーバー未設定）');return;}networkLabel('接続中');presenceLoop();}
+async function presenceLoop(){
+ let delay=240;const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),5000);
+ try{
+  const f=rot(orientation(),[0,0,-1]);
+  const response=await fetch(PRESENCE_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:presenceToken,pos:pos.slice(),yaw:Math.atan2(-f[0],-f[2]),pitch:Math.asin(clamp(f[1],-1,1)),walking:walking||!!keys.a||!!keys.s||!!keys.d,fly:noclip}),signal:ctl.signal,cache:'no-store'});
+  if(!response.ok)throw Error('HTTP '+response.status);
+  const reply=await response.json();if(typeof reply.token!=='string'||!Array.isArray(reply.players))throw Error('invalid response');
+  presenceToken=reply.token;online=true;const ids=new Set();
+  for(const p of reply.players.slice(0,31)){
+   if(typeof p.id!=='string'||!Array.isArray(p.pos)||p.pos.length!==3||!p.pos.every(Number.isFinite)||!Number.isFinite(p.yaw)||!Number.isFinite(p.pitch))continue;
+   ids.add(p.id);
+   let a=remotePlayers.get(p.id);if(!a){a={pos:p.pos.slice(),yaw:p.yaw,pitch:p.pitch,phase:0,step:0};remotePlayers.set(p.id,a);}
+   a.target=p.pos.slice();a.targetYaw=p.yaw;a.targetPitch=p.pitch;a.color=clamp(Math.floor(Number(p.color)||0),0,5);a.walking=!!p.walking;a.fly=!!p.fly;
+  }
+  for(const id of remotePlayers.keys())if(!ids.has(id))remotePlayers.delete(id);
+  networkLabel('オンライン：'+(remotePlayers.size+1)+'人');
+ }catch(e){online=false;remotePlayers.clear();networkLabel('再接続中（単独プレイ可）');delay=1600;}
+ finally{clearTimeout(timer);setTimeout(presenceLoop,delay);}
+}
+// Reusable low-poly kimono-like avatar, face with minimal features. Each peer has a different accent color.
+const accents=['ad6551','58758a','68845e','9e8050','887097','57605e'];
+function meshPart(make){data=[];make();const mesh=new Float32Array(data);data=null;return mesh;}
+const bodyParts=accents.map(c=>meshPart(()=>{
+ tube([0,-.26,0],[0,.23,0],.245,.205,'e2dbca',6);
+ box(0,-.19,0,.46,.12,.35,c);
+ box(-.055,.09,-.181,.08,.28,.025,c,-.15);
+ box(.055,.09,-.182,.08,.28,.025,c,.15);
+}));
+const legParts=accents.map(c=>meshPart(()=>{box(0,-.28,0,.20,.56,.23,c);box(0,-.56,-.038,.19,.10,.31,'4b4238');}));
+const armPart=meshPart(()=>{box(0,-.145,0,.15,.32,.19,'e2dbca');box(0,-.32,0,.115,.11,.13,'d6b39b');});
+const headPart=meshPart(()=>{
+ ellipsoid(0,.115,0,.145,.18,.135,'d8b69c',10,6,0);
+ ellipsoid(0,.20,.023,.154,.115,.145,'48423a',10,5,0);
+ box(-.050,.13,-.126,.022,.022,.011,'4e423c');
+ box(.050,.13,-.126,.022,.022,.011,'4e423c');
+});
+function writePart(out,mesh,a,pivot,angle=0){
+ const ca=Math.cos(angle),sa=Math.sin(angle),cy=Math.cos(a.yaw),sy=Math.sin(a.yaw),foot=a.pos[1]-EYE_HEIGHT;
+ for(let i=0;i<mesh.length;i+=9){
+  const x=mesh[i]+pivot[0],y=mesh[i+1]*ca-mesh[i+2]*sa+pivot[1],z=mesh[i+1]*sa+mesh[i+2]*ca+pivot[2];
+  const nx=mesh[i+3],ny=mesh[i+4]*ca-mesh[i+5]*sa,nz=mesh[i+4]*sa+mesh[i+5]*ca;
+  out.push(a.pos[0]+x*cy+z*sy,foot+y,a.pos[2]-x*sy+z*cy,nx*cy+nz*sy,ny,-nx*sy+nz*cy,mesh[i+6],mesh[i+7],mesh[i+8]);
+ }
+}
+function updateAvatars(dt){
+ if(!remotePlayers.size)return 0;
+ const out=[],blend=1-Math.exp(-dt*12);
+ for(const a of remotePlayers.values()){
+  if(Math.hypot(...sub(a.pos,a.target))>10)a.pos=a.target.slice();
+  else for(let i=0;i<3;i++)a.pos[i]+=(a.target[i]-a.pos[i])*blend;
+  a.yaw+=Math.atan2(Math.sin(a.targetYaw-a.yaw),Math.cos(a.targetYaw-a.yaw))*blend;
+  a.pitch+=(a.targetPitch-a.pitch)*blend;
+  a.phase+=dt*9;a.step+=((a.walking&&!a.fly?1:0)-a.step)*blend;
+  if(Math.hypot(...sub(a.pos,pos))>130)continue;
+  const swing=Math.sin(a.phase)*.38*a.step;
+  writePart(out,bodyParts[a.color],a,[0,1.13,0]);
+  writePart(out,legParts[a.color],a,[-.115,.62,0],swing);
+  writePart(out,legParts[a.color],a,[.115,.62,0],-swing);
+  writePart(out,armPart,a,[-.29,1.37,0],-swing*.75);
+  writePart(out,armPart,a,[.29,1.37,0],swing*.75);
+  writePart(out,headPart,a,[0,1.48,0],clamp(a.pitch,-.8,.8));
+ }
+ gl.bindBuffer(gl.ARRAY_BUFFER,avatarBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(out),gl.DYNAMIC_DRAW);return out.length/9;
+}
+
+let prev=performance.now(),lastF=[0,0,-1];hud();function frame(now){const dt=Math.min((now-prev)/1000,.05);prev=now;let q=orientation(),forward=rot(q,[0,0,-1]),right=rot(q,X),flat=[forward[0],0,forward[2]];if(Math.hypot(...flat)>.09)lastF=norm(flat);let r=norm([right[0],0,right[2]]);walking=!!((walkPointer!==null||keys.w)&&$('panel').hidden);if($('panel').hidden){let move=add(scale(noclip?forward:lastF,Number(walking)-Number(!!keys.s)),scale(noclip?right:r,Number(!!keys.d)-Number(!!keys.a)));if(Math.hypot(...move)>.01){let v=scale(norm(move),dt*1.55);if(noclip){pos=add(pos,v);}else{walkAxis(v[0],0);walkAxis(0,v[2]);}}if(!noclip)applyGravity(dt);}
  document.body.classList.toggle('walking',walking);for(const e of $('hud').children){e.querySelector('.msg').textContent=walking?(noclip?'自由移動中':'歩行中'):'';e.querySelector('.hint').textContent=walking?'':(noclip?'自由移動：視線方向へ飛行':'ボタン長押しで歩く');} $('live').textContent=sensor&&raw?(now-seen>1500?'センサー信号停止':'センサー追従中'):'手動視点';
- let dpr=Math.min(devicePixelRatio||1,1.6),w=Math.max(2,Math.floor(canvas.clientWidth*dpr)),h=Math.max(2,Math.floor(canvas.clientHeight*dpr));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);let eyes=stereo?2:1;for(let i=0;i<eyes;i++){let x=Math.floor(w*i/eyes),ew=Math.floor(w*(i+1)/eyes)-x;gl.viewport(x,0,ew,h);let p=add(pos,scale(right,stereo?(i===0?-ipd/2:ipd/2):0));gl.uniformMatrix4fv(U.vp,false,mul(perspective(fov,ew/h),view(p,q)));gl.uniform3fv(U.eye,p);gl.drawArrays(gl.TRIANGLES,0,count);}requestAnimationFrame(frame);}
+ let dpr=Math.min(devicePixelRatio||1,1.6),w=Math.max(2,Math.floor(canvas.clientWidth*dpr)),h=Math.max(2,Math.floor(canvas.clientHeight*dpr));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}const avatarCount=updateAvatars(dt);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);let eyes=stereo?2:1;for(let i=0;i<eyes;i++){let x=Math.floor(w*i/eyes),ew=Math.floor(w*(i+1)/eyes)-x;gl.viewport(x,0,ew,h);let p=add(pos,scale(right,stereo?(i===0?-ipd/2:ipd/2):0));gl.uniformMatrix4fv(U.vp,false,mul(perspective(fov,ew/h),view(p,q)));gl.uniform3fv(U.eye,p);bindMesh(buf);gl.drawArrays(gl.TRIANGLES,0,count);if(avatarCount){bindMesh(avatarBuffer);gl.drawArrays(gl.TRIANGLES,0,avatarCount);}}requestAnimationFrame(frame);}
 requestAnimationFrame(frame);message(window.isSecureContext?'準備完了。VRは横向きで開始してください。':'通常操作は可能です。センサーはHTTPS公開時に利用できます。');
 </script></body></html>
