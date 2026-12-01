@@ -169,6 +169,7 @@ let presenceToken='',networkStarted=false,online=false;
 function networkLabel(t){$('onlineStatus').textContent=t;$('connectionStatus').textContent='通信：'+t;}
 function startNetwork(){if(networkStarted)return;networkStarted=true;if(!PRESENCE_URL){networkLabel('単独プレイ（通信サーバー未設定）');return;}networkLabel('接続中');presenceLoop();}
 async function presenceLoop(){
+ if(document.hidden){remotePlayers.clear();networkLabel('通信一時停止');setTimeout(presenceLoop,1000);return;}
  let delay=240;const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),5000);
  try{
   const f=rot(orientation(),[0,0,-1]);
@@ -183,8 +184,8 @@ async function presenceLoop(){
    a.target=p.pos.slice();a.targetYaw=p.yaw;a.targetPitch=p.pitch;a.color=clamp(Math.floor(Number(p.color)||0),0,5);a.walking=!!p.walking;a.fly=!!p.fly;
   }
   for(const id of remotePlayers.keys())if(!ids.has(id))remotePlayers.delete(id);
-  networkLabel('オンライン：'+(remotePlayers.size+1)+'人');
- }catch(e){online=false;remotePlayers.clear();networkLabel('再接続中（単独プレイ可）');delay=1600;}
+  networkLabel('オンライン：'+(remotePlayers.size+1)+'人');if(!remotePlayers.size)delay=1000;
+ }catch(e){online=false;remotePlayers.clear();networkLabel('再接続中（単独プレイ可）');delay=5000;}
  finally{clearTimeout(timer);setTimeout(presenceLoop,delay);}
 }
 // Reusable low-poly kimono-like avatar, face with minimal features. Each peer has a different accent color.
