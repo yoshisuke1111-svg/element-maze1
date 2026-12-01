@@ -5,16 +5,21 @@
 #brand{font-size:14px;color:#fff4dc}#top button{background:#1e3029a8;border-color:#d4dbc36b;font-size:12px}#panel{background:#1529217d}.card{background:#23342df2;border-color:#a9b99b;border-radius:12px}h1{font-family:serif;letter-spacing:.18em;font-weight:500}.primary{background:#964b3d;border-color:#d7a17c}.reticle{width:17px;height:17px;background:transparent;opacity:.8}.reticle:before{width:13px;height:13px;background:transparent}.reticle:after{width:3px;height:3px}.eye .hint{font-size:11px;color:#fff9e6;bottom:6%}.eye .msg{font-size:11px;top:calc(50% + 16px)}.walking .reticle:before{border-color:#e8d99b;background:#f2d78233}
 #walkControls{position:absolute;inset:0;pointer-events:none}#walkControls[hidden]{display:none}.walkButton{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);min-width:106px;min-height:53px;padding:12px 20px;border-radius:32px;background:#1e3029ba;border:1px solid #dfd7bca8;box-shadow:0 2px 12px #0005;pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-size:15px;font-weight:600}.walkButton:active,.walking .walkButton{background:#a66b45dd;border-color:#f5d4a5}.walkButton[data-eye="1"]{display:none}.stereo .walkButton[data-eye="0"]{left:25%}.stereo .walkButton[data-eye="1"]{display:block;left:75%}.stereo .walkButton{min-width:82px;min-height:42px;padding:8px 14px;font-size:12px}.eye .hint{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 65px)}.stereo .eye .hint{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 51px)}#codeForm{margin:12px 0;display:flex;align-items:center;gap:8px}#codeForm input{min-width:0;flex:1;border:1px solid #a9b99b66;background:#14231e;color:#fff;font:inherit;border-radius:8px;padding:10px;-webkit-user-select:text;user-select:text;-webkit-touch-callout:default;touch-action:auto}#codeForm button{flex-shrink:0}#modeStatus{color:#e9d4ab;font-size:12px;margin:6px 0}.card{touch-action:pan-y}
 #skinSettings{border:1px solid #9ba78a55;border-radius:9px;padding:10px;margin:12px 0;background:#17272055}#skinSettings label{display:flex;align-items:center;gap:10px;font-size:13px}#skinChoice{flex:1;min-width:0;background:#172720;color:#fff7e7;border:1px solid #a9b99b77;border-radius:7px;font:inherit;padding:9px}#skinHint{font-size:11px;color:#cbd7c4;margin:6px 0}#skinDetails summary{font-size:13px;cursor:pointer;padding:8px 0}#skinPreview{display:block;position:relative;inset:auto;width:100%;height:220px;border-radius:8px;background:#c2cdbf;touch-action:none}#skinPreviewHelp{font-size:11px;text-align:center;margin:4px 0}#modeCode{font-size:16px}
-</style></head><body><canvas id="scene"></canvas><div id="hud"></div><div id="line"></div><div id="walkControls" hidden><button class="walkButton" data-eye="0" type="button" aria-label="長押しして前進">歩く</button><button class="walkButton" data-eye="1" type="button" aria-label="長押しして前進">歩く</button></div><div id="top"><div id="brand">山上の神社<small id="live">手動視点</small><small id="onlineStatus" aria-live="polite">単独プレイ</small></div><button id="menu">設定 / 終了</button></div><div id="panel"><div class="card"><h1>山上の神社</h1><p>山の上の静かな神社。歩くボタンを長押しして、見ている方向へ進もう。</p><div class="buttons"><button class="primary" id="vr">VR モード</button><button id="normal">通常モード</button><button id="sensor">センサーを有効化</button><button id="reset">正面・位置リセット</button></div><label class="setting"><span>目の間隔</span><input id="ipd" type="range" min="50" max="75" value="64"><output id="ipdval">64 mm</output></label><label class="setting"><span>視野角</span><input id="fov" type="range" min="55" max="100" value="72"><output id="fovval">72°</output></label><form id="codeForm"><input id="modeCode" type="text" inputmode="text" maxlength="32" autocomplete="off" spellcheck="false" aria-label="コード入力" placeholder="コード入力" required><button type="submit">入力</button></form><p id="modeStatus" role="status">通常モード</p><section id="skinSettings"><label for="skinChoice">スキン<select id="skinChoice"><option value="standard">旅人（通常）</option></select></label><p id="skinHint" hidden></p><details id="skinDetails"><summary>3Dで自分の姿を確認</summary><canvas id="skinPreview" aria-label="スキンの3Dプレビュー"></canvas><p id="skinPreviewHelp">ドラッグで回転</p></details></section><p id="connectionStatus">通信：未接続</p><p style="font-size:11px">オンライン接続時は、仮想空間内の位置・向き・移動状態がほかの参加者に共有されます。</p><p id="status" role="status"></p><p>歩くボタンを長押しで前進、指を離すと停止。スマホは横向き推奨。センサーを許可すると首振りで視点を操作できます。手動ではドラッグで見回し、PCではWASDでも移動できます。VRは座ったまま短時間でお試しください。</p><div class="buttons"><button id="full">全画面（対応端末）</button><button id="resume">設定を閉じる</button></div><p style="font-size:10px;text-align:right">作成者：鈾　/　Prototype 05.1</p></div></div><div id="error"></div>
+</style></head><body><canvas id="scene"></canvas><div id="hud"></div><div id="line"></div><div id="walkControls" hidden><button class="walkButton" data-eye="0" type="button" aria-label="長押しして前進">歩く</button><button class="walkButton" data-eye="1" type="button" aria-label="長押しして前進">歩く</button></div><div id="top"><div id="brand">山上の神社<small id="live">手動視点</small><small id="onlineStatus" aria-live="polite">単独プレイ</small></div><button id="menu">設定 / 終了</button></div><div id="panel"><div class="card"><h1>山上の神社</h1><p>山の上の静かな神社。歩くボタンを長押しして、見ている方向へ進もう。</p><div class="buttons"><button class="primary" id="vr">VR モード</button><button id="normal">通常モード</button><button id="sensor">センサーを有効化</button><button id="reset">正面・位置リセット</button></div><label class="setting"><span>目の間隔</span><input id="ipd" type="range" min="50" max="75" value="64"><output id="ipdval">64 mm</output></label><label class="setting"><span>視野角</span><input id="fov" type="range" min="55" max="100" value="72"><output id="fovval">72°</output></label><form id="codeForm"><input id="modeCode" type="text" inputmode="text" maxlength="32" autocomplete="off" spellcheck="false" aria-label="コード入力" placeholder="コード入力" required><button type="submit">入力</button></form><p id="modeStatus" role="status">通常モード</p><section id="skinSettings"><label for="skinChoice">スキン<select id="skinChoice"><option value="standard">旅人（通常）</option></select></label><p id="skinHint" hidden></p><details id="skinDetails"><summary>3Dで自分の姿を確認</summary><canvas id="skinPreview" aria-label="スキンの3Dプレビュー"></canvas><p id="skinPreviewHelp">ドラッグで回転</p></details></section><p id="connectionStatus">通信：未接続</p><p style="font-size:11px">オンライン接続時は、仮想空間内の位置・向き・移動状態がほかの参加者に共有されます。</p><p id="status" role="status"></p><p>歩くボタンを長押しで前進、指を離すと停止。スマホは横向き推奨。センサーを許可すると首振りで視点を操作できます。手動ではドラッグで見回し、PCではWASDでも移動できます。VRは座ったまま短時間でお試しください。</p><div class="buttons"><button id="full">全画面（対応端末）</button><button id="resume">設定を閉じる</button></div><p style="font-size:10px;text-align:right">作成者：鈾　/　Prototype 05.2</p></div></div><div id="error"></div>
+<script>
+function shrineRenderError(t){const box=document.getElementById("error");box.style.display="grid";box.style.zIndex="999";box.textContent="描画を再開できません。 "+t;const b=document.createElement("button");b.textContent="ゲームを再読み込み";b.onclick=()=>location.reload();box.append(b);}
+window.addEventListener("error",e=>{if(e.message)shrineRenderError(e.message);});
+</script>
 <script>
 'use strict';
-const $=id=>document.getElementById(id),canvas=$('scene'),gl=canvas.getContext('webgl',{antialias:true,alpha:false});
-if(!gl){$('error').style.display='grid';$('error').textContent='WebGLを起動できません。SafariやChromeでお試しください。';throw Error('WebGL unavailable');}
-const vs=`attribute vec3 aPos,aNorm,aColor;uniform mat4 uVP;uniform vec3 uEye;varying vec3 vCol;varying float vDist;void main(){float l=.66+.34*max(dot(normalize(aNorm),normalize(vec3(-.48,1.,.65))),0.);vCol=aColor*l;vDist=distance(aPos,uEye);gl_Position=uVP*vec4(aPos,1.);}`;
+const $=id=>document.getElementById(id),canvas=$('scene'),gl=canvas.getContext('webgl',{antialias:false,alpha:false,depth:true,stencil:false,preserveDrawingBuffer:false});
+if(!gl){shrineRenderError('WebGLを起動できません。SafariやChromeでお試しください。');throw Error('WebGL unavailable');}
+let contextLost=false;canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();contextLost=true;shrineRenderError('グラフィックスメモリが不足したか、描画が中断されました。');});canvas.addEventListener('webglcontextrestored',()=>{shrineRenderError('描画環境が復旧しました。再読み込みで再開できます。');});
+const vs=`attribute vec3 aPos,aNorm,aColor;uniform mat4 uVP,uModel;uniform vec3 uEye;varying vec3 vCol;varying float vDist;void main(){vec4 world=uModel*vec4(aPos,1.);vec3 n=normalize((uModel*vec4(aNorm,0.)).xyz);float l=.66+.34*max(dot(n,normalize(vec3(-.48,1.,.65))),0.);vCol=aColor*l;vDist=distance(world.xyz,uEye);gl_Position=uVP*world;}`;
 const fs=`precision mediump float;varying vec3 vCol;varying float vDist;void main(){float fog=smoothstep(29.,125.,vDist);gl_FragColor=vec4(mix(vCol,vec3(.71,.82,.82),fog),1.);}`;
 function shader(t,s){const a=gl.createShader(t);gl.shaderSource(a,s);gl.compileShader(a);if(!gl.getShaderParameter(a,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(a));return a;}
 const prog=gl.createProgram();gl.attachShader(prog,shader(gl.VERTEX_SHADER,vs));gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,fs));gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));gl.useProgram(prog);
-const U={vp:gl.getUniformLocation(prog,'uVP'),eye:gl.getUniformLocation(prog,'uEye')};
+const U={vp:gl.getUniformLocation(prog,'uVP'),eye:gl.getUniformLocation(prog,'uEye'),model:gl.getUniformLocation(prog,'uModel')};const identity=new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
 const PI=Math.PI,D=PI/180,clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 const add=(a,b)=>a.map((x,i)=>x+b[i]),sub=(a,b)=>a.map((x,i)=>x-b[i]),scale=(a,s)=>a.map(x=>x*s),dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0),norm=a=>scale(a,1/(Math.hypot(...a)||1)),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 function qm(a,b){const [x,y,z,w]=a,[X,Y,Z,W]=b;return [w*X+x*W+y*Z-z*Y,w*Y-x*Z+y*W+z*X,w*Z+x*Y-y*X+z*W,w*W-x*X-y*Y-z*Z];}
@@ -169,7 +174,7 @@ function applyGravity(dt){
 
 // Anonymous shared presence. No real-world location or sensor readings are sent.
 const PRESENCE_URL=location.hostname.endsWith('.github.io')?'https://shrine-vr.onrender.com/api/presence':'/api/presence';
-const remotePlayers=new Map(),avatarBuffer=gl.createBuffer();
+const remotePlayers=new Map();
 let presenceToken='',networkStarted=false,online=false;
 function networkLabel(t){$('onlineStatus').textContent=t;$('connectionStatus').textContent='通信：'+t;}
 function startNetwork(){if(networkStarted)return;networkStarted=true;if(!PRESENCE_URL){networkLabel('単独プレイ（通信サーバー未設定）');return;}networkLabel('接続中');presenceLoop();}
@@ -292,71 +297,63 @@ function sleeve(miko,c){return meshPart(()=>{
  loft([[-.409,.115,.109],[-.378,.117,.112]],trim,20);
  smoothBall(0,-.448,-.011,.047,.075,.044,'f0c7b2',14,10);
 });}
-const footPart=meshPart(()=>{loft([[-.50,.049,.055],[-.35,.047,.052],[-.13,.056,.062],[0,.065,.071]],'f8f0e5',12);smoothBall(0,-.521,-.034,.062,.039,.12,'59463c',14,10);smoothBall(0,-.498,-.046,.059,.034,.105,'f0e6d4',14,10);line([[-.044,-.471,-.015],[0,-.467,-.065],[.044,-.471,-.015]],.009,'b94a50');});
-const travelerModels=accents.map(c=>({body:costume('e9e4d7',c,c,false),arm:sleeve(false,c),head:null}));
-const travelerHead=meshPart(()=>face(false));
-const mikoModel={body:costume('fff8ed','b93449','be3449',true),arm:sleeve(true,'bf374d'),head:meshPart(()=>face(true))};
-function writePart(out,mesh,a,pivot,angle=0){
- const ca=Math.cos(angle),sa=Math.sin(angle),cy=Math.cos(a.yaw),sy=Math.sin(a.yaw),foot=a.pos[1]-EYE_HEIGHT;
- for(let i=0;i<mesh.length;i+=9){
-  const x=mesh[i]+pivot[0],y=mesh[i+1]*ca-mesh[i+2]*sa+pivot[1],z=mesh[i+1]*sa+mesh[i+2]*ca+pivot[2];
-  const nx=mesh[i+3],ny=mesh[i+4]*ca-mesh[i+5]*sa,nz=mesh[i+4]*sa+mesh[i+5]*ca;
-  out.push(a.pos[0]+x*cy+z*sy,foot+y,a.pos[2]-x*sy+z*cy,nx*cy+nz*sy,ny,-nx*sy+nz*cy,mesh[i+6],mesh[i+7],mesh[i+8]);
- }
+function makeFootPart(){return meshPart(()=>{loft([[-.50,.049,.055],[-.35,.047,.052],[-.13,.056,.062],[0,.065,.071]],'f8f0e5',12);smoothBall(0,-.521,-.034,.062,.039,.12,'59463c',14,10);smoothBall(0,-.498,-.046,.059,.034,.105,'f0e6d4',14,10);line([[-.044,-.471,-.015],[0,-.467,-.065],[.044,-.471,-.015]],.009,'b94a50');});}
+// Cache immutable avatar meshes on the GPU. Upload each skin only when it is needed.
+const modelCache=new Map();let sharedFoot=null,sharedTravelerHead=null,avatarDrawing=true;
+function uploadPart(mesh){const buffer=gl.createBuffer();if(!buffer)throw Error('avatar buffer allocation failed');gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,mesh,gl.STATIC_DRAW);return {buffer,count:mesh.length/9};}
+function modelFor(skin,accent){
+ const miko=skin==='miko',c=accents[accent]||accents[0],key=miko?'miko':c;
+ if(modelCache.has(key))return modelCache.get(key);
+ if(!sharedFoot)sharedFoot=uploadPart(makeFootPart());
+ if(!miko&&!sharedTravelerHead)sharedTravelerHead=uploadPart(meshPart(()=>face(false)));
+ const model={body:uploadPart(costume(miko?'fff8ed':'e9e4d7',miko?'b93449':c,miko?'be3449':c,miko)),arm:uploadPart(sleeve(miko,miko?'bf374d':c)),head:miko?uploadPart(meshPart(()=>face(true))):sharedTravelerHead};
+ modelCache.set(key,model);return model;
 }
-function avatarMesh(out,a,lod=false){
- const model=a.skin==='miko'?mikoModel:travelerModels[a.color]||travelerModels[0],swing=Math.sin(a.phase||0)*.22*(a.step||0);
- writePart(out,model.body,a,[0,0,0]);
- writePart(out,footPart,a,[-.12,.56,0],swing*.65);
- writePart(out,footPart,a,[.12,.56,0],-swing*.65);
- writePart(out,model.arm,a,[-.224,1.33,0],-swing);
- writePart(out,model.arm,a,[.224,1.33,0],swing);
- writePart(out,model.head||travelerHead,a,[0,1.46,0],clamp(a.pitch||0,-.55,.55));
+function partMatrix(a,pivot,angle=0){
+ const cy=Math.cos(a.yaw),sy=Math.sin(a.yaw),ca=Math.cos(angle),sa=Math.sin(angle);
+ return new Float32Array([cy,0,-sy,0,sy*sa,ca,cy*sa,0,sy*ca,-sa,cy*ca,0,a.pos[0]+pivot[0]*cy+pivot[2]*sy,a.pos[1]-EYE_HEIGHT+pivot[1],a.pos[2]-pivot[0]*sy+pivot[2]*cy,1]);
+}
+function drawPart(part,a,pivot,angle=0){gl.uniformMatrix4fv(U.model,false,partMatrix(a,pivot,angle));bindMesh(part.buffer);gl.drawArrays(gl.TRIANGLES,0,part.count);}
+function drawAvatar(a){
+ const model=modelFor(a.skin,a.color),swing=Math.sin(a.phase||0)*.22*(a.step||0);
+ drawPart(model.body,a,[0,0,0]);drawPart(sharedFoot,a,[-.12,.56,0],swing*.65);drawPart(sharedFoot,a,[.12,.56,0],-swing*.65);
+ drawPart(model.arm,a,[-.224,1.33,0],-swing);drawPart(model.arm,a,[.224,1.33,0],swing);drawPart(model.head,a,[0,1.46,0],clamp(a.pitch||0,-.55,.55));
 }
 function updateAvatars(dt){
- if(!remotePlayers.size)return 0;
- const out=[],blend=1-Math.exp(-dt*12);
+ const visible=[],blend=1-Math.exp(-dt*12);
  for(const a of remotePlayers.values()){
-  if(Math.hypot(...sub(a.pos,a.target))>10)a.pos=a.target.slice();
-  else for(let i=0;i<3;i++)a.pos[i]+=(a.target[i]-a.pos[i])*blend;
-  a.yaw+=Math.atan2(Math.sin(a.targetYaw-a.yaw),Math.cos(a.targetYaw-a.yaw))*blend;
-  a.pitch+=(a.targetPitch-a.pitch)*blend;
+  if(Math.hypot(...sub(a.pos,a.target))>10)a.pos=a.target.slice();else for(let i=0;i<3;i++)a.pos[i]+=(a.target[i]-a.pos[i])*blend;
+  a.yaw+=Math.atan2(Math.sin(a.targetYaw-a.yaw),Math.cos(a.targetYaw-a.yaw))*blend;a.pitch+=(a.targetPitch-a.pitch)*blend;
   a.phase+=dt*9;a.step+=((a.walking&&!a.fly?1:0)-a.step)*blend;
-  if(Math.hypot(...sub(a.pos,pos))>100)continue;
-  avatarMesh(out,a);
+  if(Math.hypot(...sub(a.pos,pos))<=100)visible.push(a);
  }
- gl.bindBuffer(gl.ARRAY_BUFFER,avatarBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(out),gl.DYNAMIC_DRAW);return out.length/9;
+ return visible;
 }
-// The preview is the same actual 3D model as the multiplayer avatar.
-let previewGL=null,previewFailed=false,previewAngle=PI+.18,previewDrag=null,previewLast=0,previewCache='';
+function drawRemoteAvatars(visible){if(!avatarDrawing)return;try{for(const a of visible)drawAvatar(a);}catch(e){avatarDrawing=false;message('人物描画を一時停止しました。設定から再読み込みしてください。');$('onlineStatus').textContent='人物描画エラー';console.error('avatar:',e);}}
+// One WebGL context for both the main view and the wardrobe preview.
+let preview2d=null,previewFailed=false,previewAngle=PI+.18,previewDrag=null,previewLast=0,previewCache='';
 const previewCanvas=$('skinPreview');
 previewCanvas.addEventListener('pointerdown',e=>{e.preventDefault();previewDrag={id:e.pointerId,x:e.clientX};previewCanvas.setPointerCapture(e.pointerId);});
 previewCanvas.addEventListener('pointermove',e=>{if(previewDrag&&previewDrag.id===e.pointerId){previewAngle+=(e.clientX-previewDrag.x)*.014;previewDrag.x=e.clientX;}});
 for(const ev of ['pointerup','pointercancel','lostpointercapture'])previewCanvas.addEventListener(ev,()=>previewDrag=null);
 function drawPreview(now){
- if($('panel').hidden||!$('skinDetails').open||previewFailed||now-previewLast<50)return;
+ if($('panel').hidden||!$('skinDetails').open||previewFailed||now-previewLast<70)return;
  previewLast=now;
  try{
- if(!previewGL){
-  const g=previewCanvas.getContext('webgl',{antialias:true,alpha:false});if(!g)throw Error('WebGL unavailable');
-  const compile=(type,src)=>{const sh=g.createShader(type);g.shaderSource(sh,src);g.compileShader(sh);if(!g.getShaderParameter(sh,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(sh));return sh;};
-  const p=g.createProgram();g.attachShader(p,compile(g.VERTEX_SHADER,vs));g.attachShader(p,compile(g.FRAGMENT_SHADER,fs));g.linkProgram(p);if(!g.getProgramParameter(p,g.LINK_STATUS))throw Error(g.getProgramInfoLog(p));g.useProgram(p);g.enable(g.DEPTH_TEST);
-  const buffer=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,buffer);
-  for(const [i,n] of ['aPos','aNorm','aColor'].entries()){const l=g.getAttribLocation(p,n);g.enableVertexAttribArray(l);g.vertexAttribPointer(l,3,g.FLOAT,false,36,i*12);}
-  previewGL={g,buffer,vp:g.getUniformLocation(p,'uVP'),eye:g.getUniformLocation(p,'uEye'),count:0};
- }
- const {g,buffer,vp,eye}=previewGL;
- const dpr=Math.min(devicePixelRatio||1,1.5),w=Math.max(2,Math.floor(previewCanvas.clientWidth*dpr)),h=Math.max(2,Math.floor(previewCanvas.clientHeight*dpr));
- if(previewCanvas.width!==w||previewCanvas.height!==h){previewCanvas.width=w;previewCanvas.height=h;}
- const cache=selectedSkin+':'+localColor+':'+previewAngle.toFixed(4);
- if(cache!==previewCache){const out=[];avatarMesh(out,{skin:selectedSkin,color:localColor,pos:[0,EYE_HEIGHT,0],yaw:previewAngle,pitch:0,phase:0,step:0});g.bindBuffer(g.ARRAY_BUFFER,buffer);g.bufferData(g.ARRAY_BUFFER,new Float32Array(out),g.DYNAMIC_DRAW);previewGL.count=out.length/9;previewCache=cache;}
- g.viewport(0,0,w,h);g.clearColor(.72,.78,.72,1);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);
- const cam=[0,1.04,2.75],q=qaxis(X,-.035);
- g.uniformMatrix4fv(vp,false,mul(perspective(46*D,w/h),view(cam,q)));g.uniform3fv(eye,cam);g.drawArrays(g.TRIANGLES,0,previewGL.count);
- }catch(e){previewFailed=true;$('skinPreviewHelp').textContent='プレビューはこの端末で利用できません。スキンの変更自体は可能です。';}
+  const w=Math.min(canvas.width,Math.max(2,Math.floor(previewCanvas.clientWidth))),h=Math.min(canvas.height,Math.max(2,Math.floor(previewCanvas.clientHeight)));if(w<8||h<8)return;
+  if(!preview2d){preview2d=previewCanvas.getContext('2d');if(!preview2d)throw Error('preview unavailable');}
+  const cache=selectedSkin+':'+localColor+':'+previewAngle.toFixed(4)+':'+w+':'+h;if(cache===previewCache)return;
+  if(previewCanvas.width!==w||previewCanvas.height!==h){previewCanvas.width=w;previewCanvas.height=h;}
+  gl.viewport(0,0,w,h);gl.clearColor(.72,.78,.72,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  const cam=[0,1.04,2.75],q=qaxis(X,-.035);gl.uniformMatrix4fv(U.vp,false,mul(perspective(46*D,w/h),view(cam,q)));gl.uniform3fv(U.eye,cam);
+  drawAvatar({skin:selectedSkin,color:localColor,pos:[0,EYE_HEIGHT,0],yaw:previewAngle,pitch:0,phase:0,step:0});
+  gl.flush();preview2d.drawImage(canvas,0,canvas.height-h,w,h,0,0,w,h);previewCache=cache;
+ }catch(e){previewFailed=true;$('skinPreviewHelp').textContent='プレビューを表示できませんでした。スキン変更は可能です。';console.error('preview:',e);}
+ finally{gl.clearColor(.70,.82,.88,1);}
 }
+function safeFrame(now){if(contextLost||gl.isContextLost())return;try{frame(now);}catch(e){console.error('render:',e);shrineRenderError(e.message||'描画エラー');}}
 let prev=performance.now(),lastF=[0,0,-1];hud();function frame(now){const dt=Math.min((now-prev)/1000,.05);prev=now;let q=orientation(),forward=rot(q,[0,0,-1]),right=rot(q,X),flat=[forward[0],0,forward[2]];if(Math.hypot(...flat)>.09)lastF=norm(flat);let r=norm([right[0],0,right[2]]);walking=!!((walkPointer!==null||keys.w)&&$('panel').hidden);if($('panel').hidden){let move=add(scale(noclip?forward:lastF,Number(walking)-Number(!!keys.s)),scale(noclip?right:r,Number(!!keys.d)-Number(!!keys.a)));if(Math.hypot(...move)>.01){let v=scale(norm(move),dt*1.55);if(noclip){pos=add(pos,v);}else{walkAxis(v[0],0);walkAxis(0,v[2]);}}if(!noclip)applyGravity(dt);}
  document.body.classList.toggle('walking',walking);for(const e of $('hud').children){e.querySelector('.msg').textContent=walking?(noclip?'自由移動中':'歩行中'):'';e.querySelector('.hint').textContent=walking?'':(noclip?'自由移動：視線方向へ飛行':'ボタン長押しで歩く');} $('live').textContent=sensor&&raw?(now-seen>1500?'センサー信号停止':'センサー追従中'):'手動視点';
- let dpr=Math.min(devicePixelRatio||1,1.6),w=Math.max(2,Math.floor(canvas.clientWidth*dpr)),h=Math.max(2,Math.floor(canvas.clientHeight*dpr));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}const avatarCount=updateAvatars(dt);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);let eyes=stereo?2:1;for(let i=0;i<eyes;i++){let x=Math.floor(w*i/eyes),ew=Math.floor(w*(i+1)/eyes)-x;gl.viewport(x,0,ew,h);let p=add(pos,scale(right,stereo?(i===0?-ipd/2:ipd/2):0));gl.uniformMatrix4fv(U.vp,false,mul(perspective(fov,ew/h),view(p,q)));gl.uniform3fv(U.eye,p);bindMesh(buf);gl.drawArrays(gl.TRIANGLES,0,count);if(avatarCount){bindMesh(avatarBuffer);gl.drawArrays(gl.TRIANGLES,0,avatarCount);}}drawPreview(now);requestAnimationFrame(frame);}
-requestAnimationFrame(frame);message(window.isSecureContext?'準備完了。VRは横向きで開始してください。':'通常操作は可能です。センサーはHTTPS公開時に利用できます。');
+ let dpr=Math.min(devicePixelRatio||1,1.3,Math.sqrt(1350000/Math.max(1,canvas.clientWidth*canvas.clientHeight))),w=Math.max(2,Math.floor(canvas.clientWidth*dpr)),h=Math.max(2,Math.floor(canvas.clientHeight*dpr));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}const visibleAvatars=updateAvatars(dt);drawPreview(now);gl.clearColor(.70,.82,.88,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);let eyes=stereo?2:1;for(let i=0;i<eyes;i++){let x=Math.floor(w*i/eyes),ew=Math.floor(w*(i+1)/eyes)-x;gl.viewport(x,0,ew,h);let p=add(pos,scale(right,stereo?(i===0?-ipd/2:ipd/2):0));gl.uniformMatrix4fv(U.vp,false,mul(perspective(fov,ew/h),view(p,q)));gl.uniform3fv(U.eye,p);gl.uniformMatrix4fv(U.model,false,identity);bindMesh(buf);gl.drawArrays(gl.TRIANGLES,0,count);drawRemoteAvatars(visibleAvatars);}requestAnimationFrame(safeFrame);}
+requestAnimationFrame(safeFrame);message(window.isSecureContext?'準備完了。VRは横向きで開始してください。':'通常操作は可能です。センサーはHTTPS公開時に利用できます。');
 </script></body></html>
