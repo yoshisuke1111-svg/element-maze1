@@ -163,7 +163,7 @@ function applyGravity(dt){
 }
 
 // Anonymous shared presence. No real-world location or sensor readings are sent.
-const PRESENCE_URL=location.hostname.endsWith('.github.io')?'':'/api/presence';
+const PRESENCE_URL=location.hostname.endsWith('.github.io')?'https://shrine-vr.onrender.com/api/presence':'/api/presence';
 const remotePlayers=new Map(),avatarBuffer=gl.createBuffer();
 let presenceToken='',networkStarted=false,online=false;
 function networkLabel(t){$('onlineStatus').textContent=t;$('connectionStatus').textContent='通信：'+t;}
