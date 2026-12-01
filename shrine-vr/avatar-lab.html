@@ -8,7 +8,7 @@
 <header><h1>アバター試作室</h1><a href="./">神社へ戻る</a></header>
 <main><div class="stage"><canvas id="view" aria-label="3Dアバター"></canvas><div id="loading">3D描画の準備中…</div><div class="stage-note">ドラッグで回転・拡大縮小</div></div>
 <section class="settings">
-<h2>モデル</h2><div class="buttons"><button class="primary" id="sample">サンプルの女の子</button><button id="seed">別の公式サンプル</button></div>
+<h2>モデル</h2><label for="preset">CC0サンプル（8種類）</label><select id="preset"><option value="0">千駄ヶ谷 渋 — 16.3 MB</option><option value="1">千駄ヶ谷 篠 — 14.4 MB</option><option value="2">桜田 史利矢 — 18.4 MB</option><option value="3">Vivi — 17.3 MB</option><option value="4">Vita — 13.7 MB</option><option value="5">Victoria Rubin — 14.8 MB</option><option value="6">女性・髪型サンプル — 16.7 MB</option><option value="7">男性・髪型サンプル — 17.6 MB</option></select><div class="buttons" style="margin-top:8px"><button class="primary" id="sample">選択したモデルを読み込む</button></div><p>モデルを選んで読み込むと、顔・髪型・衣装が異なるアバターに切り替わります。一度に表示するのは1体だけです。</p>
 <label class="file">自分のVRMを読み込む <input id="file" type="file" accept=".vrm,model/gltf-binary"></label>
 <p>手元のVRMファイルはこの端末だけで読み込みます。アップロードや他の参加者への送信はしません。30MB以内の自己利用・改変が許可されたモデルをご使用ください。</p>
 <p id="status" class="status" role="status">初期化中</p><p id="modelInfo"></p>
@@ -22,7 +22,7 @@
 <div class="buttons"><button id="resetColor">色を元に戻す</button><button id="resetAll">設定リセット</button></div>
 <p>素材の色を重ねるテストです。髪型・衣装そのものを交換する機能はまだありません。色の調整もモデルによって異なります。</p>
 <p id="warning"></p>
-<p class="credits">サンプル：β Ver AvatarSample_1 / Sendagaya Shibu © pixiv Inc.（CC0、<a href="https://vroid.pixiv.help/hc/ja/articles/360012381793">利用条件</a>、<a href="https://github.com/madjin/vrm-samples">モデル配布元</a>）。Seed-san model by VirtualCast, Inc.（<a href="https://vrm.dev/licenses/1.0/">VRM Public License 1.0</a>、<a href="https://github.com/vrm-c/vrm-specification/tree/master/samples/Seed-san">公式モデル</a>）。Three.js / @pixiv/three-vrm（MIT）。</p>
+<p class="credits">サンプル：VRoid Studio旧ベータ版のCC0モデル（原作者 pixiv Inc.）。<a href="https://vroid.pixiv.help/hc/ja/articles/4402614652569">公式利用条件</a> / <a href="https://github.com/madjin/vrm-samples">モデルの取得元</a>。個別条件のある現行A〜Zモデルはこの選択肢に含みません。Three.js / @pixiv/three-vrm（MIT）。</p>
 <p class="credits">神社本編とは独立したVRM描画検証ページ。設定はまだ神社に反映されません。</p>
 </section></main>
 <script>
@@ -30,14 +30,14 @@
 </script>
 <script type="module">
 const $=id=>document.getElementById(id), canvas=$('view');
-const SAMPLE='https://raw.githubusercontent.com/madjin/vrm-samples/master/vroid/beta/Sendagaya_Shibu.vrm';
-const SEED='https://raw.githubusercontent.com/vrm-c/vrm-specification/master/samples/Seed-san/vrm/Seed-san.vrm';
+const PRESETS=[{"label":"千駄ヶ谷 渋","url":"https://raw.githubusercontent.com/madjin/vrm-samples/master/vroid/beta/Sendagaya_Shibu.vrm","bytes":17049284},{"label":"千駄ヶ谷 篠","url":"https://raw.githubusercontent.com/madjin/vrm-samples/master/vroid/beta/Sendagaya_Shino.vrm","bytes":15074328},{"label":"桜田 史利矢","url":"https://raw.githubusercontent.com/madjin/vrm-samples/master/vroid/beta/Sakurada_Fumiriya.vrm","bytes":19342280},{"label":"Vivi","url":"https://raw.githubusercontent.com/madjin/vrm-samples/master/vroid/beta/Vivi.vrm","bytes":18089136},{"label":"Vita","url":"https://raw.githubusercontent.com/madjin/vrm-samples/master/vroid/beta/Vita.vrm","bytes":14359044},{"label":"Victoria Rubin","url":"https://raw.githubusercontent.com/madjin/vrm-samples/master/vroid/beta/Victoria_Rubin.vrm","bytes":15479480},{"label":"女性・髪型サンプル","url":"https://raw.githubusercontent.com/madjin/vrm-samples/master/vroid/beta/HairSample_Female.vrm","bytes":17518216},{"label":"男性・髪型サンプル","url":"https://raw.githubusercontent.com/madjin/vrm-samples/master/vroid/beta/HairSample_Male.vrm","bytes":18481892}];
+function loadPreset(){const p=PRESETS[Number($('preset').value)];if(p)return sample(p.url,p.label);}
 const MAX_BYTES=30*1024*1024;
 let active=null,pose='idle',loadSeq=0,materials=[],baseColors=new Map(),renderer,scene,camera,controls,THREE,VRMUtils,loader;
 let busy=false,frontAngle=0,frameId=0,prev=0,clock=0,baseHeight=1.6,baseCenter=0,paused=false;
 function status(s,err=false){$('status').textContent=s;$('status').classList.toggle('error',err);}
 function overlay(s){$('loading').hidden=!s;$('loading').textContent=s||'';}
-function loading(v){busy=v;for(const x of ['sample','seed','file'])$(x).disabled=v;}
+function loading(v){busy=v;for(const x of ['sample','preset','file'])$(x).disabled=v;}
 function validateGLB(ab){
  if(ab.byteLength<20||ab.byteLength>MAX_BYTES)throw Error('30MB以内のVRMを選択してください。');
  const d=new DataView(ab);if(d.getUint32(0,true)!==0x46546c67||d.getUint32(4,true)!==2||d.getUint32(8,true)!==ab.byteLength)throw Error('有効なVRM/GLB形式ではありません。');
@@ -94,7 +94,7 @@ async function init(){
   scene.add(new THREE.HemisphereLight(0xffffff,0xc8c5bb,1.4));const light=new THREE.DirectionalLight(0xfff8ec,2.0);light.position.set(3,4,5);scene.add(light);const fill=new THREE.DirectionalLight(0xd8e8ff,.65);fill.position.set(-3,2,-2);scene.add(fill);
   loader=new GLTFLoader();loader.register(parser=>new v.VRMLoaderPlugin(parser));
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();paused=true;status('グラフィックスの描画が中断されました。再読み込みしてください。',true);overlay('描画中断');});
-  $('sample').onclick=()=>sample(SAMPLE,'Sendagaya Shibu');$('seed').onclick=()=>sample(SEED,'Seed-san');
+  $('sample').onclick=loadPreset;
   $('file').onchange=async e=>{const f=e.target.files?.[0];if(!f||busy)return;if(f.size>MAX_BYTES){status('30MB以内のファイルを選択してください。',true);e.target.value='';return;}loading(true);try{await loadBytes(await f.arrayBuffer(),f.name);}catch(err){status(err.message,true);loading(false);}finally{e.target.value='';}};
   $('poses').onclick=e=>{if(e.target.dataset.pose)pose=e.target.dataset.pose;};
   $('look').oninput=e=>$('lookOut').value=e.target.value+'°';
@@ -104,7 +104,7 @@ async function init(){
   $('tint').oninput=e=>{if($('material').value==='')return;const m=materials[Number($('material').value)];if(m)m.color.set(e.target.value);};
   $('resetColor').onclick=()=>{for(const [m,c] of baseColors)m.color.copy(c);$('material').value='';$('tint').disabled=true;};
   $('resetAll').onclick=()=>{$('height').value='100';$('heightOut').value='100%';if(active)active.scene.scale.setScalar(1);$('look').value='0';$('lookOut').value='0°';$('expression').value='neutral';pose='idle';$('resetColor').click();frontAngle=0;frameModel();};
-  status('3D準備完了。モデルを選択してください。');overlay('モデルを選択してください');prev=performance.now();frameId=requestAnimationFrame(frame);sample(SAMPLE,'Sendagaya Shibu');
+  status('3D準備完了。モデルを選択してください。');overlay('モデルを選択してください');prev=performance.now();frameId=requestAnimationFrame(frame);loadPreset();
  }catch(e){status('3Dを起動できません：'+e.message,true);overlay('3D描画を起動できません');loading(false);}
 }
 init();
