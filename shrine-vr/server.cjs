@@ -9,27 +9,31 @@ function reply(res,status,body){res.writeHead(status,{'Content-Type':'applicatio
 function validState(s){return s&&Array.isArray(s.pos)&&s.pos.length===3&&s.pos.every(x=>typeof x==='number'&&Number.isFinite(x)&&Math.abs(x)<=100000)&&typeof s.yaw==='number'&&Number.isFinite(s.yaw)&&Math.abs(s.yaw)<=Math.PI+.001&&typeof s.pitch==='number'&&Number.isFinite(s.pitch)&&Math.abs(s.pitch)<=Math.PI/2+.001&&typeof s.walking==='boolean'&&typeof s.fly==='boolean'&&(s.skin===undefined||s.skin==='miko'||s.skin==='standard');}
 function cors(req,res){const origin=req.headers.origin;if(!origin)return true;let same=false;try{const u=new URL(origin);same=u.host===req.headers.host&&(u.protocol==='https:'||u.protocol==='http:');}catch{}if(origin!==PAGES_ORIGIN&&!same)return false;res.setHeader('Access-Control-Allow-Origin',origin);res.setHeader('Vary','Origin');res.setHeader('Access-Control-Allow-Methods','POST, OPTIONS');res.setHeader('Access-Control-Allow-Headers','Content-Type');return true;}
 function validAvatar(a){return a&&Number.isInteger(a.model)&&a.model>=0&&a.model<8&&Number.isInteger(a.height)&&a.height>=85&&a.height<=115&&['neutral','happy','sad','angry','surprised'].includes(a.expression)&&['hair','eyes','outfit','skin'].every(k=>typeof a[k]==='string'&&/^(?:#[0-9a-f]{6}|default)$/i.test(a[k]));}
-function cleanAvatar(a){return {model:a.model,height:a.height,expression:a.expression,hair:a.hair,eyes:a.eyes,outfit:a.outfit,skin:a.skin};}
-function publicV2(p){return {id:p.id,pos:p.pos,yaw:p.yaw,pitch:p.pitch,walking:p.walking,fly:p.fly,avatar:p.avatar};}
+const HANDS=['relaxed','open','fist','peace'];
+function cleanAvatar(a){return {model:a.model,height:a.height,expression:a.expression,hair:a.hair,eyes:a.eyes,outfit:a.outfit,skin:a.skin,handPose:HANDS.includes(a.handPose)?a.handPose:'relaxed'};}
+function codeMatches(value,key){if(!key||typeof value!=='string'||value.length>80)return false;const a=crypto.createHash('sha256').update(value).digest(),b=crypto.createHash('sha256').update(key).digest();return crypto.timingSafeEqual(a,b);}
+function publicV2(p){return {id:p.id,pos:p.pos,yaw:p.yaw,pitch:p.pitch,walking:p.walking,fly:p.fly,avatar:{...p.avatar,miko:p.miko===true}};}
 function handleV2(s,res,route){
  const now=Date.now();prune(now);
  const token=typeof s.token==='string'?s.token:'';
  if(route==='/api/rebuild-v2'){
-  if(!sessionsV2.has(token)){reply(res,403,{error:'join first'});return;}
-  const key=process.env.SHRINE_REBUILD_CODE;
-  if(!key||typeof s.code!=='string'||s.code.length>80){reply(res,403,{error:'code rejected'});return;}
-  const a=crypto.createHash('sha256').update(s.code).digest(),b=crypto.createHash('sha256').update(key).digest();
-  if(!crypto.timingSafeEqual(a,b)){reply(res,403,{error:'code rejected'});return;}
+  const p=sessionsV2.get(token);if(!p){reply(res,403,{error:'join first'});return;}
+  if(now-(p.lastCode||0)<1200){reply(res,429,{error:'try again later'});return;}p.lastCode=now;
+  if(codeMatches(s.code,process.env.SHRINE_MIKO_CODE)){
+   if(!p.miko&&Array.from(sessionsV2.values()).some(other=>other!==p&&other.miko)){reply(res,409,{error:'avatar in use'});return;}
+   p.miko=!p.miko;reply(res,200,{action:'avatar',miko:p.miko,serverTime:now});return;
+  }
+  if(!codeMatches(s.code,process.env.SHRINE_REBUILD_CODE)){reply(res,403,{error:'code rejected'});return;}
   if(now<world.startsAt+world.duration+500){reply(res,409,{error:'world is changing'});return;}
   world={variant:1-world.variant,revision:world.revision+1,startsAt:now+1500,duration:6000};
-  reply(res,200,{world,serverTime:now});return;
+  reply(res,200,{action:'world',world,serverTime:now});return;
  }
  if(!validState(s)||!validAvatar(s.avatar)){reply(res,400,{error:'invalid state'});return;}
  let p=sessionsV2.get(token),id=token;
  if(!p){if(sessionsV2.size>=MAX_V2){reply(res,503,{error:'room full'});return;}id=crypto.randomUUID();p={id:crypto.randomUUID(),seen:now,last:0};sessionsV2.set(id,p);}
  if(now-p.last<75){reply(res,429,{error:'rate limit'});return;}
  Object.assign(p,{pos:s.pos,yaw:s.yaw,pitch:s.pitch,walking:s.walking,fly:s.fly,avatar:cleanAvatar(s.avatar),seen:now,last:now});
- reply(res,200,{token:id,players:Array.from(sessionsV2.values()).filter(x=>x!==p).map(publicV2),count:sessionsV2.size,world,serverTime:now});
+ reply(res,200,{token:id,miko:p.miko===true,players:Array.from(sessionsV2.values()).filter(x=>x!==p).map(publicV2),count:sessionsV2.size,world,serverTime:now});
 }
 const server=http.createServer((req,res)=>{
  const route=(req.url||'/').split('?')[0];
