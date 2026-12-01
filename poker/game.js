@@ -72,7 +72,7 @@ function newGame(){
   starting:clamp(Number(prefs.starting)||1500,100,10000),
   ante:clamp(Number(prefs.ante)||20,1,500),
   betStep:clamp(Number(prefs.betStep)||50,5,1000),
-  maxDraw:clamp(Number(prefs.maxDraw)||5,0,5),
+  maxDraw:clamp(Number(prefs.maxDraw ?? 5),0,5),
   skill:clamp(Number(prefs.skill)||65,1,100),
   speed:['fast','normal'].includes(prefs.speed)?prefs.speed:'normal'
  };
@@ -325,7 +325,7 @@ function opponentMarkup(p){
  '<div class="opp-title">'+escape(p.name)+(p.id===state.dealer?'<span class="dealer">D</span>':'')+'</div>'+
  '<div class="opp-cards">'+(p.hand.length?showCards?
  p.hand.map(c=>miniCard(c)).join(''):p.hand.map((_,i)=>'<span class="card-back" style="--deg:'+(i-2)*4+'deg"></span>').join(''):'—')+'</div>'+
- '<div class="opp-meta">'+yen(p.stack)+' チップ · '+(p.folded?'降りた':p.allIn?'ALL-IN':'参加中')+'</div>'+
+ '<div class="opp-meta">'+yen(p.stack)+' チップ · '+(!p.hand.length?'脱落':p.folded?'降りた':p.allIn?'ALL-IN':'参加中')+'</div>'+
  '<div class="opp-status">'+escape(p.last)+'</div></div>';
 }
 function controlsMarkup(){
