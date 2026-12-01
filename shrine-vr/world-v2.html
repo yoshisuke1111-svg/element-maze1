@@ -1,14 +1,14 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#2b3d34"><title>山上の神社 - Social VR 0.7</title>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#2b3d34"><title>山上の神社 - Social VR 0.8</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#b9d0d1;color:#27372e;font-family:system-ui,sans-serif;overscroll-behavior:none}button,input,select{font:inherit}button{border:1px solid #bdc7b5;background:#fcfaf1;color:#304337;border-radius:7px;padding:10px 14px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}button:active{background:#d2ddc8}button:disabled{opacity:.5;cursor:default}button.primary{background:#405b48;color:#fff;border-color:#405b48}button.danger{color:#963f35}button,canvas,#walkControls{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}button[hidden],[hidden]{display:none!important}#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}#hud{position:fixed;inset:0;pointer-events:none}#top{position:absolute;top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));display:flex;align-items:flex-start;justify-content:space-between;gap:8px}#brand{color:white;text-shadow:0 1px 5px #23332e;letter-spacing:.08em;font-family:serif;font-size:17px}#status{display:block;font-family:system-ui;font-size:11px;letter-spacing:0;margin-top:3px}#topButtons{display:flex;gap:5px;pointer-events:auto}#topButtons button{background:#fbf9eeeb;border:none;box-shadow:0 1px 6px #1b2c2628;font-size:12px;padding:9px 11px}#walkControls{position:absolute;inset:0;pointer-events:none}.walkButton{position:absolute;bottom:max(22px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);pointer-events:auto;touch-action:none;min-width:116px;min-height:54px;border-radius:30px;background:#243a31d9;color:white;border:1px solid #f8f1d9b3;font-weight:600;box-shadow:0 2px 12px #0003}.walkButton.active{background:#a96648}.walkButton[data-eye="1"]{display:none}.stereo .walkButton[data-eye="0"]{left:25%}.stereo .walkButton[data-eye="1"]{display:block;left:75%}.stereo .walkButton{min-width:90px;min-height:45px;font-size:12px}.stereo #brand{display:none}.stereo #top{justify-content:flex-end}.stereo #avatarOpen,.stereo #viewBtn{display:none}#cross{position:absolute;top:50%;left:50%;width:6px;height:6px;border:1px solid #fff;box-shadow:0 0 3px #22352f;border-radius:50%;transform:translate(-50%,-50%);display:none}.first #cross{display:block}.stereo #cross{left:25%}.stereo #cross:after{content:"";position:fixed;left:75vw;top:50vh;width:6px;height:6px;border:1px solid #fff;border-radius:50%;transform:translate(-50%,-50%)}#hint{position:absolute;bottom:86px;left:0;right:0;text-align:center;color:white;font-size:12px;text-shadow:0 1px 4px #283a30}.stereo #hint{display:none}#transition{position:absolute;top:16%;left:0;right:0;color:white;text-align:center;font-family:serif;font-size:19px;text-shadow:0 2px 7px #162a25}.modal{position:fixed;inset:0;background:#20382f77;display:grid;place-items:center;padding:12px;overflow:auto;z-index:5}.card{width:min(100%,480px);max-height:94vh;overflow:auto;background:#f6f4e9;border:1px solid #b9c4b2;border-radius:10px;padding:18px;box-shadow:0 12px 35px #182c2538}h1,h2{font-family:serif;font-weight:600;margin:0 0 8px}h1{font-size:23px}h2{font-size:16px}p{font-size:13px;line-height:1.6;margin:8px 0;color:#516052}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1;min-width:0}.line{display:grid;grid-template-columns:96px 1fr;gap:9px;align-items:center;margin:10px 0;font-size:13px}input[type=range]{width:100%;accent-color:#4e6d54}input[type=text],select{width:100%;min-width:0;background:#fff;border:1px solid #bdc7b5;border-radius:6px;padding:9px;color:#26382d}input[type=color]{width:100%;height:37px;border:1px solid #bdc7b5;border-radius:5px;background:#fff;padding:2px}.message{color:#53644c;font-size:12px;overflow-wrap:anywhere;min-height:18px}#editor{position:fixed;inset:0;z-index:6;display:grid;grid-template-columns:1fr minmax(280px,390px);background:transparent}#previewSlot{position:relative;touch-action:none;min-width:0;min-height:0;cursor:grab}#previewNote{position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#405646;font-size:12px;pointer-events:none}#editPanel{background:#f5f3e9;overflow:auto;padding:max(14px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));border-left:1px solid #c3cbb9}#editHeader{display:flex;align-items:center;justify-content:space-between;gap:8px}#editHeader button{font-size:12px}#editPanel h2{border-top:1px solid #d6d8ca;padding-top:12px;margin-top:15px}#editPanel select{font-size:13px}.colorrow{display:grid;grid-template-columns:60px 1fr 62px;gap:7px;align-items:center;font-size:13px;margin:9px 0}.colorrow button{padding:7px;font-size:11px}#slots{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}#slots button{padding:8px 4px;font-size:11px}.apply{position:sticky;bottom:0;background:#f5f3e9;padding:10px 0 2px;display:grid;grid-template-columns:1fr 1fr;gap:8px;border-top:1px solid #d6d8ca}.credits{font-size:11px;color:#6b7867}a{color:#48664d}#loading{position:fixed;inset:0;display:grid;place-items:center;text-align:center;background:#e3e9dd;z-index:10;padding:20px}#loading div{max-width:360px}#loading p{overflow-wrap:anywhere}#loading h1{font-size:26px;letter-spacing:.12em}#loading button{margin-top:10px}#toast{position:fixed;z-index:9;top:62px;left:50%;transform:translateX(-50%);max-width:90%;background:#273c30e6;color:white;border-radius:5px;padding:8px 12px;font-size:12px;pointer-events:none}.editing #hud{display:none}@media(max-width:700px) and (orientation:portrait){#editor{grid-template-columns:1fr;grid-template-rows:42% 58%}#editPanel{border-left:0;border-top:1px solid #c3cbb9;padding:10px 14px max(14px,env(safe-area-inset-bottom))}#previewNote{bottom:5px;font-size:11px}#brand{font-size:15px}#topButtons button{padding:8px;font-size:11px}#top{gap:4px}}@media(max-height:440px) and (orientation:landscape){#editor{grid-template-columns:1fr minmax(275px,42%)}.card{padding:12px;max-height:96vh}#editPanel{padding:9px 12px}#editPanel h2{margin-top:8px;padding-top:8px}.line{margin:7px 0}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/","@pixiv/three-vrm":"https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.5.5/lib/three-vrm.module.min.js"}}</script></head>
 <body><canvas id="scene" aria-label="神社の3D世界"></canvas>
 <div id="hud"><div id="top"><div id="brand">山上の神社 <span style="font-size:12px">Social VR</span><small id="status">準備中</small></div><div id="topButtons"><button id="avatarOpen">アバター</button><button id="viewBtn">視点</button><button id="settingsOpen">設定</button></div></div><div id="cross"></div><div id="transition" hidden></div><div id="hint">長押しで歩く / ドラッグで視点</div><div id="walkControls"><button class="walkButton" data-eye="0">歩く</button><button class="walkButton" data-eye="1">歩く</button></div></div>
-<div id="settings" class="modal" hidden><div class="card"><h1>設定</h1><div class="row"><button id="third">三人称</button><button id="first">一人称</button><button id="vr">ゴーグルVR</button></div><p>一人称は画面一枚。VRはゴーグル専用です。座って短時間でお試しください。</p><div class="row"><button id="sensor">センサーを有効化</button><button id="resetPos">入口に戻る</button></div><label class="line">視野角<input id="fov" type="range" min="55" max="95" value="70"></label><label class="line">目の間隔<input id="ipd" type="range" min="50" max="75" value="64"></label><label class="line">描画品質<select id="quality"><option value="low">軽量（近い2人）</option><option value="medium" selected>標準（近い4人）</option><option value="high">高品質（近い7人）</option></select></label><p>遠くの人は軽量表示になります。標準でも端末によって重くなる場合があります。</p><form id="codeForm"><label for="code" style="font-size:13px">コード入力</label><div class="row" style="margin:6px 0"><input id="code" type="text" maxlength="80" autocomplete="off" spellcheck="false" placeholder="コード"><button type="submit">入力</button></div></form><p id="settingsStatus" class="message"></p><div class="row"><button id="settingsClose" class="primary">戻る</button><a href="./" style="font-size:12px;text-align:center">旧版へ</a></div><p class="credits">Prototype 07 / 作成者：鈾</p></div></div>
-<div id="editor" hidden><div id="previewSlot"><div id="previewNote">ドラッグで回転・顔アップ切替</div></div><div id="editPanel"><div id="editHeader"><h1>アバター編集</h1><button id="random">おまかせ</button></div><p>完成した顔・髪型・衣装から素体を選び、色と身長を調整できます。</p><label class="line">素体<select id="preset"><option value="0">千駄ヶ谷 渋</option><option value="1">千駄ヶ谷 篠</option><option value="2">桜田 史利矢</option><option value="3">Vivi</option><option value="4">Vita</option><option value="5">Victoria Rubin</option><option value="6">女性・髪型サンプル</option><option value="7">男性・髪型サンプル</option></select></label><p id="modelStatus" class="message">モデル準備中</p><div class="row"><button id="front">正面</button><button id="closeup">顔アップ</button><button id="fullbody">全身</button></div>
-<h2>見た目</h2><div class="colorrow"><label for="hair">髪</label><input id="hair" type="color" value="#ffffff"><button data-default="hair">元の色</button></div><div class="colorrow"><label for="eyes">瞳</label><input id="eyes" type="color" value="#ffffff"><button data-default="eyes">元の色</button></div><div class="colorrow"><label for="outfit">衣装</label><input id="outfit" type="color" value="#ffffff"><button data-default="outfit">元の色</button></div><div class="colorrow"><label for="skin">肌</label><input id="skin" type="color" value="#ffffff"><button data-default="skin">元の色</button></div><p id="colorStatus" class="credits">素材に対応した項目だけ反映されます。色は元のテクスチャに重ねます。</p><label class="line">身長 <output id="heightLabel">100%</output><input id="height" type="range" min="85" max="115" value="100" style="grid-column:1/-1"></label><label class="line">表情<select id="expression"><option value="neutral">通常</option><option value="happy">笑顔</option><option value="surprised">驚き</option><option value="sad">悲しい</option><option value="angry">怒り</option></select></label>
+<div id="settings" class="modal" hidden><div class="card"><h1>設定</h1><div class="row"><button id="third">三人称</button><button id="first">一人称</button><button id="vr">ゴーグルVR</button></div><p>一人称は画面一枚。VRはゴーグル専用です。座って短時間でお試しください。</p><div class="row"><button id="sensor">センサーを有効化</button><button id="resetPos">入口に戻る</button></div><label class="line">視野角<input id="fov" type="range" min="55" max="95" value="70"></label><label class="line">目の間隔<input id="ipd" type="range" min="50" max="75" value="64"></label><label class="line">描画品質<select id="quality"><option value="low">軽量（近い2人）</option><option value="medium" selected>標準（近い4人）</option><option value="high">高品質（近い7人）</option></select></label><p>遠くの人は軽量表示になります。標準でも端末によって重くなる場合があります。</p><form id="codeForm"><label for="code" style="font-size:13px">コード入力</label><div class="row" style="margin:6px 0"><input id="code" type="text" maxlength="80" autocomplete="off" spellcheck="false" placeholder="コード"><button type="submit">入力</button></div></form><p id="settingsStatus" class="message"></p><div class="row"><button id="settingsClose" class="primary">戻る</button><a href="./" style="font-size:12px;text-align:center">旧版へ</a></div><p class="credits">Prototype 08 / 作成者：鈾</p></div></div>
+<div id="editor" hidden><div id="previewSlot"><div id="previewNote">ドラッグで回転・顔アップ切替</div></div><div id="editPanel"><div id="editHeader"><h1>アバター編集</h1><button id="random">おまかせ</button></div><p>完成した顔・髪型・衣装から素体を選び、色と身長を調整できます。</p><label class="line">素体<select id="preset"><option value="0">千駄ヶ谷 渋</option><option value="1">千駄ヶ谷 篠</option><option value="2">桜田 史利矢</option><option value="3">Vivi</option><option value="4">Vita</option><option value="5">Victoria Rubin</option><option value="6">女性・髪型サンプル</option><option value="7">男性・髪型サンプル</option></select></label><p id="modelStatus" class="message">モデル準備中</p><p id="specialStatus" class="message" hidden></p><div class="row"><button id="front">正面</button><button id="closeup">顔アップ</button><button id="fullbody">全身</button></div>
+<h2>見た目</h2><div class="colorrow"><label for="hair">髪</label><input id="hair" type="color" value="#ffffff"><button data-default="hair">元の色</button></div><div class="colorrow"><label for="eyes">瞳</label><input id="eyes" type="color" value="#ffffff"><button data-default="eyes">元の色</button></div><div class="colorrow"><label for="outfit">衣装</label><input id="outfit" type="color" value="#ffffff"><button data-default="outfit">元の色</button></div><div class="colorrow"><label for="skin">肌</label><input id="skin" type="color" value="#ffffff"><button data-default="skin">元の色</button></div><p id="colorStatus" class="credits">素材に対応した項目だけ反映されます。色は元のテクスチャに重ねます。</p><label class="line">身長 <output id="heightLabel">100%</output><input id="height" type="range" min="85" max="115" value="100" style="grid-column:1/-1"></label><label class="line">表情<select id="expression"><option value="neutral">通常</option><option value="happy">笑顔</option><option value="surprised">驚き</option><option value="sad">悲しい</option><option value="angry">怒り</option></select></label><label class="line">手の形<select id="handPose"><option value="relaxed">自然な手</option><option value="open">パー</option><option value="fist">軽く握る</option><option value="peace">ピース（右手）</option></select></label>
 <h2>保存枠</h2><div id="slots"><button data-save="1">保存 1</button><button data-save="2">保存 2</button><button data-save="3">保存 3</button><button data-load="1">読込 1</button><button data-load="2">読込 2</button><button data-load="3">読込 3</button></div><p class="credits">端末内に保存。適用すると同じ設定がオンラインの参加者にも共有されます。</p><p class="credits">VRoid 旧ベータCC0モデル（pixiv Inc.） / <a href="https://vroid.pixiv.help/hc/ja/articles/4402614652569" target="_blank" rel="noopener">利用条件</a> / <a href="https://github.com/madjin/vrm-samples" target="_blank" rel="noopener">配布元</a>。Three.js / @pixiv/three-vrm（MIT）。衣装・顔パーツの自由な交換は次段階です。</p><div class="apply"><button id="cancel">取消</button><button id="apply" class="primary">適用して戻る</button></div></div></div>
 <div id="toast" hidden></div><div id="loading"><div><h1>山上の神社</h1><p id="loadingText">3D空間を準備しています…</p><button id="reload" hidden>再読み込み</button></div></div>
 <script>
@@ -23,11 +23,15 @@ const PRESETS=[{"label":"千駄ヶ谷 渋","url":"https://raw.githubusercontent.
 const API=location.hostname.endsWith('.github.io')?'https://shrine-vr.onrender.com':'';
 const COLORS=['hair','eyes','outfit','skin'];
 const EXPRESSIONS=['neutral','happy','sad','angry','surprised'];
-const DEFAULT={model:0,height:100,expression:'neutral',hair:'default',eyes:'default',outfit:'default',skin:'default'};
-function cleanConfig(a){const b={...DEFAULT};if(!a)return b;b.model=Number.isInteger(a.model)&&a.model>=0&&a.model<PRESETS.length?a.model:0;b.height=Number.isInteger(a.height)?Math.min(115,Math.max(85,a.height)):100;b.expression=EXPRESSIONS.includes(a.expression)?a.expression:'neutral';for(const k of COLORS)if(typeof a[k]==='string'&&/^(?:default|#[0-9a-f]{6})$/i.test(a[k]))b[k]=a[k].toLowerCase();return b;}
+const HANDS=['relaxed','open','fist','peace'];
+const DEFAULT={model:0,height:100,expression:'neutral',hair:'default',eyes:'default',outfit:'default',skin:'default',handPose:'relaxed',miko:false};
+function cleanConfig(a){const b={...DEFAULT};if(!a)return b;b.model=Number.isInteger(a.model)&&a.model>=0&&a.model<PRESETS.length?a.model:0;b.height=Number.isInteger(a.height)?Math.min(115,Math.max(85,a.height)):100;b.expression=EXPRESSIONS.includes(a.expression)?a.expression:'neutral';for(const k of COLORS)if(typeof a[k]==='string'&&/^(?:default|#[0-9a-f]{6})$/i.test(a[k]))b[k]=a[k].toLowerCase();b.handPose=HANDS.includes(a.handPose)?a.handPose:'relaxed';b.miko=a.miko===true;return b;}
 function readSave(k){try{return JSON.parse(localStorage.getItem(k)||'null');}catch{return null;}}
 function store(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true;}catch{return false;}}
-let config=cleanConfig(readSave('shrine.v2.avatar')||{...DEFAULT,model:Math.floor(Math.random()*PRESETS.length)}),draft={...config};
+let config=cleanConfig(readSave('shrine.v2.avatar')||{...DEFAULT,model:Math.floor(Math.random()*PRESETS.length)});config.miko=false;let draft={...config},mikoEnabled=false,codePending=false,codeEpoch=0;
+function effective(c){return {...c,miko:mikoEnabled};}
+function modelKey(c){return c.miko?'ceremony':c.model;}
+function setCeremony(on){on=on===true;if(on===mikoEnabled)return;mikoEnabled=on;if(local){setEntityConfig(local,effective(editing?draft:config));if(editing)syncForm();}}
 let THREE,VRMUtils,loader,renderer,scene,previewScene,camera,previewCamera,worldRoot,local,placeholderGeo,placeholderMats;
 let viewMode='third',quality='medium',sensor=false,raw=null,offset=[0,0,0,1],needsCal=true,sensorPending=false;
 let pos=[0,1.65,24],lastSafe=pos.slice(),yaw=0,pitch=0,noclip=false,grounded=true,verticalVelocity=0,walking=false,walkPointer=null,drag=null,keys={},editing=false,settingsOpen=false,previewYaw=.16,previewClose=false;
@@ -239,15 +243,15 @@ function resetPosition(){pos=[0,EYE_HEIGHT,24];lastSafe=pos.slice();grounded=tru
 function toggleFly(){stop();noclip=!noclip;verticalVelocity=0;grounded=false;if(!noclip)returnToSolid();$('settingsStatus').textContent=noclip?'自由移動 ON':'通常移動 ON';}
 function closeSettings(){settingsOpen=false;$('settings').hidden=true;stop();}
 function openSettings(){stop();settingsOpen=true;$('settings').hidden=false;$('settingsStatus').textContent=noclip?'自由移動 ON':'';}
-function openEditor(){if(!local)return;stop();closeSettings();editing=true;draft={...config};previewYaw=.16;previewClose=false;document.body.classList.add('editing');$('editor').hidden=false;syncForm();setEntityConfig(local,draft);}
-function endEditor(save){if(save){config=cleanConfig(draft);if(!store('shrine.v2.avatar',config))say('この端末では保存できません');else say('アバターを適用しました');}editing=false;$('editor').hidden=true;document.body.classList.remove('editing');setEntityConfig(local,config);stop();}
-function syncForm(){$('preset').value=String(draft.model);$('height').value=String(draft.height);$('heightLabel').value=draft.height+'%';$('expression').value=draft.expression;for(const k of COLORS){$(k).value=draft[k]==='default'?'#ffffff':draft[k];$(k).title=draft[k]==='default'?'元の色':draft[k];}for(const b of document.querySelectorAll('[data-load]'))b.disabled=!readSave('shrine.v2.slot'+b.dataset.load);}
-function applyDraft(){draft=cleanConfig(draft);setEntityConfig(local,draft);syncForm();}
+function openEditor(){if(!local)return;stop();closeSettings();editing=true;draft={...config};previewYaw=.16;previewClose=false;document.body.classList.add('editing');$('editor').hidden=false;syncForm();setEntityConfig(local,effective(draft));}
+function endEditor(save){if(save){config=cleanConfig(draft);config.miko=false;if(!store('shrine.v2.avatar',config))say('この端末では保存できません');else say('アバターを適用しました');}editing=false;$('editor').hidden=true;document.body.classList.remove('editing');setEntityConfig(local,effective(config));stop();}
+function syncForm(){$('preset').value=String(draft.model);$('preset').disabled=mikoEnabled;$('random').disabled=mikoEnabled;$('outfit').disabled=mikoEnabled;document.querySelector('[data-default="outfit"]').disabled=mikoEnabled;$('specialStatus').hidden=!mikoEnabled;$('specialStatus').textContent=mikoEnabled?'専用衣装を適用中（コードで解除）':'';$('handPose').value=draft.handPose;$('height').value=String(draft.height);$('heightLabel').value=draft.height+'%';$('expression').value=draft.expression;for(const k of COLORS){$(k).value=draft[k]==='default'?'#ffffff':draft[k];$(k).title=draft[k]==='default'?'元の色':draft[k];}for(const b of document.querySelectorAll('[data-load]'))b.disabled=!readSave('shrine.v2.slot'+b.dataset.load);}
+function applyDraft(){draft=cleanConfig(draft);draft.miko=false;setEntityConfig(local,effective(draft));syncForm();}
 function bindUI(){
  $('settingsOpen').onclick=openSettings;$('settingsClose').onclick=closeSettings;$('avatarOpen').onclick=openEditor;$('viewBtn').onclick=()=>cameraMode(viewMode==='third'?'first':'third');$('third').onclick=()=>cameraMode('third');$('first').onclick=()=>cameraMode('first');$('vr').onclick=()=>cameraMode('vr');$('sensor').onclick=enableSensor;$('resetPos').onclick=resetPosition;
  $('quality').value=quality;$('quality').onchange=e=>{quality=e.target.value;say('描画品質を変更しました');};
- $('codeForm').onsubmit=async e=>{e.preventDefault();const code=$('code').value.trim().normalize('NFKC');$('code').value='';if(!code)return;if(code==='2512639104'){toggleFly();return;}if(!online||!token){$('settingsStatus').textContent='オンライン接続後に入力してください';return;}try{const sent=Date.now(),r=await post('/api/rebuild-v2',{token,code});receiveWorld(r.world,r.serverTime,sent);closeSettings();say('世界の再構成を開始します');}catch(e){$('settingsStatus').textContent=e.status===403?'コードが違います':e.status===409?'世界は切り替え中です':'通信できませんでした';}};
- $('preset').onchange=e=>{draft.model=Number(e.target.value);applyDraft();};$('height').oninput=e=>{draft.height=Number(e.target.value);applyDraft();};$('expression').onchange=e=>{draft.expression=e.target.value;applyDraft();};for(const k of COLORS)$(k).oninput=e=>{draft[k]=e.target.value;setEntityConfig(local,draft);};
+ $('codeForm').onsubmit=async e=>{e.preventDefault();if(codePending)return;const code=$('code').value.trim().normalize('NFKC');$('code').value='';if(!code)return;if(code==='2512639104'){toggleFly();return;}if(!online||!token){$('settingsStatus').textContent='オンライン接続後に入力してください';return;}codePending=true;codeEpoch++;try{const sent=Date.now(),r=await post('/api/rebuild-v2',{token,code});if(r.action==='avatar'){setCeremony(r.miko);closeSettings();say(r.miko?'専用の姿に切り替えました':'通常の姿に戻しました');if(r.miko)openEditor();}else{receiveWorld(r.world,r.serverTime,sent);closeSettings();say('世界の再構成を開始します');}}catch(e){$('settingsStatus').textContent=e.status===403?'コードが違います':e.status===409?'現在は切り替えできません':e.status===429?'連続入力を控えてください':'通信できませんでした';}finally{codePending=false;codeEpoch++;}};
+ $('preset').onchange=e=>{draft.model=Number(e.target.value);applyDraft();};$('height').oninput=e=>{draft.height=Number(e.target.value);applyDraft();};$('expression').onchange=e=>{draft.expression=e.target.value;applyDraft();};$('handPose').onchange=e=>{draft.handPose=e.target.value;applyDraft();};for(const k of COLORS)$(k).oninput=e=>{draft[k]=e.target.value;setEntityConfig(local,effective(draft));};
  document.querySelectorAll('[data-default]').forEach(b=>b.onclick=()=>{draft[b.dataset.default]='default';applyDraft();});
  $('random').onclick=()=>{draft={...DEFAULT,model:Math.floor(Math.random()*PRESETS.length),height:90+Math.floor(Math.random()*21),hair:['default','#c3b2a0','#c1a8bf','#b3c4ce','#684a42'][Math.floor(Math.random()*5)],eyes:['default','#739e9d','#a57885','#83a26f'][Math.floor(Math.random()*4)],outfit:['default','#9caa90','#bdb0d1','#d6aca3'][Math.floor(Math.random()*4)]};applyDraft();};
  $('front').onclick=()=>previewYaw=0;$('closeup').onclick=()=>previewClose=true;$('fullbody').onclick=()=>previewClose=false;$('cancel').onclick=()=>endEditor(false);$('apply').onclick=()=>endEditor(true);
@@ -264,42 +268,194 @@ function lights(sc){sc.add(new THREE.HemisphereLight(0xf5f8ff,0xc1b9a2,1.45));co
 function placeholder(){const group=new THREE.Group();const m=new THREE.Mesh(placeholderGeo,placeholderMats[0]);m.position.y=.91;group.add(m);const head=new THREE.Mesh(new THREE.SphereGeometry(.13,10,8),placeholderMats[1]);head.position.y=1.6;group.add(head);return group;}
 function newEntity(cfg,rootScene=scene){const root=new THREE.Group(),fallback=placeholder();root.add(fallback);rootScene.add(root);return {root,fallback,vrm:null,model:-1,wanted:cleanConfig(cfg),materialList:[],generation:0,failedModel:-1,baseScale:1,baseMin:0,phase:Math.random()*7,pitch:0,yaw:0,pos:[0,EYE_HEIGHT,24],target:[0,EYE_HEIGHT,24],targetYaw:0,targetPitch:0,walking:false,fly:false,lastAnimate:0,disposed:false,full:true};}
 function classify(m){const n=(m.name||'').toLowerCase();if(/hair|髪/.test(n))return 'hair';if(/iris|irises|瞳/.test(n))return 'eyes';if(/skin|肌/.test(n)&&!/eyelash|eye_?line|mouth|lip|sclera/.test(n))return 'skin';if(/cloth|outfit|uniform|tops|bottom|skirt|pants|shoe|socks|onepiece|dress|costume|服/.test(n))return 'outfit';return '';}
-function setEntityConfig(e,c){if(!e||e.disposed)return;const next=cleanConfig(c);if(next.model!==e.wanted.model){e.generation++;e.failedModel=-1;}e.wanted=next;if(e.vrm&&e.model===next.model)applyLook(e);}
+function setEntityConfig(e,c){if(!e||e.disposed)return;const next=cleanConfig(c),changed=modelKey(next)!==modelKey(e.wanted);if(changed){e.generation++;e.failedModel=-1;if(e.vrm&&(next.miko!==e.wanted.miko))clearVrm(e);}e.wanted=next;if(e.vrm&&e.model===modelKey(next))applyLook(e);}
 function applyLook(e){if(!e.vrm)return;const cfg=e.wanted,scale=e.baseScale*cfg.height/100;e.vrm.scene.scale.setScalar(scale);e.vrm.scene.position.y=-e.baseMin*scale;for(const row of e.materialList){const val=cfg[row.cat];if(val&&val!=='default')row.m.color.set(val);else row.m.color.copy(row.base);if(row.shade&&row.m.shadeColorFactor){if(val&&val!=='default')row.m.shadeColorFactor.set(val).multiplyScalar(.65);else row.m.shadeColorFactor.copy(row.shade);}}}
-function clearVrm(e){if(!e.vrm)return;e.root.remove(e.vrm.scene);try{VRMUtils.deepDispose(e.vrm.scene);}catch(err){console.warn(err);}e.vrm=null;e.model=-1;e.materialList=[];e.fallback.visible=true;}
+function clearVrm(e){if(!e.vrm)return;e.root.remove(e.vrm.scene);try{VRMUtils.deepDispose(e.vrm.scene);}catch(err){console.warn(err);}e.vrm=null;e.model=-1;e.materialList=[];e.fingers=null;e.fallback.visible=true;}
 function disposeEntity(e){e.disposed=true;e.generation++;clearVrm(e);e.root.removeFromParent();}
+
+function removeOutlines(vrm){
+ const seen=new Set();
+ vrm.scene.traverse(o=>{if(!o.isMesh)return;for(const m of Array.isArray(o.material)?o.material:[o.material]){
+  if(!m||seen.has(m))continue;seen.add(m);
+  if(m.isOutline===true||/\boutline\b/i.test(m.name||''))m.visible=false;
+  if('outlineWidthFactor' in m){m.outlineWidthFactor=0;m.outlineWidthMode='none';m.needsUpdate=true;}
+ }});
+}
+function prepareFingers(vrm){
+ const result=[],h=vrm.humanoid;vrm.scene.updateMatrixWorld(true);
+ for(const side of ['left','right'])for(const digit of ['Thumb','Index','Middle','Ring','Little']){
+  const parts=digit==='Thumb'?['Metacarpal','Proximal','Distal']:['Proximal','Intermediate','Distal'];
+  for(let i=0;i<parts.length;i++){
+   const b=h?.getNormalizedBoneNode(side+digit+parts[i]);if(!b)continue;
+   const child=i<parts.length-1?h.getNormalizedBoneNode(side+digit+parts[i+1]):null;
+   let dir=child?child.getWorldPosition(new THREE.Vector3()).sub(b.getWorldPosition(new THREE.Vector3())):b.getWorldPosition(new THREE.Vector3()).sub(b.parent.getWorldPosition(new THREE.Vector3()));
+   if(dir.lengthSq()<1e-9)continue;
+   const q=b.getWorldQuaternion(new THREE.Quaternion()).invert();dir.normalize().applyQuaternion(q);
+   const down=new THREE.Vector3(0,-1,0).applyQuaternion(q);if(digit==='Thumb')down.add(new THREE.Vector3(0,0,.42).applyQuaternion(q));
+   const axis=new THREE.Vector3().crossVectors(dir,down);if(axis.lengthSq()<1e-6)continue;axis.normalize();
+   result.push({b,axis,side,digit,i,rest:b.quaternion.clone()});
+  }
+ }
+ return result;
+}
+function poseFingers(e,walking){
+ const mode=e.wanted.handPose||'relaxed';
+ for(const f of e.fingers||[]){
+  let a=([.23,.36,.23][f.i]||.2)+(walking?.09:0);
+  if(mode==='open')a=.015;
+  else if(mode==='fist')a=[.78,.94,.62][f.i];
+  else if(mode==='peace'&&f.side==='right')a=['Index','Middle'].includes(f.digit)?.025:[.76,.88,.57][f.i];
+  if(f.digit==='Thumb')a*=.36;
+  if(f.digit==='Little'&&mode==='relaxed')a+=.05;
+  f.b.quaternion.copy(f.rest).multiply(new THREE.Quaternion().setFromAxisAngle(f.axis,a));
+ }
+}
+// The ceremony costume is fitted to the selected VRM's own humanoid rest bones.
+// It is constructed as rigged fabric, not a recolored uniform.
+function buildCeremonialGarments(vrm){
+ const root=vrm.scene,h=vrm.humanoid,T=THREE;root.updateMatrixWorld(true);
+ const names=['hips','spine','chest','neck','head','leftUpperArm','leftLowerArm','leftHand','rightUpperArm','rightLowerArm','rightHand','leftUpperLeg','leftLowerLeg','leftFoot','rightUpperLeg','rightLowerLeg','rightFoot'];
+ const nodes=Object.fromEntries(names.map(n=>[n,h?.getNormalizedBoneNode(n)]));
+ const point=n=>nodes[n]?root.worldToLocal(nodes[n].getWorldPosition(new T.Vector3())):null;
+ const P=Object.fromEntries(names.map(n=>[n,point(n)]));
+ if(['hips','spine','neck','head','leftUpperArm','rightUpperArm','leftLowerArm','rightLowerArm','leftHand','rightHand','leftUpperLeg','rightUpperLeg','leftFoot','rightFoot'].some(n=>!P[n]))throw Error('衣装に必要な骨格が不足しています');
+ const origin=P.hips.clone(),up=new T.Vector3(0,1,0),lr=P.leftUpperArm.clone().sub(P.rightUpperArm);lr.y=0;lr.normalize();const front=new T.Vector3().crossVectors(lr,up).normalize();
+ const mid=(a,b)=>a.clone().add(b).multiplyScalar(.5);
+ const center=mid(P.leftUpperArm,P.rightUpperArm),shoulder=P.leftUpperArm.distanceTo(P.rightUpperArm),height=P.head.y-Math.min(P.leftFoot.y,P.rightFoot.y);
+ if(shoulder<.06||height<.35)throw Error('衣装の寸法を取得できません');
+ const H=height,S=shoulder,baseY=Math.min(P.leftFoot.y,P.rightFoot.y)-H*.032;
+ const bones=names.map(n=>nodes[n]).filter(Boolean),boneIndex=new Map(bones.map((b,i)=>[b,i]));
+ const skeleton=new T.Skeleton(bones);
+ const palette={white:0xf8f2e8,lining:0xe0d8cf,red:0xb9233d,redLight:0xcb4051,redDark:0x961d35,collar:0xfffcf5,sole:0x74523e,hairRibbon:0xa91e3b};
+ const buckets=new Map();
+ const skinWeights=a=>{const out=a.filter(([n,w])=>nodes[n]&&w>0).map(([n,w])=>[boneIndex.get(nodes[n]),w]).slice(0,4);let sum=out.reduce((s,p)=>s+p[1],0);if(!sum)return [[boneIndex.get(nodes.hips),1]];return out.map(([i,w])=>[i,w/sum]);};
+ const pt=(x,y,z)=>origin.clone().addScaledVector(lr,x).addScaledVector(up,y-origin.y).addScaledVector(front,z);
+ function bucket(c){if(!buckets.has(c))buckets.set(c,{p:[],i:[],w:[]});return buckets.get(c);}
+ function emit(c,p,w){let b=bucket(c),ws=skinWeights(w);b.p.push(p.x,p.y,p.z);for(let i=0;i<4;i++){b.i.push(ws[i]?.[0]||0);b.w.push(ws[i]?.[1]||0);}}
+ function tr(c,a,b,d,wa,wb,wd){emit(c,a,wa);emit(c,b,wb);emit(c,d,wd);}
+ function quadC(c,a,b,d,e,wa,wb,wd,we){tr(c,a,b,d,wa,wb,wd);tr(c,a,d,e,wa,wd,we);}
+ function elliptical(c,rings,segments=28,pleats=0,caps=true){
+  const rr=rings.map(([y,rx,rz,zz,w])=>({w,p:Array.from({length:segments},(_,i)=>{let t=i*2*Math.PI/segments,f=1+(i%2?-.5:1)*pleats;return pt(rx*Math.cos(t)*f,y,zz+rz*Math.sin(t)*f);})}));
+  for(let j=0;j<rr.length-1;j++)for(let i=0;i<segments;i++){let k=(i+1)%segments,a=rr[j],b=rr[j+1],col=pleats&&i%4===1&&c==='red'?'redDark':c;quadC(col,a.p[i],a.p[k],b.p[k],b.p[i],a.w,a.w,b.w,b.w);}
+  if(caps)for(const j of [0,rr.length-1]){const r=rr[j],m=r.p.reduce((a,b)=>a.add(b),new T.Vector3()).multiplyScalar(1/segments);for(let i=0;i<segments;i++)tr(c,m,r.p[i],r.p[(i+1)%segments],r.w,r.w,r.w);}
+ }
+ const hip=[['hips',1]],spine=[['spine',.8],['hips',.2]],chest=nodes.chest?[['chest',.85],['spine',.15]]:spine,neck=[['neck',.7],['chest',.3]];
+ const waist=P.hips.y+H*.055,neckY=P.neck.y,sy=center.y,hem=baseY+H*.095;
+ // White kosode: narrow waist, layered lapels, continuous shoulder shell.
+ elliptical('white',[[waist-H*.026,S*.40,S*.29,0,hip],[waist+H*.065,S*.40,S*.30,0,spine],[sy-H*.10,S*.49,S*.36,S*.012,chest],[sy-H*.018,S*.59,S*.30,0,chest],[sy+H*.025,S*.40,S*.23,0,chest],[neckY-H*.015,S*.19,S*.18,0,neck]],32);
+ // V collar and narrow red under-collar, shaped as fabric strips on the front.
+ function strip(c,rows,w){for(let i=0;i<rows.length-1;i++){const a=rows[i],b=rows[i+1],wa=a[3],wb=b[3],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1,nx=-dy/l*w/2,ny=dx/l*w/2;quadC(c,pt(a[0]+nx,a[1]+ny,a[2]),pt(a[0]-nx,a[1]-ny,a[2]),pt(b[0]-nx,b[1]-ny,b[2]),pt(b[0]+nx,b[1]+ny,b[2]),wa,wa,wb,wb);}}
+ const collarL=[[-S*.17,neckY-H*.015,S*.195,neck],[-S*.27,sy,S*.31,chest],[-S*.08,sy-H*.13,S*.395,chest],[S*.22,waist+H*.06,S*.32,spine]];
+ const collarR=[[S*.17,neckY-H*.015,S*.20,neck],[S*.25,sy,S*.325,chest],[S*.02,sy-H*.13,S*.410,chest],[-S*.20,waist+H*.06,S*.34,spine]];
+ strip('red',collarL,S*.105);strip('collar',collarL.map(a=>[a[0]-S*.045,a[1],a[2]+S*.015,a[3]]),S*.12);strip('red',collarR,S*.115);strip('collar',collarR.map(a=>[a[0]+S*.045,a[1],a[2]+S*.02,a[3]]),S*.13);
+ // Pleated full-length andon-bakama. The hem follows the legs softly.
+ const skirtWeights=(x,t)=>{const side=x>=0?'left':'right';return [['hips',1-t*.31],[side+'UpperLeg',t*.23],[side+'LowerLeg',t*.08]];};
+ const skirtRings=[[hem,S*.91,S*.60,.95],[hem+H*.09,S*.82,S*.53,.8],[waist-H*.25,S*.68,S*.46,.57],[waist-H*.09,S*.50,S*.36,.19],[waist+H*.015,S*.41,S*.31,0]];
+ const N=48,sr=skirtRings.map(([y,rx,rz,t])=>Array.from({length:N},(_,i)=>{const a=2*Math.PI*i/N,pleat=i%4===0?1.035:i%4===1?.956:1.005;return {p:pt(Math.cos(a)*rx*pleat,y,Math.sin(a)*rz*pleat),w:skirtWeights(Math.cos(a),t)};}));
+ for(let j=0;j<sr.length-1;j++)for(let i=0;i<N;i++){const k=(i+1)%N,a=sr[j][i],b=sr[j][k],d=sr[j+1][k],e=sr[j+1][i];quadC(i%4===1?'redDark':i%4===0?'redLight':'red',a.p,b.p,d.p,e.p,a.w,b.w,d.w,e.w);}
+ // Waistband and long tied cords.
+ elliptical('red',[[waist-H*.008,S*.428,S*.323,0,hip],[waist+H*.052,S*.428,S*.323,0,spine]],32);
+ const wb=waist+H*.023,z=S*.35;
+ for(const side of [-1,1]){
+  const a=pt(0,wb,z),b=pt(side*S*.28,wb+H*.045,z),c=pt(side*S*.32,wb-H*.018,z),d=pt(side*S*.14,wb+H*.008,z+S*.10);
+  tr('redLight',a,b,d,hip,hip,hip);tr('red',b,c,d,hip,hip,hip);tr('redDark',c,a,d,hip,hip,hip);
+  quadC('red',pt(side*S*.04,wb,z+S*.03),pt(side*S*.14,wb,z+S*.03),pt(side*S*.20,wb-H*.17,z+S*.04),pt(side*S*.10,wb-H*.19,z+S*.04),hip,hip,hip,hip);
+ }
+ // Long hanging sleeves, sculpted in the arm's rest frame and skinned at elbow/wrist.
+ function sleeve(side){
+  const shoulderP=P[side+'UpperArm'],elbow=P[side+'LowerArm'],hand=P[side+'Hand'];
+  const axis=hand.clone().sub(shoulderP).normalize(),vert=up.clone().addScaledVector(axis,-up.dot(axis)).normalize(),fwd=new T.Vector3().crossVectors(axis,vert).normalize();if(fwd.dot(front)<0)fwd.negate();
+  const a0=shoulderP.clone().lerp(elbow,-.13),a1=shoulderP.clone().lerp(elbow,.37),a2=elbow.clone(),a3=elbow.clone().lerp(hand,.80),a4=elbow.clone().lerp(hand,.89);
+  const uw=[[side+'UpperArm',1]],ew=[[side+'UpperArm',.45],[side+'LowerArm',.55]],fw=[[side+'LowerArm',.9],[side+'Hand',.1]];
+  const crossRing=(center,top,drop,depth,w)=>({w,p:Array.from({length:20},(_,i)=>{const a=2*Math.PI*i/20,co=Math.cos(a),si=Math.sin(a);return center.clone().addScaledVector(vert,Math.sign(co)*Math.pow(Math.abs(co),.58)*(co>=0?top:drop)).addScaledVector(fwd,Math.sign(si)*Math.pow(Math.abs(si),.63)*depth);})});
+  const rings=[crossRing(a0,S*.24,S*.28,S*.27,uw),crossRing(a1,S*.21,S*.40,S*.24,uw),crossRing(a2,S*.20,S*.57,S*.25,ew),crossRing(a3,S*.18,S*.65,S*.28,fw),crossRing(a4,S*.18,S*.65,S*.28,fw)];
+  for(let j=0;j<rings.length-1;j++)for(let i=0;i<20;i++){const a=rings[j],b=rings[j+1],k=(i+1)%20;quadC(j===3?'red':'white',a.p[i],a.p[k],b.p[k],b.p[i],a.w,a.w,b.w,b.w);}
+  const outer=rings[4],inner=crossRing(a4,S*.12,S*.55,S*.22,fw);
+  for(let i=0;i<20;i++){const k=(i+1)%20;quadC('lining',outer.p[i],outer.p[k],inner.p[k],inner.p[i],fw,fw,fw,fw);}
+ }
+ sleeve('left');sleeve('right');
+ // Footwear: ankle socks and a narrow zori sole, animated with the feet.
+ for(const side of ['left','right']){
+  const fp=P[side+'Foot'],fw=[[side+'Foot',1]],q=(x,y,z)=>fp.clone().addScaledVector(lr,x).addScaledVector(up,y).addScaledVector(front,z);
+  function footRing(y,width,back,length){return Array.from({length:16},(_,i)=>{let a=2*Math.PI*i/16;return q(width*Math.cos(a),y,Math.sin(a)>=0?length*Math.sin(a):back*Math.sin(a));});}
+  const r=[footRing(-H*.032,S*.16,S*.12,S*.43),footRing(-H*.015,S*.17,S*.13,S*.45),footRing(H*.025,S*.15,S*.12,S*.41),footRing(H*.060,S*.12,S*.10,S*.17)];
+  for(let j=0;j<r.length-1;j++)for(let i=0;i<16;i++){let k=(i+1)%16;quadC(j===0?'sole':'collar',r[j][i],r[j][k],r[j+1][k],r[j+1][i],fw,fw,fw,fw);}
+  for(let i=0;i<16;i++)tr('collar',q(0,H*.06,0),r[3][i],r[3][(i+1)%16],fw,fw,fw);
+  const p=q(0,H*.034,S*.32);for(const sign of [-1,1])quadC('red',p,q(sign*S*.04,H*.037,S*.31),q(sign*S*.15,H*.027,S*.075),q(sign*S*.12,H*.027,S*.045),fw,fw,fw,fw);
+ }
+ // A small tied crimson bow behind the head, avoiding the face.
+ const head=P.head,hw=[['head',1]],hairPoint=(x,y,z)=>head.clone().addScaledVector(lr,x).addScaledVector(up,y).addScaledVector(front,z);
+ const hp=hairPoint(0,H*.085,-S*.49);
+ for(const side of [-1,1]){
+  const a=hairPoint(side*S*.39,H*.13,-S*.48),b=hairPoint(side*S*.43,H*.025,-S*.48),c=hairPoint(side*S*.19,H*.075,-S*.62);
+  tr('redLight',hp,a,c,hw,hw,hw);tr('hairRibbon',a,b,c,hw,hw,hw);tr('redDark',b,hp,c,hw,hw,hw);
+  quadC('red',hairPoint(side*S*.03,H*.07,-S*.53),hairPoint(side*S*.13,H*.065,-S*.54),hairPoint(side*S*.28,-H*.11,-S*.56),hairPoint(side*S*.15,-H*.13,-S*.57),hw,hw,hw,hw);
+ }
+ // Remove only old garments and hidden body surfaces. Preserve original face, hair and hands.
+ const meshes=[];root.traverse(o=>{if(o.isMesh)meshes.push(o);});
+ const neckCut=neckY-H*.022;
+ const handKeep=v=>['left','right'].some(side=>{const wrist=P[side+'Hand'],elbow=P[side+'LowerArm'],d=wrist.clone().sub(elbow).normalize(),offset=v.clone().sub(wrist);return offset.dot(d)>-H*.026&&offset.length()<H*.19;});
+ for(const mesh of meshes){
+  const mats=Array.isArray(mesh.material)?mesh.material:[mesh.material],geo=mesh.geometry,pos=geo?.attributes?.position;if(!pos)continue;
+  const groups=geo.groups.length?geo.groups:[{start:0,count:geo.index?geo.index.count:pos.count,materialIndex:0}],index=geo.index;
+  const kept=[],ng=[];let changed=false;const memo=new Map();
+  function vertex(i){if(memo.has(i))return memo.get(i);let p=new T.Vector3();if(mesh.getVertexPosition)mesh.getVertexPosition(i,p);else p.fromBufferAttribute(pos,i);mesh.localToWorld(p);root.worldToLocal(p);memo.set(i,p);return p;}
+  for(const group of groups){
+   const mat=mats[group.materialIndex||0],name=((mat?.name||'')+' '+(mesh.name||'')).toLowerCase();
+   const hair=/hair|髪|eyebrow|eyelash|eye_?line|iris|sclera|mouth|face|顔/.test(name);
+   const cloth=!hair&&/cloth|outfit|uniform|tops|bottom|skirt|pants|shoe|socks|onepiece|dress|costume|服|accessor/.test(name);
+   const body=!hair&&!cloth&&/body|skin|肌/.test(name);
+   const start=kept.length;
+   for(let j=group.start;j+2<group.start+group.count;j+=3){
+    const ids=[index?index.getX(j):j,index?index.getX(j+1):j+1,index?index.getX(j+2):j+2];
+    let keep=mat?.visible!==false&&!cloth;
+    if(keep&&body)keep=ids.every(i=>{const p=vertex(i);return p.y>=neckCut||handKeep(p);});
+    if(keep)kept.push(...ids);else changed=true;
+   }
+   if(kept.length>start)ng.push({start,count:kept.length-start,materialIndex:group.materialIndex||0});
+  }
+  if(changed){if(!kept.length){mesh.visible=false;continue;}const copy=geo.clone();copy.setIndex(kept);copy.clearGroups();for(const group of ng)copy.addGroup(group.start,group.count,group.materialIndex);mesh.geometry=copy;}
+ }
+ // Each cloth color has one compact, skinned GPU mesh sharing the humanoid skeleton.
+ const garment=new T.Group();garment.name='Ceremonial costume';root.add(garment);root.updateMatrixWorld(true);
+ for(const [name,b] of buckets){if(!b.p.length)continue;const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(b.p,3));geo.setAttribute('skinIndex',new T.Uint16BufferAttribute(b.i,4));geo.setAttribute('skinWeight',new T.Float32BufferAttribute(b.w,4));geo.computeVertexNormals();geo.computeBoundingSphere();
+  const mat=new T.MeshStandardMaterial({name:'ceremony_'+name,color:palette[name],roughness:.9,metalness:0,side:T.DoubleSide});const mesh=new T.SkinnedMesh(geo,mat);mesh.frustumCulled=false;garment.add(mesh);mesh.updateMatrixWorld(true);mesh.bind(skeleton,mesh.matrixWorld.clone());
+ }
+ return garment;
+}
+
 function resizeTextures(vrm){const seen=new Set();vrm.scene.traverse(o=>{if(!o.isMesh)return;for(const m of Array.isArray(o.material)?o.material:[o.material]){if(!m)continue;for(const v of Object.values(m)){if(!v?.isTexture||seen.has(v))continue;seen.add(v);const image=v.image,max=quality==='high'?1024:512,w=image?.width,h=image?.height;if(!w||!h||Math.max(w,h)<=max||v.isCompressedTexture)continue;try{const c=document.createElement('canvas'),r=max/Math.max(w,h);c.width=Math.max(1,Math.round(w*r));c.height=Math.max(1,Math.round(h*r));const ctx=c.getContext('2d');ctx.drawImage(image,0,0,c.width,c.height);v.image=c;v.needsUpdate=true;}catch{}}}});}
 async function getModelBytes(i){if(modelBytes.has(i)){const a=modelBytes.get(i);modelBytes.delete(i);modelBytes.set(i,a);return a.slice(0);}const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),45000);try{const r=await fetch(PRESETS[i].url,{signal:ctl.signal});if(!r.ok)throw Error('HTTP '+r.status);const ab=await r.arrayBuffer();if(ab.byteLength>30*1024*1024||ab.byteLength<20)throw Error('モデル容量が範囲外です');const d=new DataView(ab);if(d.getUint32(0,true)!==0x46546c67||d.getUint32(4,true)!==2)throw Error('VRMファイル形式が不正です');modelBytes.set(i,ab);while(modelBytes.size>2)modelBytes.delete(modelBytes.keys().next().value);return ab.slice(0);}finally{clearTimeout(timer);}}
 async function loadEntity(e){
- if(loadingEntity||e.disposed||e.failedModel===e.wanted.model||e.model===e.wanted.model)return;
- const idx=e.wanted.model,gen=e.generation;loadingEntity=e;let vrm;
- if(e===local)$('modelStatus').textContent=PRESETS[idx].label+' を読み込み中…';
+ if(loadingEntity||e.disposed||e.failedModel===modelKey(e.wanted)||e.model===modelKey(e.wanted))return;
+ const key=modelKey(e.wanted),special=e.wanted.miko,idx=special?1:e.wanted.model,gen=e.generation;loadingEntity=e;let vrm;
+ if(e===local)$('modelStatus').textContent=(special?'専用モデル':PRESETS[idx].label)+' を読み込み中…';
  try{
   const bytes=await getModelBytes(idx);if(e.disposed||gen!==e.generation||!e.full)return;
   const gltf=await loader.parseAsync(bytes,'');vrm=gltf.userData.vrm;if(!vrm)throw Error('VRMデータなし');
   if(e.disposed||gen!==e.generation||!e.full)return;
   VRMUtils.rotateVRM0(vrm);try{VRMUtils.removeUnnecessaryVertices?.(vrm.scene);}catch{}try{VRMUtils.combineSkeletons?.(vrm.scene);}catch{}
-  resizeTextures(vrm);vrm.scene.traverse(o=>{if(o.isSkinnedMesh)o.frustumCulled=false;});
+  removeOutlines(vrm);resizeTextures(vrm);vrm.scene.traverse(o=>{if(o.isSkinnedMesh)o.frustumCulled=false;});
   vrm.scene.updateMatrixWorld(true);const box=new THREE.Box3().setFromObject(vrm.scene);if(box.isEmpty()||!Number.isFinite(box.min.y+box.max.y))throw Error('モデルの大きさが不正です');
   const baseScale=1.72/Math.max(.3,box.max.y-box.min.y),baseMin=box.min.y;
-  clearVrm(e);e.vrm=vrm;vrm=null;e.model=idx;e.baseScale=baseScale;e.baseMin=baseMin;const used=new Set();e.vrm.scene.traverse(o=>{if(!o.isMesh)return;for(const m of Array.isArray(o.material)?o.material:[o.material]){if(!m?.color||used.has(m))continue;used.add(m);const cat=classify(m);if(cat)e.materialList.push({m,cat,base:m.color.clone(),shade:m.shadeColorFactor?.clone?.()});}});
-  e.root.add(e.vrm.scene);e.fallback.visible=false;applyLook(e);if(e===local){$('modelStatus').textContent=PRESETS[idx].label+' ／ 読み込み完了';const counts=COLORS.map(k=>e.materialList.filter(x=>x.cat===k).length);$('colorStatus').textContent=['髪','瞳','衣装','肌'].map((k,i)=>k+': '+(counts[i]?'対応':'未検出')).join(' / ')+'（色は元の素材への着色）';}
- }catch(err){console.warn('VRM load',err);if(!e.disposed&&gen===e.generation){e.failedModel=idx;if(e===local)$('modelStatus').textContent='読み込み失敗：'+err.message+'。別の素体を選ぶか再読み込みしてください。';}}
+  const fingers=prepareFingers(vrm);if(special)buildCeremonialGarments(vrm);clearVrm(e);e.vrm=vrm;vrm=null;e.model=key;e.fingers=fingers;e.baseScale=baseScale;e.baseMin=baseMin;const used=new Set();e.vrm.scene.traverse(o=>{if(!o.isMesh)return;for(const m of Array.isArray(o.material)?o.material:[o.material]){if(!m?.color||used.has(m))continue;used.add(m);const cat=classify(m);if(cat&&!(special&&cat==='outfit'))e.materialList.push({m,cat,base:m.color.clone(),shade:m.shadeColorFactor?.clone?.()});}});
+  e.root.add(e.vrm.scene);e.fallback.visible=false;applyLook(e);if(e===local){$('modelStatus').textContent=(special?'専用モデル':PRESETS[idx].label)+' ／ 読み込み完了';const counts=COLORS.map(k=>e.materialList.filter(x=>x.cat===k).length);$('colorStatus').textContent=['髪','瞳','衣装','肌'].map((k,i)=>k+': '+(counts[i]?'対応':'未検出')).join(' / ')+'（色は元の素材への着色）';}
+ }catch(err){console.warn('VRM load',err);if(!e.disposed&&gen===e.generation){e.failedModel=key;if(e===local)$('modelStatus').textContent='読み込み失敗：'+err.message+'。別の素体を選ぶか再読み込みしてください。';}}
  finally{if(vrm)try{VRMUtils.deepDispose(vrm.scene);}catch{}loadingEntity=null;}
 }
 function updateLOD(now){if(now-lastSchedule<480)return;lastSchedule=now;const max=quality==='low'?2:quality==='high'?7:4,range=quality==='low'?12:quality==='high'?35:22;const order=[...peers.values()].sort((a,b)=>Math.hypot(...sub(a.pos,pos))-Math.hypot(...sub(b.pos,pos)));let used=0;for(const e of order){const ok=used<max&&Math.hypot(...sub(e.pos,pos))<range;if(ok)used++;if(e.full!==ok){e.full=ok;e.generation++;}if(!ok&&e.vrm)clearVrm(e);}
- if(loadingEntity)return;if(local.full&&local.model!==local.wanted.model&&local.failedModel!==local.wanted.model){loadEntity(local);return;}for(const e of order)if(e.full&&e.model!==e.wanted.model&&e.failedModel!==e.wanted.model){loadEntity(e);break;}}
+ if(loadingEntity)return;if(local.full&&local.model!==modelKey(local.wanted)&&local.failedModel!==modelKey(local.wanted)){loadEntity(local);return;}for(const e of order)if(e.full&&e.model!==modelKey(e.wanted)&&e.failedModel!==modelKey(e.wanted)){loadEntity(e);break;}}
 function bone(vrm,name,x=0,y=0,z=0){const b=vrm.humanoid?.getNormalizedBoneNode(name);if(b)b.rotation.set(x,y,z);}
 function animateEntity(e,dt,preview=false){
  if(!e.vrm)return;e.phase+=dt;const t=e.phase,w=e.walking&&!e.fly&&!preview,s=Math.sin(t*7),b=Math.sin(t*2);
  const v=e.vrm;bone(v,'hips',0,w?.035*s:0,0);bone(v,'spine',w?.045:0,0,.01*b);bone(v,'chest',.014*b,0,0);bone(v,'neck',preview?0:clamp(-e.pitch*.52,-.42,.42),0,0);bone(v,'head',preview?.015*b:clamp(-e.pitch*.48,-.4,.4),0,0);
- bone(v,'leftUpperArm',w?.28*s:0,0,-1.15);bone(v,'rightUpperArm',w?-.28*s:0,0,1.15);bone(v,'leftLowerArm',0,0,-.12);bone(v,'rightLowerArm',0,0,.12);bone(v,'leftUpperLeg',w?.32*s:0,0,0);bone(v,'rightUpperLeg',w?-.32*s:0,0,0);bone(v,'leftLowerLeg',w?Math.max(0,-s)*.45:0);bone(v,'rightLowerLeg',w?Math.max(0,s)*.45:0);
+ bone(v,'leftUpperArm',w?.22*s:.035,0,-1.32);bone(v,'rightUpperArm',w?-.22*s:.035,0,1.32);bone(v,'leftLowerArm',-.10,0,-.08);bone(v,'rightLowerArm',-.10,0,.08);bone(v,'leftHand',.03,0,-.04);bone(v,'rightHand',.03,0,.04);poseFingers(e,w);bone(v,'leftUpperLeg',w?.32*s:0,0,0);bone(v,'rightUpperLeg',w?-.32*s:0,0,0);bone(v,'leftLowerLeg',w?Math.max(0,-s)*.45:0);bone(v,'rightLowerLeg',w?Math.max(0,s)*.45:0);
  const em=v.expressionManager;if(em){for(const k of EXPRESSIONS.slice(1))if(em.getExpression(k))em.setValue(k,e.wanted.expression===k?.78:0);if(em.getExpression('blink')){const f=t%4.7;em.setValue('blink',f<.16?Math.sin(PI*f/.16):0);}}
  try{v.update(dt);}catch(err){if(!e.animError){e.animError=true;console.warn('animation',err);}}
 }
 function move(dt){if(editing||settingsOpen||transitioning){walking=false;return;}const h=heading(),f=h.f,flat=norm([f[0],0,f[2]]),r=[-flat[2],0,flat[0]];if(!sensor||!raw){if(keys.arrowleft)yaw+=dt*1.5;if(keys.arrowright)yaw-=dt*1.5;if(keys.arrowup)pitch=clamp(pitch+dt*.8,-1.4,1.4);if(keys.arrowdown)pitch=clamp(pitch-dt*.8,-1.4,1.4);}walking=walkPointer!==null||!!keys.w||!!keys.a||!!keys.s||!!keys.d;const v=add(scale(noclip?f:flat,Number(walkPointer!==null||!!keys.w)-Number(!!keys.s)),scale(r,Number(!!keys.d)-Number(!!keys.a)));if(Math.hypot(...v)>.01){const d=scale(norm(v),dt*(noclip?4.3:2.45));if(noclip)pos=add(pos,d);else{walkAxis(d[0],0);walkAxis(0,d[2]);}}if(!noclip){if(keys[' ']&&grounded){verticalVelocity=4.2;grounded=false;}applyGravity(dt);}if(!pos.every(Number.isFinite)||Math.abs(pos[0])+Math.abs(pos[2])>1e5)resetPosition();}
 async function post(route,payload){const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),6500);try{const r=await fetch(API+route,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:ctl.signal,cache:'no-store'});if(!r.ok){const e=Error('HTTP '+r.status);e.status=r.status;throw e;}return await r.json();}finally{clearTimeout(timer);}}
-async function networkLoop(){if(document.hidden){setTimeout(networkLoop,1300);return;}let delay=260;try{const h=heading(),sent=Date.now(),r=await post('/api/presence-v2',{token,pos:pos.slice(),yaw:h.yaw,pitch:h.pitch,walking:walking&&!editing&&!settingsOpen,fly:noclip,avatar:config});if(typeof r.token!=='string'||!Array.isArray(r.players))throw Error('invalid response');token=r.token;online=true;receiveWorld(r.world,r.serverTime,sent);const ids=new Set();for(const p of r.players.slice(0,11)){if(typeof p.id!=='string'||!Array.isArray(p.pos)||p.pos.length!==3||!p.pos.every(Number.isFinite)||!Number.isFinite(p.yaw)||!Number.isFinite(p.pitch))continue;ids.add(p.id);let e=peers.get(p.id);if(!e){e=newEntity(p.avatar);e.pos=p.pos.slice();e.target=e.pos.slice();e.yaw=p.yaw;e.full=false;peers.set(p.id,e);}e.target=p.pos.slice();e.targetYaw=p.yaw;e.targetPitch=p.pitch;e.walking=!!p.walking;e.fly=!!p.fly;setEntityConfig(e,p.avatar);}for(const [id,e] of peers)if(!ids.has(id)){disposeEntity(e);peers.delete(id);}$('status').textContent=(currentVariant?'竹林':'庭園')+' / オンライン '+(peers.size+1)+'人';delay=peers.size?260:900;}catch(e){online=false;$('status').textContent='単独プレイ / 再接続中';delay=1800;}finally{setTimeout(networkLoop,delay);}}
+async function networkLoop(){if(document.hidden){setTimeout(networkLoop,1300);return;}let delay=260;try{const h=heading(),sent=Date.now(),epoch=codeEpoch,r=await post('/api/presence-v2',{token,pos:pos.slice(),yaw:h.yaw,pitch:h.pitch,walking:walking&&!editing&&!settingsOpen,fly:noclip,avatar:config});if(typeof r.token!=='string'||!Array.isArray(r.players))throw Error('invalid response');token=r.token;online=true;if(!codePending&&epoch===codeEpoch&&typeof r.miko==='boolean')setCeremony(r.miko);receiveWorld(r.world,r.serverTime,sent);const ids=new Set();for(const p of r.players.slice(0,11)){if(typeof p.id!=='string'||!Array.isArray(p.pos)||p.pos.length!==3||!p.pos.every(Number.isFinite)||!Number.isFinite(p.yaw)||!Number.isFinite(p.pitch))continue;ids.add(p.id);let e=peers.get(p.id);if(!e){e=newEntity(p.avatar);e.pos=p.pos.slice();e.target=e.pos.slice();e.yaw=p.yaw;e.full=false;peers.set(p.id,e);}e.target=p.pos.slice();e.targetYaw=p.yaw;e.targetPitch=p.pitch;e.walking=!!p.walking;e.fly=!!p.fly;setEntityConfig(e,p.avatar);}for(const [id,e] of peers)if(!ids.has(id)){disposeEntity(e);peers.delete(id);}$('status').textContent=(currentVariant?'竹林':'庭園')+' / オンライン '+(peers.size+1)+'人';delay=peers.size?260:900;}catch(e){online=false;$('status').textContent='単独プレイ / 再接続中';delay=1800;}finally{setTimeout(networkLoop,delay);}}
 function updatePeople(dt){const h=heading();local.pos=pos.slice();local.yaw=h.yaw;local.pitch=h.pitch;local.walking=walking;local.fly=noclip;if(!editing){if(local.root.parent!==scene){scene.add(local.root);}local.root.position.set(pos[0],pos[1]-EYE_HEIGHT,pos[2]);local.root.rotation.y=h.yaw+PI;local.root.visible=viewMode==='third';}else{if(local.root.parent!==previewScene)previewScene.add(local.root);local.root.position.set(0,0,0);local.root.rotation.y=previewYaw;local.root.visible=true;}animateEntity(local,dt,editing);
  for(const e of peers.values()){const f=1-Math.exp(-dt*11);if(Math.hypot(...sub(e.pos,e.target))>12)e.pos=e.target.slice();else e.pos=e.pos.map((v,i)=>v+(e.target[i]-v)*f);e.yaw+=Math.atan2(Math.sin(e.targetYaw-e.yaw),Math.cos(e.targetYaw-e.yaw))*f;e.pitch+=(e.targetPitch-e.pitch)*f;e.root.position.set(e.pos[0],e.pos[1]-EYE_HEIGHT,e.pos[2]);e.root.rotation.y=e.yaw+PI;e.root.visible=Math.hypot(...sub(e.pos,pos))<90;if(e.vrm&&e.root.visible)animateEntity(e,dt);}}
 function resize(){const w=Math.max(2,canvas.clientWidth),h=Math.max(2,canvas.clientHeight),max=quality==='high'?1.4:quality==='low'?.85:1.1,dpr=Math.min(devicePixelRatio||1,max,Math.sqrt(1250000/(w*h)));if(renderer.getPixelRatio()!==dpr||canvas.width!==Math.floor(w*dpr)||canvas.height!==Math.floor(h*dpr)){renderer.setPixelRatio(dpr);renderer.setSize(w,h,false);}return {w,h};}
