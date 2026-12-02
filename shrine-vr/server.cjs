@@ -60,7 +60,7 @@ function brClear(a,b,rects,pad=0){return !rects.some(r=>{const t=brRayRect(a,b,r
 
 
 const BR_STATIC=brStaticRects(),BR_FEATURES=brFeatureDefs();
-let roomBits=BR_FEATURES.map(()=>0),roomRevision=0,roomEvents=[],fireworks=[],nextShift=0,shiftCursor=0,gameSeq=0,lastGameTick=0,fireworkParty=false;
+let roomBits=BR_FEATURES.map(()=>0),roomRevision=0,roomEvents=[],fireworks=[],nextShift=0,shiftCursor=0,gameSeq=0,lastGameTick=0;
 const MAX_FIREWORKS=96;
 function fireworkCapacity(){let pending=0;for(const p of sessionsV2.values())pending+=(p.pendingThrows||[]).length+(p.releaseAt?1:0);return Math.max(0,MAX_FIREWORKS-fireworks.length-pending);}
 function brRects(){return BR_STATIC.concat(BR_FEATURES.map((f,i)=>f.positions[roomBits[i]]));}
@@ -216,6 +216,7 @@ function roomCommand(p,s,res,now){
  if(!roomActive(now)||p.variant!==2||!brPositionOK(p.pos)||p.deadUntil){reply(res,409,{error:'not available'});return;}
  const aims=Array.isArray(s.aims)?s.aims.slice(0,8):[s];
  if(!aims.length||!aims.every(validAim)){reply(res,400,{error:'invalid aim'});return;}
+ const fireworkParty=p.fireworkParty===true;
  if(!fireworkParty&&((p.cooldown||0)>now||p.releaseAt)){reply(res,429,{error:'cooldown'});return;}
  const count=Math.min(aims.length,fireworkCapacity(),fireworkParty?8:1);
  if(!count){reply(res,429,{error:'room effect capacity'});return;}
@@ -249,8 +250,8 @@ function handleV2(s,res,route){
    p.miko=!p.miko;reply(res,200,{action:'avatar',miko:p.miko,serverTime:now});return;
   }
   if(codeMatches(s.code,process.env.SHRINE_PARTY_CODE)){
-   fireworkParty=!fireworkParty;for(const other of sessionsV2.values())other.cooldown=0;
-   reply(res,200,{action:'party',party:fireworkParty,serverTime:now});return;
+   p.fireworkParty=p.fireworkParty!==true;p.cooldown=0;
+   reply(res,200,{action:'party',party:p.fireworkParty,serverTime:now});return;
   }
   const target=codeMatches(s.code,process.env.SHRINE_GARDEN_CODE)?0:codeMatches(s.code,process.env.SHRINE_REBUILD_CODE)?1:codeMatches(s.code,process.env.SHRINE_BACKROOM_CODE)?2:-1;
   if(target<0){reply(res,403,{error:'code rejected'});return;}
@@ -261,14 +262,14 @@ function handleV2(s,res,route){
  }
  if(!validState(s)||!validAvatar(s.avatar)){reply(res,400,{error:'invalid state'});return;}
  let p=sessionsV2.get(token),id=token;
- if(!p){if(sessionsV2.size>=MAX_V2){reply(res,503,{error:'room full'});return;}id=crypto.randomUUID();p={id:crypto.randomUUID(),seen:now,last:0,life:0,deadUntil:0,immuneUntil:now+2000,throwAt:0,releaseAt:0,pendingThrows:[],cooldown:0};sessionsV2.set(id,p);}
+ if(!p){if(sessionsV2.size>=MAX_V2){reply(res,503,{error:'room full'});return;}id=crypto.randomUUID();p={id:crypto.randomUUID(),seen:now,last:0,life:0,deadUntil:0,immuneUntil:now+2000,throwAt:0,releaseAt:0,pendingThrows:[],cooldown:0,fireworkParty:false};sessionsV2.set(id,p);}
  if(now-p.last<75){reply(res,429,{error:'rate limit'});return;}
  const actualVariant=now<world.startsAt+world.duration/2?world.fromVariant:world.variant;
  const variant=[0,1,2].includes(s.variant)?s.variant:actualVariant;
  const acceptPos=!p.deadUntil&&(s.life===undefined||s.life===p.life||!p.pos||variant!==p.variant);
  if(acceptPos){p.pos=s.pos;p.yaw=s.yaw;p.pitch=s.pitch;}
  Object.assign(p,{walking:!p.deadUntil&&s.walking,fly:!p.deadUntil&&s.fly,running:variant===2&&!p.deadUntil&&s.running===true,avatar:cleanAvatar(s.avatar),variant,seen:now,last:now});
- reply(res,200,{token:id,miko:p.miko===true,players:Array.from(sessionsV2.values()).filter(x=>x!==p).map(publicV2),count:sessionsV2.size,world,bell:shrineBell,party:fireworkParty,serverTime:now,self:{life:p.life||0,deadUntil:p.deadUntil||0,pos:p.pos,throwAt:p.throwAt||0,cooldown:p.cooldown||0,immuneUntil:p.immuneUntil||0},room:world.variant===2||world.fromVariant===2?roomSnapshot(now):null});
+ reply(res,200,{token:id,miko:p.miko===true,players:Array.from(sessionsV2.values()).filter(x=>x!==p).map(publicV2),count:sessionsV2.size,world,bell:shrineBell,party:p.fireworkParty===true,serverTime:now,self:{life:p.life||0,deadUntil:p.deadUntil||0,pos:p.pos,throwAt:p.throwAt||0,cooldown:p.cooldown||0,immuneUntil:p.immuneUntil||0},room:world.variant===2||world.fromVariant===2?roomSnapshot(now):null});
 }
 const server=http.createServer((req,res)=>{
  const route=(req.url||'/').split('?')[0];
