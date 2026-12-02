@@ -89,7 +89,7 @@ function clearBackroomGame(){
  fireworks=[];roomEvents=[];for(const p of sessionsV2.values()){p.deadUntil=0;p.throwAt=0;p.releaseAt=0;p.pendingThrows=[];p.cooldown=0;p.immuneUntil=0;p.running=false;}
 }
 function roomSnapshot(now){
- return {revision:roomRevision,bits:roomBits.join(''),shots:fireworks.map(q=>({id:q.id,owner:q.owner,pos:q.pos,vel:q.vel,at:q.at,explodeAt:q.explodeAt})),events:roomEvents.filter(e=>now-e.at<18000)};
+ return {revision:roomRevision,bits:roomBits.join(''),shots:fireworks.map(q=>({id:q.id,owner:q.owner,pos:q.pos,vel:q.vel,at:q.at,explodeAt:q.explodeAt,bounces:q.bounces||0,bouncePos:q.bouncePos||null,bounceAt:q.bounceAt||0})),events:roomEvents.filter(e=>now-e.at<18000)};
 }
 function killInRoom(p,now){p.deadUntil=now+2600;p.throwAt=0;p.releaseAt=0;p.pendingThrows=[];p.running=false;p.walking=false;return {id:p.id,pos:[p.pos[0],Math.max(.05,p.pos[1]-1.65),p.pos[2]]};}
 function explodeRoom(q,now,people,rects,hit){
@@ -104,8 +104,69 @@ function explodeRoom(q,now,people,rects,hit){
 function launchRoom(p,now,aim){
  const yaw=aim?.yaw??p.yaw,pitch=Math.max(-.7,Math.min(.6,aim?.pitch??p.pitch)),fx=-Math.sin(yaw),fz=-Math.cos(yaw),rects=brRects(),start=[p.pos[0]+fx*.3,Math.max(.28,Math.min(2.65,p.pos[1]-.26)),p.pos[2]+fz*.3];
  if(!brClear(p.pos,start,rects,.06)){start[0]=p.pos[0];start[2]=p.pos[2];}
- fireworks.push({id:++gameSeq,owner:p.id,at:now,explodeAt:now+1750,pos:start,vel:[fx*6.6*Math.cos(pitch),2+Math.sin(pitch)*4.8,fz*6.6*Math.cos(pitch)]});
+ fireworks.push({id:++gameSeq,owner:p.id,at:now,explodeAt:now+1750,pos:start,bounces:0,bouncePos:null,bounceAt:0,vel:[fx*6.6*Math.cos(pitch),2+Math.sin(pitch)*4.8,fz*6.6*Math.cos(pitch)]});
 }
+
+function brWallImpact(a,d,r,pad=.075){
+ let enter=-Infinity,exit=Infinity,normal=null;
+ for(const k of [0,2]){
+  const c=k===0?r.x:r.z,h=(k===0?r.hx:r.hz)+pad,p=a[k],v=d[k];
+  if(Math.abs(v)<1e-10){if(p<c-h||p>c+h)return null;continue;}
+  const near=(c-h-p)/v,far=(c+h-p)/v;
+  const t=Math.min(near,far),u=Math.max(near,far);
+  if(t>enter){enter=t;normal=[0,0,0];normal[k]=v>0?-1:1;}
+  exit=Math.min(exit,u);
+  if(enter>exit)return null;
+ }
+ if(!normal||enter>1||exit<0)return null;
+ // Recover from numerical overlap without bouncing repeatedly at a surface.
+ if(enter<0){
+  const sides=[{gap:a[0]-(r.x-r.hx-pad),n:[-1,0,0]},{gap:r.x+r.hx+pad-a[0],n:[1,0,0]},
+   {gap:a[2]-(r.z-r.hz-pad),n:[0,0,-1]},{gap:r.z+r.hz+pad-a[2],n:[0,0,1]}];
+  const edge=sides.reduce((best,v)=>v.gap<best.gap?v:best);
+  if(edge.gap<0||d.reduce((sum,v,i)=>sum+v*edge.n[i],0)>=0)return null;
+  return {t:0,n:edge.n,push:edge.gap+.002};
+ }
+ return {t:enter,n:normal,push:.002};
+}
+function advanceFirework(q,dt,rects,now){
+ const path=[q.pos.slice()];
+ let remain=dt;
+ q.vel[1]-=5.2*dt;
+ for(let i=0;i<6&&remain>1e-6;i++){
+  const a=q.pos.slice(),d=q.vel.map(v=>v*remain);
+  let hit=null;
+  const consider=h=>{if(h&&h.t>=0&&h.t<=1&&(!hit||h.t<hit.t))hit=h;};
+  for(const r of rects)consider(brWallImpact(a,d,r));
+  if(d[1]<-1e-10&&a[1]+d[1]<.105)consider({t:Math.max(0,(.105-a[1])/d[1]),n:[0,1,0],push:.002});
+  if(d[1]>1e-10&&a[1]+d[1]>BR_CEILING-.12)consider({t:Math.max(0,(BR_CEILING-.12-a[1])/d[1]),n:[0,-1,0],push:.002});
+  if(!hit){q.pos=a.map((v,k)=>v+d[k]);path.push(q.pos.slice());break;}
+  const impact=a.map((v,k)=>v+d[k]*hit.t);
+  q.pos=impact.map((v,k)=>v+hit.n[k]*hit.push);
+  q.pos[1]=Math.max(.105,Math.min(BR_CEILING-.12,q.pos[1]));
+  path.push(q.pos.slice());
+  const vn=q.vel.reduce((sum,v,k)=>sum+v*hit.n[k],0);
+  if(vn<0){
+   const vertical=hit.n[1]!==0,normalKeep=vertical?.80:.87,tangentKeep=vertical?.94:.97;
+   q.vel=q.vel.map((v,k)=>(v-vn*hit.n[k])*tangentKeep-vn*normalKeep*hit.n[k]);
+   if(hit.n[1]>0&&q.vel[1]<.24)q.vel[1]=.24;
+   q.bounces=(q.bounces||0)+1;q.bouncePos=impact;q.bounceAt=now;
+  }
+  remain*=1-hit.t;
+ }
+ q.pos[1]=Math.max(.105,Math.min(BR_CEILING-.12,q.pos[1]));
+ return path;
+}
+function shotTouchesPlayer(path,p){
+ for(let i=1;i<path.length;i++){
+  const a=path[i-1],b=path[i],dx=b[0]-a[0],dz=b[2]-a[2];
+  const f=Math.max(0,Math.min(1,((p.pos[0]-a[0])*dx+(p.pos[2]-a[2])*dz)/(dx*dx+dz*dz||1)));
+  const x=a[0]+dx*f,y=a[1]+(b[1]-a[1])*f,z=a[2]+dz*f;
+  if(Math.hypot(p.pos[0]-x,p.pos[2]-z)<.55&&y>=p.pos[1]-1.55&&y<=p.pos[1]+.22)return true;
+ }
+ return false;
+}
+
 function tickBackrooms(now=Date.now()){
  const dt=Math.min(.1,Math.max(0,(now-(lastGameTick||now))/1000));lastGameTick=now;
  if(!roomActive(now))return;
@@ -118,14 +179,8 @@ function tickBackrooms(now=Date.now()){
  shiftRooms(now,people);
  const rects=brRects(),live=[];
  for(const q of fireworks){
-  const a=q.pos.slice();q.vel[1]-=5.2*dt;let b=a.map((v,i)=>v+q.vel[i]*dt);
-  let wallT=null,wall=null;
-  for(const r of rects){const t=brRayRect(a,b,r,.075);if(t!==null&&(wallT===null||t<wallT)){wallT=t;wall=r;}}
-  if(wall){const t=Math.max(0,wallT-.025);b=a.map((v,i)=>v+(b[i]-v)*t);if(wall.hx<wall.hz)q.vel[0]*=-.42;else q.vel[2]*=-.42;q.vel[0]*=.7;q.vel[2]*=.7;}
-  if(b[1]<.105){b[1]=.105;q.vel[1]=Math.abs(q.vel[1])*.28;q.vel[0]*=.83;q.vel[2]*=.83;}
-  if(b[1]>BR_CEILING-.12){b[1]=BR_CEILING-.12;q.vel[1]=-Math.abs(q.vel[1])*.35;}
-  q.pos=b;
-  const hit=people.find(p=>!p.deadUntil&&p.immuneUntil<=now&&(p.id!==q.owner||now-q.at>350)&&Math.hypot(p.pos[0]-b[0],p.pos[2]-b[2])<.55&&b[1]>=p.pos[1]-1.55&&b[1]<=p.pos[1]+.22&&brClear(a,[p.pos[0],p.pos[1]-.65,p.pos[2]],rects));
+  const path=advanceFirework(q,dt,rects,now);
+  const hit=people.find(p=>!p.deadUntil&&p.immuneUntil<=now&&(p.id!==q.owner||now-q.at>350)&&shotTouchesPlayer(path,p));
   if(hit||now>=q.explodeAt)explodeRoom(q,now,people,rects,hit);else live.push(q);
  }
  fireworks=live;roomEvents=roomEvents.filter(e=>now-e.at<18000);
