@@ -2,6 +2,8 @@
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const sessions=new Map(),sessionsV2=new Map(),TTL=12000,MAX=32,MAX_V2=12,PORT=Number(process.env.PORT)||3000;
 let world={variant:0,fromVariant:0,revision:0,startsAt:0,duration:6000};
+let shrineBell={seq:0,at:0};
+function bellReach(p){return p&&p.variant!==2&&Array.isArray(p.pos)&&Math.hypot(p.pos[0],p.pos[2]+7.65)<=2.25&&p.pos[1]>=1.35&&p.pos[1]<=3.0&&!p.fly;}
 const PAGE=path.join(__dirname,'index.html'),PAGES_ORIGIN='https://yoshisuke1111-svg.github.io';
 function prune(now=Date.now()){for(const room of [sessions,sessionsV2])for(const [k,v] of room)if(now-v.seen>TTL)room.delete(k);}
 const clean=setInterval(prune,2000);clean.unref();
@@ -233,6 +235,12 @@ function handleV2(s,res,route){
  const now=Date.now();prune(now);
  const token=typeof s.token==='string'?s.token:'';
  if(route==='/api/firework-v2'){const p=sessionsV2.get(token);if(!p){reply(res,403,{error:'join first'});return;}roomCommand(p,s,res,now);return;}
+ if(route==='/api/bell-v2'){
+  const p=sessionsV2.get(token);if(!p){reply(res,403,{error:'join first'});return;}
+  if(world.variant===2||now<world.startsAt+world.duration||!bellReach(p)){reply(res,409,{error:'not near bell'});return;}
+  if(now-shrineBell.at<1100){reply(res,429,{error:'bell ringing'});return;}
+  shrineBell={seq:shrineBell.seq+1,at:now};reply(res,200,{bell:shrineBell,serverTime:now});return;
+ }
  if(route==='/api/rebuild-v2'){
   const p=sessionsV2.get(token);if(!p){reply(res,403,{error:'join first'});return;}
   if(now-(p.lastCode||0)<1200){reply(res,429,{error:'try again later'});return;}p.lastCode=now;
@@ -260,14 +268,14 @@ function handleV2(s,res,route){
  const acceptPos=!p.deadUntil&&(s.life===undefined||s.life===p.life||!p.pos||variant!==p.variant);
  if(acceptPos){p.pos=s.pos;p.yaw=s.yaw;p.pitch=s.pitch;}
  Object.assign(p,{walking:!p.deadUntil&&s.walking,fly:!p.deadUntil&&s.fly,running:variant===2&&!p.deadUntil&&s.running===true,avatar:cleanAvatar(s.avatar),variant,seen:now,last:now});
- reply(res,200,{token:id,miko:p.miko===true,players:Array.from(sessionsV2.values()).filter(x=>x!==p).map(publicV2),count:sessionsV2.size,world,party:fireworkParty,serverTime:now,self:{life:p.life||0,deadUntil:p.deadUntil||0,pos:p.pos,throwAt:p.throwAt||0,cooldown:p.cooldown||0,immuneUntil:p.immuneUntil||0},room:world.variant===2||world.fromVariant===2?roomSnapshot(now):null});
+ reply(res,200,{token:id,miko:p.miko===true,players:Array.from(sessionsV2.values()).filter(x=>x!==p).map(publicV2),count:sessionsV2.size,world,bell:shrineBell,party:fireworkParty,serverTime:now,self:{life:p.life||0,deadUntil:p.deadUntil||0,pos:p.pos,throwAt:p.throwAt||0,cooldown:p.cooldown||0,immuneUntil:p.immuneUntil||0},room:world.variant===2||world.fromVariant===2?roomSnapshot(now):null});
 }
 const server=http.createServer((req,res)=>{
  const route=(req.url||'/').split('?')[0];
  if(req.method==='GET'&&(route==='/'||route==='/index.html')){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});const stream=fs.createReadStream(PAGE);stream.on('error',()=>res.destroy());stream.pipe(res);return;}
  if(req.method==='GET'&&['/world-v2.html','/avatar-lab.html'].includes(route)){const filename=path.join(__dirname,route.slice(1));if(!fs.existsSync(filename)){reply(res,404,{error:'not found'});return;}res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});const stream=fs.createReadStream(filename);stream.on('error',()=>res.destroy());stream.pipe(res);return;}
  if(req.method==='GET'&&route==='/healthz'){reply(res,200,{ok:true});return;}
- if(!['/api/presence','/api/presence-v2','/api/rebuild-v2','/api/firework-v2'].includes(route)){reply(res,404,{error:'not found'});return;}
+ if(!['/api/presence','/api/presence-v2','/api/rebuild-v2','/api/firework-v2','/api/bell-v2'].includes(route)){reply(res,404,{error:'not found'});return;}
  if(!cors(req,res)){reply(res,403,{error:'origin not allowed'});return;}
  if(req.method==='OPTIONS'){res.writeHead(204);res.end();return;}
  if(req.method!=='POST'){reply(res,405,{error:'method not allowed'});return;}
