@@ -63,7 +63,31 @@ const MAX_FIREWORKS=96;
 function fireworkCapacity(){let pending=0;for(const p of sessionsV2.values())pending+=(p.pendingThrows||[]).length+(p.releaseAt?1:0);return Math.max(0,MAX_FIREWORKS-fireworks.length-pending);}
 function brRects(){return BR_STATIC.concat(BR_FEATURES.map((f,i)=>f.positions[roomBits[i]]));}
 function roomActive(now){return world.variant===2&&now>=world.startsAt+world.duration;}
-function brSpawn(){return [-3.5,1.65,-3.5];}
+function brSpawn(p,people=[],now=Date.now(),random=Math.random){
+ const rects=brRects(),death=p?.pos||[-3.5,1.65,-3.5],previous=p?.lastSpawn||death;
+ const alive=people.filter(other=>other!==p&&!other.deadUntil&&brPositionOK(other.pos));
+ const nearbyEvents=roomEvents.filter(e=>now-e.at<5500&&brPositionOK(e.pos));
+ const clear=(x,z)=>Math.abs(x)<BR_HALF-1&&Math.abs(z)<BR_HALF-1&&!rects.some(r=>Math.abs(x-r.x)<r.hx+.65&&Math.abs(z-r.z)<r.hz+.65);
+ const candidates=[];
+ for(let z=0;z<BR_SIZE;z++)for(let x=0;x<BR_SIZE;x++){
+  const px=(x+.5)*BR_CELL-BR_HALF,pz=(z+.5)*BR_CELL-BR_HALF;
+  if(!clear(px,pz))continue;
+  const d=Math.hypot(px-death[0],pz-death[2]),last=Math.hypot(px-previous[0],pz-previous[2]);
+  if(d<14||last<10)continue;
+  const playerDist=alive.reduce((v,o)=>Math.min(v,Math.hypot(px-o.pos[0],pz-o.pos[2])),Infinity);
+  const shotDist=fireworks.reduce((v,q)=>Math.min(v,Math.hypot(px-q.pos[0],pz-q.pos[2])),Infinity);
+  const blastDist=nearbyEvents.reduce((v,e)=>Math.min(v,Math.hypot(px-e.pos[0],pz-e.pos[2])),Infinity);
+  const tier=(shotDist>=7&&blastDist>=7)?(playerDist>=8?2:1):0;
+  candidates.push({pos:[px,1.65,pz],tier,score:Math.min(24,playerDist)+Math.min(24,shotDist)+Math.min(24,blastDist)});
+ }
+ if(!candidates.length)return [-3.5,1.65,-3.5];
+ const best=Math.max(...candidates.map(c=>c.tier)),pool=candidates.filter(c=>c.tier===best);
+ // Randomness among the safer locations, not a fixed preferred cell.
+ const acceptable=best===0?pool.filter(c=>c.score>=Math.max(...pool.map(v=>v.score))-8):pool;
+ const chosen=acceptable[Math.min(acceptable.length-1,Math.floor(random()*acceptable.length))].pos;
+ if(p)p.lastSpawn=chosen.slice();
+ return chosen;
+}
 function brDistance(a,b){return Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);}
 function brPositionOK(p){return p&&p.length===3&&p.every(Number.isFinite)&&Math.abs(p[0])<56&&Math.abs(p[2])<56&&p[1]>=.1&&p[1]<=3.1;}
 function observes(p,r){
@@ -172,7 +196,7 @@ function tickBackrooms(now=Date.now()){
  if(!roomActive(now))return;
  const people=[...sessionsV2.values()].filter(p=>p.variant===2&&now-p.seen<TTL&&p.pos&&brPositionOK(p.pos));
  for(const p of people){
-  if(p.deadUntil&&p.deadUntil<=now){p.deadUntil=0;p.life=(p.life||0)+1;p.pos=brSpawn();p.immuneUntil=now+3200;p.fly=false;p.walking=false;p.running=false;}
+  if(p.deadUntil&&p.deadUntil<=now){p.deadUntil=0;p.life=(p.life||0)+1;p.pos=brSpawn(p,people,now);p.immuneUntil=now+3200;p.fly=false;p.walking=false;p.running=false;}
   if(p.releaseAt&&now>=p.releaseAt&&!p.deadUntil){p.releaseAt=0;launchRoom(p,now,p.normalAim);p.normalAim=null;}
   if(!p.deadUntil&&p.pendingThrows?.length){const future=[];for(const aim of p.pendingThrows){if(aim.at<=now)launchRoom(p,now,aim);else future.push(aim);}p.pendingThrows=future;}
  }
