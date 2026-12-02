@@ -9,12 +9,20 @@ function shrineSeat(id,variant){
  const [x,z,v]=SHRINE_BENCHES[Math.floor(id/2)];if(v!==-1&&v!==variant)return null;
  return {id,x:x+(id%2?.56:-.56),z,eye:1.18,yaw:0};
 }
-function pondTarget(p){
+function pondTarget(p,yaw=0){
  const dx=p[0]-25,dz=p[2]-19,n=Math.hypot(dx/9.4,dz/6.5);
- if(n<.12||n>1.65||p[1]<1.25||p[1]>3.1)return null;
- // Only feed from the shore or the bridge, not from far inside a pond.
- if(n<.93&&Math.abs(dz)>1.45)return null;
- const r=Math.min(.80,n*.78);return {x:25+dx*r/n,z:19+dz*r/n};
+ const bridge=Math.abs(dx)<=10.35&&Math.abs(dz)<=1.45;
+ if(!Number.isFinite(n+p[1])||n>1.65||p[1]<1.25||p[1]>3.15||(!bridge&&n<.93))return null;
+ const ax=-Math.sin(yaw),az=-Math.cos(yaw),side=Math.abs(az)>.12?Math.sign(az):(Math.sign(dz)||1);
+ let x,z;
+ if(bridge){x=dx+ax*1.6;z=side*(2.85+.40*Math.abs(az));}
+ else{const r=Math.min(.78,n*.78);x=dx*r/n;z=dz*r/n;if(Math.abs(z)<2.85)z=(Math.abs(dz)>.20?Math.sign(dz):side)*2.85;}
+ // Keep both the bait and its scatter outside the bridge deck, even near its ends.
+ z=Math.max(-4.75,Math.min(4.75,z));
+ const bound=9.4*Math.sqrt(Math.max(0,.80*.80-(z/6.5)**2));
+ x=Math.max(-bound,Math.min(bound,x));x+=25;z+=19;
+ const d=Math.hypot(x-p[0],z-p[2])||1;
+ return {x,z,from:[p[0]+.16*(x-p[0])/d,p[1]-.19,p[2]+.16*(z-p[2])/d]};
 }
 function acceptShrineSeat(p,s,variant,actualVariant){
  const q=shrineSeat(s.seat,variant);
@@ -23,8 +31,9 @@ function acceptShrineSeat(p,s,variant,actualVariant){
 }
 function acceptPondFeed(p,s,variant,actualVariant,now){
  if(variant!==0||actualVariant!==0||s.fly||p.deadUntil||!Number.isSafeInteger(s.feed)||s.feed<=0||p.lastFeedNonce===s.feed||now-(p.lastFeedAt||0)<1800)return;
- const target=pondTarget(p.pos);if(!target)return;
- p.lastFeedNonce=s.feed;p.lastFeedAt=now;pondFeed={seq:pondFeed.seq+1,at:now,...target};
+ const aim=Number.isFinite(s.feedYaw)&&Math.abs(s.feedYaw)<=Math.PI+.001?s.feedYaw:p.yaw;
+ const target=pondTarget(p.pos,aim);if(!target)return;
+ p.lastFeedNonce=s.feed;p.lastFeedAt=now;pondFeed={seq:pondFeed.seq+1,at:now,nonce:s.feed,...target};
 }
 function bellReach(p){return p&&(p.variant===0||p.variant===1)&&Array.isArray(p.pos)&&Math.hypot(p.pos[0],p.pos[2]+7.65)<=2.25&&p.pos[1]>=1.35&&p.pos[1]<=3.0&&!p.fly;}
 const PAGE=path.join(__dirname,'index.html'),PAGES_ORIGIN='https://yoshisuke1111-svg.github.io';
