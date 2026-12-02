@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#2b3d34"><title>VR試験 0.29</title>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#2b3d34"><title>VR試験 0.30</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#b9d0d1;color:#27372e;font-family:system-ui,sans-serif;overscroll-behavior:none}button,input,select{font:inherit}button{border:1px solid #bdc7b5;background:#fcfaf1;color:#304337;border-radius:7px;padding:10px 14px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}button:active{background:#d2ddc8}button:disabled{opacity:.5;cursor:default}button.primary{background:#405b48;color:#fff;border-color:#405b48}button.danger{color:#963f35}button,canvas,#walkControls{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}button[hidden],[hidden]{display:none!important}#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}#hud{position:fixed;inset:0;pointer-events:none}#top{position:absolute;top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));display:flex;align-items:flex-start;justify-content:space-between;gap:8px}#brand{color:white;text-shadow:0 1px 5px #23332e;letter-spacing:.08em;font-family:serif;font-size:17px}#status{display:block;font-family:system-ui;font-size:11px;letter-spacing:0;margin-top:3px}#topButtons{display:flex;gap:5px;pointer-events:auto}#topButtons button{background:#fbf9eeeb;border:none;box-shadow:0 1px 6px #1b2c2628;font-size:12px;padding:9px 11px}#walkControls{position:absolute;inset:0;pointer-events:none}.walkButton{position:absolute;bottom:max(22px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);pointer-events:auto;touch-action:none;min-width:116px;min-height:54px;border-radius:30px;background:#243a31d9;color:white;border:1px solid #f8f1d9b3;font-weight:600;box-shadow:0 2px 12px #0003}.walkButton.active{background:#a96648}.walkButton[data-eye="1"]{display:none}.stereo .walkButton[data-eye="0"]{left:25%}.stereo .walkButton[data-eye="1"]{display:block;left:75%}.stereo .walkButton{min-width:90px;min-height:45px;font-size:12px}.stereo #brand{display:none}.stereo #top{justify-content:flex-end}.stereo #avatarOpen,.stereo #viewBtn{display:none}#cross{position:absolute;top:50%;left:50%;width:6px;height:6px;border:1px solid #fff;box-shadow:0 0 3px #22352f;border-radius:50%;transform:translate(-50%,-50%);display:none}.first #cross{display:block}.stereo #cross{left:25%}.stereo #cross:after{content:"";position:fixed;left:75vw;top:50vh;width:6px;height:6px;border:1px solid #fff;border-radius:50%;transform:translate(-50%,-50%)}#hint{position:absolute;bottom:86px;left:0;right:0;text-align:center;color:white;font-size:12px;text-shadow:0 1px 4px #283a30}.stereo #hint{display:none}#transition{position:absolute;top:16%;left:0;right:0;color:white;text-align:center;font-family:serif;font-size:19px;text-shadow:0 2px 7px #162a25}.modal{position:fixed;inset:0;background:#20382f77;display:grid;place-items:center;padding:12px;overflow:auto;z-index:5}.card{width:min(100%,480px);max-height:94vh;overflow:auto;background:#f6f4e9;border:1px solid #b9c4b2;border-radius:10px;padding:18px;box-shadow:0 12px 35px #182c2538}h1,h2{font-family:serif;font-weight:600;margin:0 0 8px}h1{font-size:23px}h2{font-size:16px}p{font-size:13px;line-height:1.6;margin:8px 0;color:#516052}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1;min-width:0}.line{display:grid;grid-template-columns:96px 1fr;gap:9px;align-items:center;margin:10px 0;font-size:13px}input[type=range]{width:100%;accent-color:#4e6d54}input[type=text],select{width:100%;min-width:0;background:#fff;border:1px solid #bdc7b5;border-radius:6px;padding:9px;color:#26382d}input[type=color]{width:100%;height:37px;border:1px solid #bdc7b5;border-radius:5px;background:#fff;padding:2px}.message{color:#53644c;font-size:12px;overflow-wrap:anywhere;min-height:18px}#editor{position:fixed;inset:0;z-index:6;display:grid;grid-template-columns:1fr minmax(280px,390px);background:transparent}#previewSlot{position:relative;touch-action:none;min-width:0;min-height:0;cursor:grab}#previewNote{position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#405646;font-size:12px;pointer-events:none}#editPanel{background:#f5f3e9;overflow:auto;padding:max(14px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));border-left:1px solid #c3cbb9}#editHeader{display:flex;align-items:center;justify-content:space-between;gap:8px}#editHeader button{font-size:12px}#editPanel h2{border-top:1px solid #d6d8ca;padding-top:12px;margin-top:15px}#editPanel select{font-size:13px}.colorrow{display:grid;grid-template-columns:60px 1fr 62px;gap:7px;align-items:center;font-size:13px;margin:9px 0}.colorrow button{padding:7px;font-size:11px}#slots{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}#slots button{padding:8px 4px;font-size:11px}.apply{position:sticky;bottom:0;background:#f5f3e9;padding:10px 0 2px;display:grid;grid-template-columns:1fr 1fr;gap:8px;border-top:1px solid #d6d8ca}.credits{font-size:11px;color:#6b7867}a{color:#48664d}#loading{position:fixed;inset:0;display:grid;place-items:center;text-align:center;background:#e3e9dd;z-index:10;padding:20px}#loading div{max-width:360px}#loading p{overflow-wrap:anywhere}#loading h1{font-size:26px;letter-spacing:.12em}#loading button{margin-top:10px}#toast{position:fixed;z-index:9;top:62px;left:50%;transform:translateX(-50%);max-width:90%;background:#273c30e6;color:white;border-radius:5px;padding:8px 12px;font-size:12px;pointer-events:none}.editing #hud{display:none}@media(max-width:700px) and (orientation:portrait){#editor{grid-template-columns:1fr;grid-template-rows:42% 58%}#editPanel{border-left:0;border-top:1px solid #c3cbb9;padding:10px 14px max(14px,env(safe-area-inset-bottom))}#previewNote{bottom:5px;font-size:11px}#brand{font-size:15px}#topButtons button{padding:8px;font-size:11px}#top{gap:4px}}@media(max-height:440px) and (orientation:landscape){#editor{grid-template-columns:1fr minmax(275px,42%)}.card{padding:12px;max-height:96vh}#editPanel{padding:9px 12px}#editPanel h2{margin-top:8px;padding-top:8px}.line{margin:7px 0}}
 
@@ -12,7 +12,7 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/","@pixiv/three-vrm":"https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.5.5/lib/three-vrm.module.min.js"}}</script></head>
 <body><canvas id="scene" aria-label="神社の3D世界"></canvas>
 <div id="hud"><div id="top"><div id="brand">VR試験<small id="status">準備中</small></div><div id="topButtons"><button id="avatarOpen">アバター</button><button id="viewBtn">視点</button><button id="settingsOpen">設定</button></div></div><div id="cross"></div><div id="transition" hidden></div><div id="hint">スマホを動かして見回す / 長押しで歩く</div><div id="sensorPrompt"><button id="sensorStart">センサーを有効化</button><small id="sensorNote">スマホの向きで視点を操作します</small></div><div id="walkControls"><button class="walkButton" data-eye="0">歩く</button><button class="walkButton" data-eye="1">歩く</button></div><div id="shrineActions"><button class="shrineInteract" data-eye="0" hidden></button><button class="shrineInteract" data-eye="1" hidden></button></div><div id="roomActions"><button class="roomAction runAction" data-eye="0">走る</button><button class="roomAction fireAction" data-eye="0">花火</button><button class="roomAction runAction" data-eye="1">走る</button><button class="roomAction fireAction" data-eye="1">花火</button></div></div><div id="deathScreen" hidden><div><strong>DEAD</strong><small id="deathCountdown">リスポーン準備中</small></div></div>
-<div id="settings" class="modal" hidden><div class="card"><h1>設定</h1><div class="row"><button id="third">三人称</button><button id="first">一人称</button><button id="vr">ゴーグルVR</button></div><p>視点はスマホの向きで操作します。画面ドラッグ・方向キーでの視点移動は無効です。VRは座って短時間でお試しください。</p><div class="row"><button id="sensor">センサーを有効化</button><button id="resetPos">入口に戻る</button></div><label class="line">視野角<input id="fov" type="range" min="55" max="95" value="70"></label><label class="line">目の間隔<input id="ipd" type="range" min="50" max="75" value="64"></label><label class="line">描画品質<select id="quality"><option value="low">軽量（30m・3人）</option><option value="medium" selected>標準（60m・5人）</option><option value="high">高品質（100m・9人）</option></select></label><p>距離が離れても髪型・服装・体格を残した軽量表示になります。近距離では元のモデルを表示します。端末が重い場合は軽量を選んでください。</p><form id="codeForm"><label for="code" style="font-size:13px">コード入力</label><div class="row" style="margin:6px 0"><input id="code" type="text" maxlength="80" autocomplete="off" spellcheck="false" placeholder="コード"><button type="submit">入力</button></div></form><p id="settingsStatus" class="message"></p><p id="mazeStatus" class="message" hidden></p><div class="row"><button id="fortuneResults">おみくじ結果</button></div><div class="row"><button id="settingsClose" class="primary">戻る</button><a href="./" style="font-size:12px;text-align:center">旧版へ</a></div><p class="credits">Prototype 29 / 作成者：鈾</p></div></div>
+<div id="settings" class="modal" hidden><div class="card"><h1>設定</h1><div class="row"><button id="third">三人称</button><button id="first">一人称</button><button id="vr">ゴーグルVR</button></div><p>視点はスマホの向きで操作します。画面ドラッグ・方向キーでの視点移動は無効です。VRは座って短時間でお試しください。</p><div class="row"><button id="sensor">センサーを有効化</button><button id="resetPos">入口に戻る</button></div><label class="line">視野角<input id="fov" type="range" min="55" max="95" value="70"></label><label class="line">目の間隔<input id="ipd" type="range" min="50" max="75" value="64"></label><label class="line">描画品質<select id="quality"><option value="low">軽量（30m・3人）</option><option value="medium" selected>標準（60m・5人）</option><option value="high">高品質（100m・9人）</option></select></label><p>距離が離れても髪型・服装・体格を残した軽量表示になります。近距離では元のモデルを表示します。端末が重い場合は軽量を選んでください。</p><form id="codeForm"><label for="code" style="font-size:13px">コード入力</label><div class="row" style="margin:6px 0"><input id="code" type="text" maxlength="80" autocomplete="off" spellcheck="false" placeholder="コード"><button type="submit">入力</button></div></form><p id="settingsStatus" class="message"></p><p id="mazeStatus" class="message" hidden></p><div class="row"><button id="fortuneResults">おみくじ結果</button></div><div class="row"><button id="settingsClose" class="primary">戻る</button><a href="./" style="font-size:12px;text-align:center">旧版へ</a></div><p class="credits">Prototype 30 / 作成者：鈾</p></div></div>
 <div id="fortuneModal" class="modal" hidden><div class="card"><h1 id="fortuneTitle">おみくじ</h1><div id="fortuneLatest" class="fortuneSlip" hidden><div class="fortuneRank" id="fortuneRank"></div><p id="fortuneText" style="white-space:pre-line"></p></div><div id="fortuneHistory" hidden></div><p id="fortuneNotice" class="credits"></p><div class="row"><button class="primary" id="fortuneClose">閉じる</button></div></div></div><div id="editor" hidden><div id="previewSlot"><div id="previewNote">ドラッグで回転・顔アップ切替</div></div><div id="editPanel"><div id="editHeader"><h1>アバター編集</h1><button id="random">おまかせ</button></div><p>完成した顔・髪型・衣装から素体を選び、色と身長を調整できます。</p><label class="line">素体<select id="preset"><option value="0">千駄ヶ谷 渋</option><option value="1">千駄ヶ谷 篠</option><option value="2">桜田 史利矢</option><option value="3">Vivi</option><option value="4">Vita</option><option value="5">Victoria Rubin</option><option value="6">女性・髪型サンプル</option><option value="7">男性・髪型サンプル</option></select></label><p id="modelStatus" class="message">モデル準備中</p><p id="specialStatus" class="message" hidden></p><div class="row"><button id="front">正面</button><button id="closeup">顔アップ</button><button id="fullbody">全身</button></div>
 <h2>見た目</h2><div class="colorrow"><label for="hair">髪</label><input id="hair" type="color" value="#ffffff"><button data-default="hair">元の色</button></div><div class="colorrow"><label for="eyes">瞳</label><input id="eyes" type="color" value="#ffffff"><button data-default="eyes">元の色</button></div><div class="colorrow"><label for="outfit">衣装</label><input id="outfit" type="color" value="#ffffff"><button data-default="outfit">元の色</button></div><div class="colorrow"><label for="skin">肌</label><input id="skin" type="color" value="#ffffff"><button data-default="skin">元の色</button></div><p id="colorStatus" class="credits">素材に対応した項目だけ反映されます。色は元のテクスチャに重ねます。</p><label class="line">身長 <output id="heightLabel">100%</output><input id="height" type="range" min="85" max="115" value="100" style="grid-column:1/-1"></label><label class="line">表情<select id="expression"><option value="neutral">通常</option><option value="happy">笑顔</option><option value="surprised">驚き</option><option value="sad">悲しい</option><option value="angry">怒り</option></select></label><label class="line">手の形<select id="handPose"><option value="relaxed">自然な手</option><option value="open">パー</option><option value="fist">軽く握る</option><option value="peace">ピース（右手）</option></select></label>
 <h2>保存枠</h2><div id="slots"><button data-save="1">保存 1</button><button data-save="2">保存 2</button><button data-save="3">保存 3</button><button data-load="1">読込 1</button><button data-load="2">読込 2</button><button data-load="3">読込 3</button></div><p class="credits">端末内に保存。適用すると同じ設定がオンラインの参加者にも共有されます。</p><p class="credits">VRoid 旧ベータCC0モデル（pixiv Inc.） / <a href="https://vroid.pixiv.help/hc/ja/articles/4402614652569" target="_blank" rel="noopener">利用条件</a> / <a href="https://github.com/madjin/vrm-samples" target="_blank" rel="noopener">配布元</a>。Three.js / @pixiv/three-vrm（MIT）。衣装・顔パーツの自由な交換は次段階です。</p><div class="apply"><button id="cancel">取消</button><button id="apply" class="primary">適用して戻る</button></div></div></div>
@@ -48,7 +48,7 @@ const WORLD_NAMES=['庭園','竹林','バックルーム','Level Fun','黄昏の
 let currentVariant=0,worldState={variant:0,fromVariant:0,revision:0,startsAt:0,duration:6000},transitioning=false,lastWorldKey='',transitionReset=false,latestServerTime=0;
 let commonChunks=[],variantChunks=[[],[],[],[],[]],commonSolids=[],commonRoofs=[],extraSolids=[[],[],[],[],[]],extraRoofs=[[],[],[],[],[]],materials=[],lastFrame=0,lastPaint=0,toastTimer=0;
 const modelBytes=new Map();
-let localSeat=null,seatEpoch=0,feedNonce=0,feedLast=0,pondFeedState={at:0,x:25,z:19},koiPond=null;
+let localSeat=null,seatEpoch=0,feedNonce=0,feedYaw=0,feedLast=0,pondFeedSeq=-1,pondFeedState={at:0,x:25,z:19,start:0},koiPond=null;
 const BELL_SPOT=[0,-7.65],FORTUNE_SPOT=[6.3,-1.6],FORTUNE_KEY='shrine.v2.fortunes';
 let fortuneStick=null,fortuneAt=0,fortuneDrawBusy=false,fortuneOpen=false,shrineAction='';
 let bellPivot=null,bellAt=0,bellSeen=0,bellPending=false,bellLastLocal=0,shrineAudio=null;
@@ -89,12 +89,19 @@ function leaveSeat(){
  stop();grounded=true;verticalVelocity=0;
 }
 function receivePondFeed(f){
- if(f&&Number.isFinite(f.at)&&Number.isFinite(f.x)&&Number.isFinite(f.z)&&f.at>=pondFeedState.at-500&&pondRadius(f.x,f.z)<.91)pondFeedState={at:f.at,x:f.x,z:f.z};
+ if(!f||!Number.isSafeInteger(f.seq)||f.seq<=pondFeedSeq||!Number.isFinite(f.at)||!Number.isFinite(f.x)||!Number.isFinite(f.z)||pondRadius(f.x,f.z)>.91)return;
+ pondFeedSeq=f.seq;
+ if(!f.at){if(!feedNonce)pondFeedState={at:0,x:25,z:19,start:0};return;}
+ if(feedNonce&&f.nonce!==feedNonce&&f.at<pondFeedState.at)return;
+ const from=Array.isArray(f.from)&&f.from.length===3&&f.from.every(Number.isFinite)?f.from.slice():null;
+ // Acknowledging our own throw does not restart its trajectory.
+ const same=Number.isSafeInteger(f.nonce)&&f.nonce===pondFeedState.nonce;
+ pondFeedState={at:f.at,nonce:f.nonce,x:f.x,z:f.z,from:same?pondFeedState.from:from,start:same?pondFeedState.start:performance.now()-Math.max(0,Date.now()+clockOffset-f.at)};
 }
 function feedKoi(){
  if(Date.now()-feedLast<1800||currentVariant!==0)return;
- const target=pondTarget(pos);if(!target)return;
- feedLast=Date.now();feedNonce=feedLast;pondFeedState={at:Date.now()+clockOffset,...target};say('鯉に餌をあげた');
+ const aim=heading().yaw,target=pondTarget(pos,aim);if(!target)return;
+ feedLast=Date.now();feedNonce=feedLast;feedYaw=aim;pondFeedState={at:Date.now()+clockOffset,nonce:feedNonce,start:performance.now(),...target};say('鯉に餌を投げた');
 }
 function shrineInteractionAt(p,variant,blocked=false){
  if(blocked||variant>1||!p)return '';
@@ -279,11 +286,20 @@ function shrineSeat(id,variant){
  const [x,z,v]=SHRINE_BENCHES[Math.floor(id/2)];if(v!==-1&&v!==variant)return null;
  return {id,x:x+(id%2?.56:-.56),z,eye:1.18,yaw:0};
 }
-function pondTarget(p){
+function pondTarget(p,yaw=0){
  const dx=p[0]-25,dz=p[2]-19,n=Math.hypot(dx/9.4,dz/6.5);
- if(n<.12||n>1.65||p[1]<1.25||p[1]>3.1)return null;
- if(n<.93&&Math.abs(dz)>1.45)return null;
- const r=Math.min(.80,n*.78);return {x:25+dx*r/n,z:19+dz*r/n};
+ const bridge=Math.abs(dx)<=10.35&&Math.abs(dz)<=1.45;
+ if(!Number.isFinite(n+p[1])||n>1.65||p[1]<1.25||p[1]>3.15||(!bridge&&n<.93))return null;
+ const ax=-Math.sin(yaw),az=-Math.cos(yaw),side=Math.abs(az)>.12?Math.sign(az):(Math.sign(dz)||1);
+ let x,z;
+ if(bridge){x=dx+ax*1.6;z=side*(2.85+.40*Math.abs(az));}
+ else{const r=Math.min(.78,n*.78);x=dx*r/n;z=dz*r/n;if(Math.abs(z)<2.85)z=(Math.abs(dz)>.20?Math.sign(dz):side)*2.85;}
+ // Keep both the bait and its scatter outside the bridge deck, even near its ends.
+ z=Math.max(-4.75,Math.min(4.75,z));
+ const bound=9.4*Math.sqrt(Math.max(0,.80*.80-(z/6.5)**2));
+ x=Math.max(-bound,Math.min(bound,x));x+=25;z+=19;
+ const d=Math.hypot(x-p[0],z-p[2])||1;
+ return {x,z,from:[p[0]+.16*(x-p[0])/d,p[1]-.19,p[2]+.16*(z-p[2])/d]};
 }
 function pondRadius(x,z){return Math.hypot((x-POND.x)/POND.rx,(z-POND.z)/POND.rz);}
 function onBridge(x,z){return Math.abs(x-25)<=10.35&&Math.abs(z-19)<=1.30;}
@@ -1090,26 +1106,65 @@ function makeKoiPond(){
  for(let i=0;i<15;i++){const m=new T.Mesh(pelletGeo,pelletMat);m.visible=false;g.add(m);pellets.push(m);}
  koiPond={g,surface,fish,pellets,mat};return [{mesh:g,x:25,z:19,r:.48,kind:1}];
 }
-function koiLocation(i,t,feed,now){
+// Positions and velocities persist across feed events; the orbit is just a
+// steering target, never a position assigned when a new feeding begins.
+const KOI_FLIGHT=.85;
+function koiCruise(i,t){
  const phase=i*2.39996,a=t*(.13+(i%4)*.018)+phase,r=.35+.31*((i*7%13)/12);
- const x=25+POND.rx*r*Math.cos(a),z=19+POND.rz*r*Math.sin(a*1.03+phase*.27);
- const age=Math.max(0,(now-feed.at)/1000),attract=feed.at?Math.min(1,age/4)*Math.max(0,Math.min(1,(15-age)/4)):0;
- const c=t*.58+phase;
- let xx=x+(feed.x+.72*Math.cos(c)-x)*attract,zz=z+(feed.z+.55*Math.sin(c)-z)*attract;
- const m=pondRadius(xx,zz);if(m>.82){xx=25+(xx-25)*.82/m;zz=19+(zz-19)*.82/m;}
- const y=-.71+.13*Math.sin(t*.36+phase)+.35*attract;
- return [xx,y,zz];
+ return [25+POND.rx*r*Math.cos(a),-.71+.13*Math.sin(t*.36+phase),19+POND.rz*r*Math.sin(a*1.03+phase*.27)];
 }
-function updateKoiPond(){
- if(!koiPond||currentVariant!==0||transitioning)return;
- const {mat,fish,pellets}=koiPond,now=Date.now()+clockOffset,t=(now%3600000)/1000,age=(now-pondFeedState.at)/1000;
- mat.uniforms.t.value=t;mat.uniforms.feed.value.set(pondFeedState.x,pondFeedState.z);mat.uniforms.age.value=age>=0&&age<18?age:99;
- for(let i=0;i<fish.length;i++){
-  const f=fish[i],p=koiLocation(i,t,pondFeedState,now),q=koiLocation(i,t+.12,pondFeedState,now+120);
-  f.root.visible=quality!=='low'||i<9;f.root.position.set(p[0]-25,p[1],p[2]-19);
-  f.root.rotation.y=Math.atan2(q[0]-p[0],q[2]-p[2]);f.root.rotation.z=.065*Math.sin(t*3+f.phase);f.tail.rotation.y=.42*Math.sin(t*6.2+f.phase);
+function koiClamp(x,z,limit=.84){
+ const m=pondRadius(x,z);return m>limit?[25+(x-25)*limit/m,19+(z-19)*limit/m]:[x,z];
+}
+function koiStep(state,i,t,feed,age,dt){
+ dt=Math.max(0,Math.min(.08,dt));
+ const phase=i*2.39996,cruise=koiCruise(i,t+1.2);
+ if(!state){const p=koiCruise(i,t),q=koiCruise(i,t+.15);state={x:p[0],y:p[1],z:p[2],vx:0,vz:0,yaw:Math.atan2(q[0]-p[0],q[2]-p[2])};}
+ const since=age-KOI_FLIGHT;
+ // React to the splash, gather around it, then gradually resume roaming.
+ const attraction=feed.at&&since>=0&&since<19?Math.min(1,since/.7)*Math.min(1,(19-since)/4):0;
+ const c=t*.52+phase,rad=.35+(i%4)*.26;
+ const tx=cruise[0]+(feed.x+Math.cos(c)*rad-cruise[0])*attraction,tz=cruise[2]+(feed.z+Math.sin(c)*rad*.76-cruise[2])*attraction;
+ const goal=koiClamp(tx,tz,.81),dx=goal[0]-state.x,dz=goal[1]-state.z,d=Math.hypot(dx,dz),maxSpeed=.95+.48*attraction+(i%3)*.07;
+ const speed=Math.min(maxSpeed,d*1.7),vx=d>1e-6?dx/d*speed:0,vz=d>1e-6?dz/d*speed:0;
+ const response=1-Math.exp(-dt*2.7);
+ state.vx+=(vx-state.vx)*response;state.vz+=(vz-state.vz)*response;
+ const v=Math.hypot(state.vx,state.vz),cap=1.60;
+ if(v>cap){state.vx*=cap/v;state.vz*=cap/v;}
+ const next=koiClamp(state.x+state.vx*dt,state.z+state.vz*dt,.84);
+ if(dt>0){state.vx=(next[0]-state.x)/dt;state.vz=(next[1]-state.z)/dt;}
+ state.x=next[0];state.z=next[1];
+ const targetY=Math.max(-.92,Math.min(-.31,cruise[1]+.35*attraction));
+ state.y+=(targetY-state.y)*(1-Math.exp(-dt*1.9));
+ if(Math.hypot(state.vx,state.vz)>.035){
+  const aim=Math.atan2(state.vx,state.vz),diff=Math.atan2(Math.sin(aim-state.yaw),Math.cos(aim-state.yaw));
+  state.yaw+=Math.max(-2.8*dt,Math.min(2.8*dt,diff));
  }
- for(let i=0;i<pellets.length;i++){const p=pellets[i];p.visible=age>=0&&age<Math.max(2.5,9-i*.40);if(p.visible){const a=i*2.39996,rad=.10+.075*i;p.position.set(pondFeedState.x-25+rad*Math.cos(a),POND.water+.017-.04*Math.min(1,age/4),pondFeedState.z-19+rad*Math.sin(a));}}
+ return state;
+}
+function koiPellet(feed,i,age){
+ if(!feed.at||age<0||age>=KOI_FLIGHT+Math.max(2.8,9-i*.4))return null;
+ const a=i*2.39996,rad=.07+.036*i,land=koiClamp(feed.x+rad*Math.cos(a),feed.z+rad*Math.sin(a),.90);
+ const y=POND.water+.017;
+ if(age<KOI_FLIGHT&&feed.from){
+  const u=age/KOI_FLIGHT,from=feed.from,dist=Math.hypot(land[0]-from[0],land[1]-from[2]);
+  const lift=.76+Math.min(.86,dist*.115),spread=.065*Math.sin(Math.PI*u);
+  return [from[0]+(land[0]-from[0])*u+Math.cos(a)*spread,from[1]+(y-from[1])*u+4*lift*u*(1-u),from[2]+(land[1]-from[2])*u+Math.sin(a)*spread];
+ }
+ return [land[0],y-.045*Math.min(1,Math.max(0,age-KOI_FLIGHT)/5),land[1]];
+}
+function updateKoiPond(dt){
+ if(!koiPond||currentVariant!==0||transitioning)return;
+ const {mat,fish,pellets}=koiPond,now=Date.now()+clockOffset,t=(now%3600000)/1000,age=pondFeedState.at?(performance.now()-pondFeedState.start)/1000:Infinity;
+ const splashAge=age-KOI_FLIGHT;
+ mat.uniforms.t.value=t;mat.uniforms.feed.value.set(pondFeedState.x,pondFeedState.z);mat.uniforms.age.value=splashAge>=0&&splashAge<18?splashAge:99;
+ for(let i=0;i<fish.length;i++){
+  const f=fish[i],p=f.swim=koiStep(f.swim,i,t,pondFeedState,age,dt);
+  f.root.visible=quality!=='low'||i<9;f.root.position.set(p.x-25,p.y,p.z-19);
+  f.root.rotation.y=p.yaw;f.root.rotation.z=.055*Math.sin(t*3+f.phase);
+  f.tail.rotation.y=(.24+.18*Math.min(1,Math.hypot(p.vx,p.vz)))*Math.sin(t*6.2+f.phase);
+ }
+ for(let i=0;i<pellets.length;i++){const p=pellets[i],v=koiPellet(pondFeedState,i,age);p.visible=!!v;if(v)p.position.set(v[0]-25,v[1],v[2]-19);}
 }
 
 function buildWorld(){
@@ -1126,6 +1181,7 @@ function setVariant(v){
  const next=[0,1,2,3,4].includes(v)?v:0,changedSpace=next!==currentVariant&&(currentVariant>=2||next>=2);
  if(next===4)buildTwilight();
  if(next!==currentVariant&&localSeat!==null)leaveSeat();
+ if(next!==currentVariant){feedNonce=0;pondFeedState={at:0,x:25,z:19,start:0};}
  currentVariant=next;solids=next===2?roomColliders():next>=3?extraSolids[next].slice():commonSolids.concat(extraSolids[next]);document.body.classList.toggle('backrooms',indoor(next));roofSurfaces=next>=2?[]:commonRoofs.concat(extraRoofs[next]);
  if(next!==4)restoreTwilightLighting();
  if(scene){const indoors=indoor(next);scene.background.set(next===3?0x9a8267:indoors?0x736c49:0xb8d1d5);scene.fog.color.set(next===3?0xc4ad87:indoors?0xb2a67c:0xb8d1d5);scene.fog.near=next===3?26:indoors?20:45;scene.fog.far=next===3?65:indoors?58:125;}
@@ -1173,7 +1229,7 @@ async function enableSensor(){
  }catch(e){sensor=false;raw=null;refreshSensorPrompt(e.message||'センサーを有効にできませんでした');}
  finally{sensorPending=false;refreshSensorPrompt();}
 }
-function resetPosition(){localSeat=null;pos=currentVariant===4?[0,EYE_HEIGHT,TWILIGHT_START]:indoor(currentVariant)?[-3.5,EYE_HEIGHT,-3.5]:[0,EYE_HEIGHT,24];lastSafe=pos.slice();grounded=true;verticalVelocity=0;yaw=0;pitch=0;needsCal=true;stop();}
+function resetPosition(){if(localSeat!==null){localSeat=null;seatEpoch++;}pos=currentVariant===4?[0,EYE_HEIGHT,TWILIGHT_START]:indoor(currentVariant)?[-3.5,EYE_HEIGHT,-3.5]:[0,EYE_HEIGHT,24];lastSafe=pos.slice();grounded=true;verticalVelocity=0;yaw=0;pitch=0;needsCal=true;stop();}
 function toggleFly(){if(localSeat!==null)leaveSeat();stop();noclip=!noclip;verticalVelocity=0;grounded=false;if(!noclip)returnToSolid();$('settingsStatus').textContent=noclip?'自由移動 ON':'通常移動 ON';}
 function closeSettings(){settingsOpen=false;$('settings').hidden=true;stop();}
 function openSettings(){stop();settingsOpen=true;$('settings').hidden=false;$('settingsStatus').textContent=noclip?'自由移動 ON':'';}
@@ -1292,7 +1348,7 @@ function animateProxy(e,dt,preview=false){
  p.head.rotation.x=-avatarLookPitch(e.pitch,preview);p.head.rotation.z=Math.sin(p.phase*.4)*.012*p.blend;
  for(const a of p.arms){a.a.rotation.z=a.sign*(miko?.105:.08);a.a.rotation.x=-step*a.sign;a.el.rotation.x=-(.08+Math.max(0,swing*a.sign)*(run?.55:.22));}
  for(const l of p.legs){l.l.rotation.x=step*l.sign;l.knee.rotation.x=Math.max(0,-swing*l.sign)*(run?.48:.28);}
- if(seated)for(const l of p.legs){l.l.rotation.x=-1.49;l.knee.rotation.x=1.49;}
+ if(seated){for(const l of p.legs){l.l.rotation.x=-1.49;l.knee.rotation.x=1.49;}for(const a of p.arms){a.a.rotation.x=-.22;a.el.rotation.x=-1.15;}p.parts.position.y=0;}
  p.hakama.rotation.z=swing*.015;
 }
 function disposeProxy(group){for(const m of Object.values(group.userData.mats||{}))m.dispose();}
@@ -1737,7 +1793,7 @@ function aimArm(segment,target){
  b.quaternion.copy(new T.Quaternion().setFromUnitVectors(from,desired).multiply(rest));
  b.updateWorldMatrix(true,false);
 }
-function poseArms(e,walking,step){
+function poseArms(e,walking,step,seated=false){
  const a=e.arms,T=THREE;if(!a?.left||!a?.right)return;
  const up=new T.Vector3(0,1,0),across=a.left.shoulder.getWorldPosition(new T.Vector3()).sub(a.right.shoulder.getWorldPosition(new T.Vector3()));
  across.y=0;if(across.lengthSq()<1e-9)return;across.normalize();
@@ -1747,6 +1803,7 @@ function poseArms(e,walking,step){
   const sign=side==='left'?1:-1,arm=a[side],swing=step*gait*(.145+.30*sprint)*sign;
   const upper=up.clone().negate().addScaledVector(across,sign*clearance).addScaledVector(forward,swing+.015);
   const lower=up.clone().negate().addScaledVector(across,sign*(clearance+.02)).addScaledVector(forward,swing+.09+sprint*.22);
+  if(seated){upper.copy(up).negate().addScaledVector(across,sign*.09).addScaledVector(forward,.22);lower.copy(forward).addScaledVector(up,-.22).addScaledVector(across,-sign*.10);}
   const age=(Date.now()+clockOffset-(e.throwAt||0))/1000;if(side==='right'&&indoor(currentVariant)&&!editing&&age>=0&&age<1.02){const wind=age<.52?Math.sin(age/.52*Math.PI/2):Math.max(0,1-(age-.52)/.5);upper.addScaledVector(forward,wind*(age<.52?-.65:2.5)).addScaledVector(up,wind*.75);lower.addScaledVector(forward,wind*(age<.52?1.1:2.7)).addScaledVector(up,wind*1.35);}aimArm(arm.upper,upper);aimArm(arm.lower,lower);
  }
 }
@@ -1788,7 +1845,7 @@ function animateEntity(e,dt,preview=false){
  const seated=!preview&&Number.isInteger(e.seat),w=!!(e.walking&&!e.fly&&!preview&&!seated),run=!!(w&&e.running),ease=1-Math.exp(-Math.max(0,dt)*9);
  e.motionBlend=(e.motionBlend||0)+((w?1:0)-(e.motionBlend||0))*ease;
  e.sprintBlend=(e.sprintBlend||0)+((run?1:0)-(e.sprintBlend||0))*ease;
- const g=e.motionBlend,r=e.sprintBlend;
+ const g=seated?0:e.motionBlend,r=seated?0:e.sprintBlend;
  e.phase+=dt*(1+.65*r);const t=e.phase,step=Math.sin(t*7),breath=Math.sin(t*1.8),hipSwing=Math.sin(t*7)*g;
  const v=e.vrm;
  bone(v,'hips',0,.029*hipSwing,.012*hipSwing);
@@ -1797,7 +1854,7 @@ function animateEntity(e,dt,preview=false){
  const look=avatarLookPitch(e.pitch,preview);
  e.headLook=(e.headLook||0)+(look-(e.headLook||0))*ease;
  poseAvatarLook(e,e.headLook,breath);
- poseArms(e,w,step);bone(v,'leftHand',.025,0,-.035);bone(v,'rightHand',.025,0,.035);poseFingers(e,w);
+ poseArms(e,w,step,seated);bone(v,'leftHand',.025,0,-.035);bone(v,'rightHand',.025,0,.035);poseFingers(e,w);
  const stride=(.30+.22*r)*g;
  bone(v,'leftUpperLeg',stride*step,0,0);bone(v,'rightUpperLeg',-stride*step,0,0);
  bone(v,'leftLowerLeg',g*(.40+.19*r)*Math.max(0,-step),0,0);
@@ -2203,14 +2260,40 @@ function updateRoomEffects(dt){
 }
 
 async function post(route,payload){const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),6500);try{const r=await fetch(API+route,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:ctl.signal,cache:'no-store'});if(!r.ok){const e=Error('HTTP '+r.status);e.status=r.status;throw e;}return await r.json();}finally{clearTimeout(timer);}}
-async function networkLoop(){if(document.hidden){setTimeout(networkLoop,1300);return;}let delay=260;try{const h=heading(),sent=Date.now(),epoch=codeEpoch,seatRequest=localSeat,seatVersion=seatEpoch,feedRequest=feedNonce,r=await post('/api/presence-v2',{token,pos:pos.slice(),yaw:h.yaw,pitch:h.pitch,walking:walking&&!editing&&!settingsOpen,fly:noclip,avatar:config,variant:currentVariant,running,life,viewMode,seat:seatRequest,feed:feedRequest});if(typeof r.token!=='string'||!Array.isArray(r.players))throw Error('invalid response');token=r.token;online=true;if(!codePending&&epoch===codeEpoch&&typeof r.miko==='boolean')setCeremony(r.miko);receiveWorld(r.world,r.serverTime,sent);receiveBell(r.bell);receivePondFeed(r.pondFeed);if(feedNonce===feedRequest)feedNonce=0;if(seatVersion===seatEpoch&&seatRequest!==null&&r.self&&'seat' in r.self&&r.self.seat!==seatRequest){leaveSeat();say('その席は利用できません');}if(typeof r.party==='boolean')setFireworkParty(r.party,r.serverTime);applyRoomBits(r.room);receiveRoomGame(r.self,r.room);const ids=new Set();for(const p of r.players.slice(0,11)){if(typeof p.id!=='string'||!Array.isArray(p.pos)||p.pos.length!==3||!p.pos.every(Number.isFinite)||!Number.isFinite(p.yaw)||!Number.isFinite(p.pitch))continue;ids.add(p.id);let e=peers.get(p.id);if(!e){e=newEntity(p.avatar);e.pos=p.pos.slice();e.target=e.pos.slice();e.yaw=p.yaw;e.pitch=p.pitch;e.full=false;peers.set(p.id,e);}e.variant=[0,1,2,3,4].includes(p.variant)?p.variant:currentVariant;e.seat=shrineSeat(p.seat,e.variant)?p.seat:null;e.target=p.pos.slice();e.targetYaw=p.yaw;e.targetPitch=p.pitch;e.walking=!!p.walking;e.fly=!!p.fly;e.dead=!!p.dead;e.running=!!p.running;e.throwAt=Number.isFinite(p.throwAt)?p.throwAt:0;setEntityConfig(e,p.avatar);}for(const [id,e] of peers)if(!ids.has(id)){disposeEntity(e);peers.delete(id);}$('status').textContent=WORLD_NAMES[currentVariant]+' / オンライン '+(peers.size+1)+'人';delay=indoor(currentVariant)?170:peers.size?260:900;}catch(e){online=false;$('status').textContent='単独プレイ / 再接続中';delay=1800;}finally{setTimeout(networkLoop,delay);}}
-function updatePeople(dt){const h=heading();local.pos=pos.slice();local.yaw=h.yaw;local.pitch=h.pitch;local.walking=walking;local.seat=localSeat;local.fly=noclip;local.running=running;local.throwAt=throwAt;local.dead=deadUntil>Date.now()+clockOffset;if(!editing){if(local.root.parent!==scene){scene.add(local.root);}local.root.position.set(pos[0],pos[1]-EYE_HEIGHT,pos[2]);local.root.rotation.y=(shrineSeat(localSeat,currentVariant)?.yaw??h.yaw)+PI;local.root.visible=viewMode==='third'&&!local.dead;}else{if(local.root.parent!==previewScene)previewScene.add(local.root);local.root.position.set(0,0,0);local.root.rotation.y=previewYaw;local.root.visible=true;}if(local.vrm)animateEntity(local,dt,editing);else if(local.root.visible)animateProxy(local,dt,editing);
- for(const e of peers.values()){const f=1-Math.exp(-dt*11);if(Math.hypot(...sub(e.pos,e.target))>12)e.pos=e.target.slice();else e.pos=e.pos.map((v,i)=>v+(e.target[i]-v)*f);e.yaw+=Math.atan2(Math.sin(e.targetYaw-e.yaw),Math.cos(e.targetYaw-e.yaw))*f;e.pitch+=(e.targetPitch-e.pitch)*f;e.root.position.set(e.pos[0],e.pos[1]-EYE_HEIGHT,e.pos[2]);e.root.rotation.y=(shrineSeat(e.seat,e.variant)?.yaw??e.yaw)+PI;const d=peerDistance(e);e.root.visible=!e.dead&&e.variant===currentVariant&&d<140;updatePeerAnimation(e,dt,d);}}
+async function networkLoop(){if(document.hidden){setTimeout(networkLoop,1300);return;}let delay=260;try{const h=heading(),sent=Date.now(),epoch=codeEpoch,seatRequest=localSeat,seatVersion=seatEpoch,feedRequest=feedNonce,r=await post('/api/presence-v2',{token,pos:pos.slice(),yaw:h.yaw,pitch:h.pitch,walking:walking&&!editing&&!settingsOpen,fly:noclip,avatar:config,variant:currentVariant,running,life,viewMode,seat:seatRequest,feed:feedRequest,feedYaw});if(typeof r.token!=='string'||!Array.isArray(r.players))throw Error('invalid response');token=r.token;online=true;if(!codePending&&epoch===codeEpoch&&typeof r.miko==='boolean')setCeremony(r.miko);receiveWorld(r.world,r.serverTime,sent);receiveBell(r.bell);receivePondFeed(r.pondFeed);if(feedNonce===feedRequest)feedNonce=0;if(seatVersion===seatEpoch&&seatRequest!==null&&r.self&&'seat' in r.self&&r.self.seat!==seatRequest){leaveSeat();say('その席は利用できません');}if(typeof r.party==='boolean')setFireworkParty(r.party,r.serverTime);applyRoomBits(r.room);receiveRoomGame(r.self,r.room);const ids=new Set();for(const p of r.players.slice(0,11)){if(typeof p.id!=='string'||!Array.isArray(p.pos)||p.pos.length!==3||!p.pos.every(Number.isFinite)||!Number.isFinite(p.yaw)||!Number.isFinite(p.pitch))continue;ids.add(p.id);let e=peers.get(p.id);if(!e){e=newEntity(p.avatar);e.pos=p.pos.slice();e.target=e.pos.slice();e.yaw=p.yaw;e.pitch=p.pitch;e.full=false;peers.set(p.id,e);}e.variant=[0,1,2,3,4].includes(p.variant)?p.variant:currentVariant;e.seat=shrineSeat(p.seat,e.variant)?p.seat:null;e.target=p.pos.slice();e.targetYaw=p.yaw;e.targetPitch=p.pitch;e.walking=!!p.walking;e.fly=!!p.fly;e.dead=!!p.dead;e.running=!!p.running;e.throwAt=Number.isFinite(p.throwAt)?p.throwAt:0;setEntityConfig(e,p.avatar);}for(const [id,e] of peers)if(!ids.has(id)){disposeEntity(e);peers.delete(id);}$('status').textContent=WORLD_NAMES[currentVariant]+' / オンライン '+(peers.size+1)+'人';delay=indoor(currentVariant)?170:peers.size?260:900;}catch(e){online=false;$('status').textContent='単独プレイ / 再接続中';delay=1800;}finally{setTimeout(networkLoop,delay);}}
+// Position the pelvis using the actual posed hip joints, not a standing
+// camera-height offset. The bench's upper surface is y=.55.
+const SEAT_TOP=.55;
+function seatRootHeight(baseY,hipWorldY,height){
+ return baseY+SEAT_TOP+.105*height/100-hipWorldY;
+}
+function alignSeatedAvatar(e,preview=false){
+ if(preview||!Number.isInteger(e.seat))return;
+ const height=e.wanted.height||100;let hipWorldY;
+ if(e.vrm){
+  const h=e.vrm.humanoid,point=n=>h.getRawBoneNode?.(n)||h.getNormalizedBoneNode?.(n);
+  const left=point('leftUpperLeg'),right=point('rightUpperLeg'),hips=point('hips');
+  const scratch=e.seatScratch||(e.seatScratch=new THREE.Vector3());
+  e.root.updateMatrixWorld(true);
+  hipWorldY=left&&right?(left.getWorldPosition(scratch).y+right.getWorldPosition(scratch).y)/2:hips?hips.getWorldPosition(scratch).y:NaN;
+ }else hipWorldY=e.root.position.y+.88*height/100;
+ if(!Number.isFinite(hipWorldY))hipWorldY=e.root.position.y+.88*height/100;
+ e.root.position.y=seatRootHeight(e.root.position.y,hipWorldY,height);
+ e.root.updateMatrixWorld(true);
+}
+function seatedViewPosition(){
+ if(localSeat===null||!local||editing)return pos;
+ const h=local.vrm?.humanoid,b=h?.getRawBoneNode?.('head')||h?.getNormalizedBoneNode?.('head');
+ const y=b?b.getWorldPosition(local.seatScratch||(local.seatScratch=new THREE.Vector3())).y+.07*(local.wanted.height||100)/100:local.root.position.y+1.54*(local.wanted.height||100)/100;
+ return [pos[0],Number.isFinite(y)?clamp(y,.95,1.65):pos[1],pos[2]];
+}
+function updatePeople(dt){const h=heading();local.pos=pos.slice();local.yaw=h.yaw;local.pitch=h.pitch;local.walking=walking;local.seat=localSeat;local.fly=noclip;local.running=running;local.throwAt=throwAt;local.dead=deadUntil>Date.now()+clockOffset;if(!editing){if(local.root.parent!==scene){scene.add(local.root);}local.root.position.set(pos[0],pos[1]-EYE_HEIGHT,pos[2]);local.root.rotation.y=(shrineSeat(localSeat,currentVariant)?.yaw??h.yaw)+PI;local.root.visible=viewMode==='third'&&!local.dead;}else{if(local.root.parent!==previewScene)previewScene.add(local.root);local.root.position.set(0,0,0);local.root.rotation.y=previewYaw;local.root.visible=true;}if(local.vrm)animateEntity(local,dt,editing);else if(local.root.visible||localSeat!==null)animateProxy(local,dt,editing);alignSeatedAvatar(local,editing);
+ for(const e of peers.values()){const f=1-Math.exp(-dt*11);if(Math.hypot(...sub(e.pos,e.target))>12)e.pos=e.target.slice();else e.pos=e.pos.map((v,i)=>v+(e.target[i]-v)*f);e.yaw+=Math.atan2(Math.sin(e.targetYaw-e.yaw),Math.cos(e.targetYaw-e.yaw))*f;e.pitch+=(e.targetPitch-e.pitch)*f;e.root.position.set(e.pos[0],e.pos[1]-EYE_HEIGHT,e.pos[2]);e.root.rotation.y=(shrineSeat(e.seat,e.variant)?.yaw??e.yaw)+PI;const d=peerDistance(e);e.root.visible=!e.dead&&e.variant===currentVariant&&d<140;updatePeerAnimation(e,dt,d);if(e.root.visible)alignSeatedAvatar(e);}}
 function resize(){const w=Math.max(2,canvas.clientWidth),h=Math.max(2,canvas.clientHeight),max=editing?2.1:quality==='high'?1.4:quality==='low'?.85:1.1,dpr=Math.min(devicePixelRatio||1,max,Math.sqrt((editing?2400000:1250000)/(w*h)));if(renderer.getPixelRatio()!==dpr||canvas.width!==Math.floor(w*dpr)||canvas.height!==Math.floor(h*dpr)){renderer.setPixelRatio(dpr);renderer.setSize(w,h,false);}return {w,h};}
-function renderWorld(w,h){const q=orientation(),f=rot(q,[0,0,-1]),right=rot(q,X),stereo=viewMode==='vr',eyes=stereo?2:1;renderer.setScissorTest(false);renderer.setViewport(0,0,w,h);renderer.clear();renderer.setScissorTest(true);for(let i=0;i<eyes;i++){const x=Math.floor(w*i/eyes),ew=Math.floor(w*(i+1)/eyes)-x,off=stereo?(i===0?-1:1)*Number($('ipd').value)/2000:0;renderer.setViewport(x,0,ew,h);renderer.setScissor(x,0,ew,h);let p=add(pos,scale(right,off));if(viewMode==='third'){const back=norm([f[0],0,f[2]]);p=add(pos,scale(back,-3.5));p[1]+=1.1;if((indoor(currentVariant)||currentVariant===4)&&!noclip){p=pos.slice();for(let d=.2;d<=3.5;d+=.2){const trial=add(pos,scale(back,-d));if(!free(trial[0],trial[2],0))break;p=trial;}p[1]=currentVariant===4?pos[1]+.55:Math.min(BR_CEILING-.18,pos[1]+.75);}camera.position.set(...p);camera.up.set(0,1,0);const target=add(pos,scale(back,1.6));target[1]+=f[1]*2.5-.2;camera.lookAt(...target);}else{camera.position.set(...p);camera.quaternion.set(...q);}
+function renderWorld(w,h){const q=orientation(),f=rot(q,[0,0,-1]),right=rot(q,X),stereo=viewMode==='vr',eyes=stereo?2:1;renderer.setScissorTest(false);renderer.setViewport(0,0,w,h);renderer.clear();renderer.setScissorTest(true);for(let i=0;i<eyes;i++){const x=Math.floor(w*i/eyes),ew=Math.floor(w*(i+1)/eyes)-x,off=stereo?(i===0?-1:1)*Number($('ipd').value)/2000:0;renderer.setViewport(x,0,ew,h);renderer.setScissor(x,0,ew,h);let p=add(seatedViewPosition(),scale(right,off));if(viewMode==='third'){const back=norm([f[0],0,f[2]]);p=add(pos,scale(back,-3.5));p[1]+=1.1;if((indoor(currentVariant)||currentVariant===4)&&!noclip){p=pos.slice();for(let d=.2;d<=3.5;d+=.2){const trial=add(pos,scale(back,-d));if(!free(trial[0],trial[2],0))break;p=trial;}p[1]=currentVariant===4?pos[1]+.55:Math.min(BR_CEILING-.18,pos[1]+.75);}camera.position.set(...p);camera.up.set(0,1,0);const target=add(pos,scale(back,1.6));target[1]+=f[1]*2.5-.2;camera.lookAt(...target);}else{camera.position.set(...p);camera.quaternion.set(...q);}
  camera.fov=Number($('fov').value);camera.aspect=ew/h;camera.updateProjectionMatrix();if(stereo){camera.projectionMatrix.elements[8]=-camera.projectionMatrix.elements[0]*off/5;camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();}renderer.render(scene,camera);}renderer.setScissorTest(false);}
 function renderPreview(w,h){const r=$('previewSlot').getBoundingClientRect(),left=Math.max(0,r.left),bottom=Math.max(0,h-r.bottom),ww=Math.max(2,r.width),hh=Math.max(2,r.height);renderer.setScissorTest(false);renderer.setViewport(0,0,w,h);renderer.clear();renderer.setScissorTest(true);renderer.setViewport(left,bottom,ww,hh);renderer.setScissor(left,bottom,ww,hh);const height=1.72*draft.height/100;previewCamera.position.set(0,previewClose?height*.88:height*.51,previewClose?.72:Math.max(2.45,height*1.62));previewCamera.lookAt(0,previewClose?height*.88:height*.50,0);previewCamera.aspect=ww/hh;previewCamera.updateProjectionMatrix();renderer.render(previewScene,previewCamera);renderer.setScissorTest(false);}
-function frame(now){requestAnimationFrame(frame);if(document.hidden){lastFrame=now;return;}const interval=quality==='low'?45:31;if(now-lastPaint<interval)return;const dt=Math.min(.08,Math.max(0,(now-lastFrame)/1000));lastFrame=now;lastPaint=now;try{updateWorld();move(dt);if(currentVariant===4)updateTwilightLighting();updatePeople(dt);updateKoiPond();updatePartygoers(dt);updateRoomEffects(dt);updateShrineObjects();updateLOD(now);const {w,h}=resize();if(editing)renderPreview(w,h);else renderWorld(w,h);$('hint').textContent=!sensor||!raw?'向きセンサーを有効化してください':noclip?'自由移動 / 視線方向へ飛行':indoor(currentVariant)?'走る：長押し / 花火：タップ':'スマホを動かして見回す / 長押しで歩く';}catch(e){console.error('render loop',e);window.shrineFatal(e);throw e;}}
+function frame(now){requestAnimationFrame(frame);if(document.hidden){lastFrame=now;return;}const interval=quality==='low'?45:31;if(now-lastPaint<interval)return;const dt=Math.min(.08,Math.max(0,(now-lastFrame)/1000));lastFrame=now;lastPaint=now;try{updateWorld();move(dt);if(currentVariant===4)updateTwilightLighting();updatePeople(dt);updateKoiPond(dt);updatePartygoers(dt);updateRoomEffects(dt);updateShrineObjects();updateLOD(now);const {w,h}=resize();if(editing)renderPreview(w,h);else renderWorld(w,h);$('hint').textContent=!sensor||!raw?'向きセンサーを有効化してください':noclip?'自由移動 / 視線方向へ飛行':indoor(currentVariant)?'走る：長押し / 花火：タップ':'スマホを動かして見回す / 長押しで歩く';}catch(e){console.error('render loop',e);window.shrineFatal(e);throw e;}}
 async function init(){try{const t=await import('three');THREE=t;const [gltf,vrm]=await Promise.all([import('three/addons/loaders/GLTFLoader.js'),import('@pixiv/three-vrm')]);VRMUtils=vrm.VRMUtils;loader=new gltf.GLTFLoader();loader.register(p=>new vrm.VRMLoaderPlugin(p));renderer=new THREE.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'low-power'});renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.autoClear=true;renderer.setClearColor(0xd4dfd9,1);scene=new THREE.Scene();scene.background=new THREE.Color(0xb8d1d5);scene.fog=new THREE.Fog(0xb8d1d5,45,125);previewScene=new THREE.Scene();previewScene.background=new THREE.Color(0xe0e7dd);lights(scene);lights(previewScene);camera=new THREE.PerspectiveCamera(70,1,.045,170);previewCamera=new THREE.PerspectiveCamera(36,1,.025,30);worldRoot=new THREE.Group();scene.add(worldRoot);initRoomEffects();$('loadingText').textContent='境内を組み立てています…';buildWorld();local=newEntity(config);local.full=true;bindUI();cameraMode('first');refreshSensorPrompt();if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission!=='function')enableSensor();canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();window.shrineFatal('グラフィックスの描画が中断されました。再読み込みしてください。');});$('loading').hidden=true;$('status').textContent='通信準備中';lastFrame=performance.now();requestAnimationFrame(frame);networkLoop();}catch(e){window.shrineFatal(e);console.error(e);}}
 init();
 </script></body></html>
