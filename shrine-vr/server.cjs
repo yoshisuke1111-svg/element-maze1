@@ -2,7 +2,30 @@
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const sessions=new Map(),sessionsV2=new Map(),TTL=12000,MAX=32,MAX_V2=12,PORT=Number(process.env.PORT)||3000;
 let world={variant:0,fromVariant:0,revision:0,startsAt:0,duration:6000};
-let shrineBell={seq:0,at:0};
+let shrineBell={seq:0,at:0},pondFeed={seq:0,at:0,x:25,z:19};
+const SHRINE_BENCHES=[[-21,12,-1], [21,12,-1],[-9,25,-1],[9,25,-1],[-18,34,-1],[18,34,-1],[-28,26,-1],[25,28,-1],[25,20.7,1],[25,17.3,1]];
+function shrineSeat(id,variant){
+ if(!Number.isInteger(id)||id<0||id>=SHRINE_BENCHES.length*2||variant>1||variant<0)return null;
+ const [x,z,v]=SHRINE_BENCHES[Math.floor(id/2)];if(v!==-1&&v!==variant)return null;
+ return {id,x:x+(id%2?.56:-.56),z,eye:1.18,yaw:0};
+}
+function pondTarget(p){
+ const dx=p[0]-25,dz=p[2]-19,n=Math.hypot(dx/9.4,dz/6.5);
+ if(n<.12||n>1.65||p[1]<1.25||p[1]>3.1)return null;
+ // Only feed from the shore or the bridge, not from far inside a pond.
+ if(n<.93&&Math.abs(dz)>1.45)return null;
+ const r=Math.min(.80,n*.78);return {x:25+dx*r/n,z:19+dz*r/n};
+}
+function acceptShrineSeat(p,s,variant,actualVariant){
+ const q=shrineSeat(s.seat,variant);
+ if(!q||actualVariant!==variant||p.deadUntil||s.fly||s.walking||Math.hypot(s.pos[0]-q.x,s.pos[2]-q.z)>1.75||Array.from(sessionsV2.values()).some(o=>o!==p&&o.variant===variant&&o.seat===q.id))return null;
+ return q.id;
+}
+function acceptPondFeed(p,s,variant,actualVariant,now){
+ if(variant!==0||actualVariant!==0||s.fly||p.deadUntil||!Number.isSafeInteger(s.feed)||s.feed<=0||p.lastFeedNonce===s.feed||now-(p.lastFeedAt||0)<1800)return;
+ const target=pondTarget(p.pos);if(!target)return;
+ p.lastFeedNonce=s.feed;p.lastFeedAt=now;pondFeed={seq:pondFeed.seq+1,at:now,...target};
+}
 function bellReach(p){return p&&(p.variant===0||p.variant===1)&&Array.isArray(p.pos)&&Math.hypot(p.pos[0],p.pos[2]+7.65)<=2.25&&p.pos[1]>=1.35&&p.pos[1]<=3.0&&!p.fly;}
 const PAGE=path.join(__dirname,'index.html'),PAGES_ORIGIN='https://yoshisuke1111-svg.github.io';
 function prune(now=Date.now()){for(const room of [sessions,sessionsV2])for(const [k,v] of room)if(now-v.seen>TTL)room.delete(k);}
@@ -324,7 +347,7 @@ function roomCommand(p,s,res,now){
  reply(res,200,{throwAt:p.throwAt,cooldown:p.cooldown,accepted:count,party:fireworkParty,serverTime:now});
 }
 
-function publicV2(p){return {id:p.id,pos:p.pos,yaw:p.yaw,pitch:p.pitch,walking:p.walking,fly:p.fly,avatar:{...p.avatar,miko:p.miko===true},variant:p.variant,dead:!!p.deadUntil,running:p.running===true,throwAt:p.throwAt||0};}
+function publicV2(p){return {id:p.id,pos:p.pos,yaw:p.yaw,pitch:p.pitch,walking:p.walking,fly:p.fly,avatar:{...p.avatar,miko:p.miko===true},variant:p.variant,seat:Number.isInteger(p.seat)?p.seat:null,dead:!!p.deadUntil,running:p.running===true,throwAt:p.throwAt||0};}
 function handleV2(s,res,route){
  const now=Date.now();prune(now);
  const token=typeof s.token==='string'?s.token:'';
@@ -350,7 +373,7 @@ function handleV2(s,res,route){
   if(target<0){reply(res,403,{error:'code rejected'});return;}
   if(now<world.startsAt+world.duration+500){reply(res,409,{error:'world is changing'});return;}
   if(target===world.variant){reply(res,200,{action:'world',world,serverTime:now,unchanged:true});return;}
-  clearBackroomGame();world={variant:target,fromVariant:world.variant,revision:world.revision+1,startsAt:now+1600,duration:8400};
+  clearBackroomGame();for(const o of sessionsV2.values())o.seat=null;pondFeed={seq:pondFeed.seq+1,at:0,x:25,z:19};world={variant:target,fromVariant:world.variant,revision:world.revision+1,startsAt:now+1600,duration:8400};
   reply(res,200,{action:'world',world,serverTime:now});return;
  }
  if(!validState(s)||!validAvatar(s.avatar)){reply(res,400,{error:'invalid state'});return;}
@@ -361,8 +384,11 @@ function handleV2(s,res,route){
  const variant=[0,1,2,3,4].includes(s.variant)?s.variant:actualVariant;
  const acceptPos=!p.deadUntil&&(s.life===undefined||s.life===p.life||!p.pos||variant!==p.variant);
  if(acceptPos){p.pos=s.pos;p.yaw=s.yaw;p.pitch=s.pitch;}
+ p.seat=acceptShrineSeat(p,s,variant,actualVariant);
+ if(p.seat!==null){const q=shrineSeat(p.seat,variant);p.pos=[q.x,q.eye,q.z];}
+ if(acceptPos)acceptPondFeed(p,s,variant,actualVariant,now);
  Object.assign(p,{walking:!p.deadUntil&&s.walking,fly:!p.deadUntil&&s.fly,running:indoor(variant)&&!p.deadUntil&&s.running===true,viewMode:s.viewMode==='third'?'third':s.viewMode==='first'||s.viewMode==='vr'?s.viewMode:'third',avatar:cleanAvatar(s.avatar),variant,seen:now,last:now});
- reply(res,200,{token:id,miko:p.miko===true,players:Array.from(sessionsV2.values()).filter(x=>x!==p).map(publicV2),count:sessionsV2.size,world,bell:shrineBell,party:p.fireworkParty===true,serverTime:now,self:{life:p.life||0,deadUntil:p.deadUntil||0,pos:p.pos,throwAt:p.throwAt||0,cooldown:p.cooldown||0,immuneUntil:p.immuneUntil||0},room:indoor(world.variant)||indoor(world.fromVariant)?roomSnapshot(now):null});
+ reply(res,200,{token:id,miko:p.miko===true,players:Array.from(sessionsV2.values()).filter(x=>x!==p).map(publicV2),count:sessionsV2.size,world,bell:shrineBell,pondFeed,party:p.fireworkParty===true,serverTime:now,self:{seat:p.seat,life:p.life||0,deadUntil:p.deadUntil||0,pos:p.pos,throwAt:p.throwAt||0,cooldown:p.cooldown||0,immuneUntil:p.immuneUntil||0},room:indoor(world.variant)||indoor(world.fromVariant)?roomSnapshot(now):null});
 }
 const server=http.createServer((req,res)=>{
  const route=(req.url||'/').split('?')[0];
