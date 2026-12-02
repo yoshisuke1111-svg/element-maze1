@@ -1,7 +1,7 @@
 'use strict';
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const sessions=new Map(),sessionsV2=new Map(),TTL=12000,MAX=32,MAX_V2=12,PORT=Number(process.env.PORT)||3000;
-let world={variant:0,revision:0,startsAt:0,duration:6000};
+let world={variant:0,fromVariant:0,revision:0,startsAt:0,duration:6000};
 const PAGE=path.join(__dirname,'index.html'),PAGES_ORIGIN='https://yoshisuke1111-svg.github.io';
 function prune(now=Date.now()){for(const room of [sessions,sessionsV2])for(const [k,v] of room)if(now-v.seen>TTL)room.delete(k);}
 const clean=setInterval(prune,2000);clean.unref();
@@ -12,7 +12,7 @@ function validAvatar(a){return a&&Number.isInteger(a.model)&&a.model>=0&&a.model
 const HANDS=['relaxed','open','fist','peace'];
 function cleanAvatar(a){return {model:a.model,height:a.height,expression:a.expression,hair:a.hair,eyes:a.eyes,outfit:a.outfit,skin:a.skin,handPose:HANDS.includes(a.handPose)?a.handPose:'relaxed'};}
 function codeMatches(value,key){if(!key||typeof value!=='string'||value.length>80)return false;const a=crypto.createHash('sha256').update(value).digest(),b=crypto.createHash('sha256').update(key).digest();return crypto.timingSafeEqual(a,b);}
-function publicV2(p){return {id:p.id,pos:p.pos,yaw:p.yaw,pitch:p.pitch,walking:p.walking,fly:p.fly,avatar:{...p.avatar,miko:p.miko===true}};}
+function publicV2(p){return {id:p.id,pos:p.pos,yaw:p.yaw,pitch:p.pitch,walking:p.walking,fly:p.fly,avatar:{...p.avatar,miko:p.miko===true},variant:p.variant};}
 function handleV2(s,res,route){
  const now=Date.now();prune(now);
  const token=typeof s.token==='string'?s.token:'';
@@ -23,16 +23,19 @@ function handleV2(s,res,route){
    if(!p.miko&&Array.from(sessionsV2.values()).some(other=>other!==p&&other.miko)){reply(res,409,{error:'avatar in use'});return;}
    p.miko=!p.miko;reply(res,200,{action:'avatar',miko:p.miko,serverTime:now});return;
   }
-  if(!codeMatches(s.code,process.env.SHRINE_REBUILD_CODE)){reply(res,403,{error:'code rejected'});return;}
+  const target=codeMatches(s.code,process.env.SHRINE_GARDEN_CODE)?0:codeMatches(s.code,process.env.SHRINE_REBUILD_CODE)?1:codeMatches(s.code,process.env.SHRINE_BACKROOM_CODE)?2:-1;
+  if(target<0){reply(res,403,{error:'code rejected'});return;}
   if(now<world.startsAt+world.duration+500){reply(res,409,{error:'world is changing'});return;}
-  world={variant:1-world.variant,revision:world.revision+1,startsAt:now+1500,duration:6000};
+  if(target===world.variant){reply(res,200,{action:'world',world,serverTime:now,unchanged:true});return;}
+  world={variant:target,fromVariant:world.variant,revision:world.revision+1,startsAt:now+1500,duration:6000};
   reply(res,200,{action:'world',world,serverTime:now});return;
  }
  if(!validState(s)||!validAvatar(s.avatar)){reply(res,400,{error:'invalid state'});return;}
  let p=sessionsV2.get(token),id=token;
  if(!p){if(sessionsV2.size>=MAX_V2){reply(res,503,{error:'room full'});return;}id=crypto.randomUUID();p={id:crypto.randomUUID(),seen:now,last:0};sessionsV2.set(id,p);}
  if(now-p.last<75){reply(res,429,{error:'rate limit'});return;}
- Object.assign(p,{pos:s.pos,yaw:s.yaw,pitch:s.pitch,walking:s.walking,fly:s.fly,avatar:cleanAvatar(s.avatar),seen:now,last:now});
+ const actualVariant=now<world.startsAt+world.duration/2?world.fromVariant:world.variant;
+ Object.assign(p,{pos:s.pos,yaw:s.yaw,pitch:s.pitch,walking:s.walking,fly:s.fly,avatar:cleanAvatar(s.avatar),variant:[0,1,2].includes(s.variant)?s.variant:actualVariant,seen:now,last:now});
  reply(res,200,{token:id,miko:p.miko===true,players:Array.from(sessionsV2.values()).filter(x=>x!==p).map(publicV2),count:sessionsV2.size,world,serverTime:now});
 }
 const server=http.createServer((req,res)=>{
