@@ -270,7 +270,7 @@ function newEntity(cfg,rootScene=scene){const root=new THREE.Group(),fallback=pl
 function classify(m){const n=(m.name||'').toLowerCase();if(/hair|髪/.test(n))return 'hair';if(/iris|irises|瞳/.test(n))return 'eyes';if(/skin|肌/.test(n)&&!/eyelash|eye_?line|mouth|lip|sclera/.test(n))return 'skin';if(/cloth|outfit|uniform|tops|bottom|skirt|pants|shoe|socks|onepiece|dress|costume|服/.test(n))return 'outfit';return '';}
 function setEntityConfig(e,c){if(!e||e.disposed)return;const next=cleanConfig(c),changed=modelKey(next)!==modelKey(e.wanted);if(changed){e.generation++;e.failedModel=-1;if(e.vrm&&(next.miko!==e.wanted.miko))clearVrm(e);}e.wanted=next;if(e.vrm&&e.model===modelKey(next))applyLook(e);}
 function applyLook(e){if(!e.vrm)return;const cfg=e.wanted,scale=e.baseScale*cfg.height/100;e.vrm.scene.scale.setScalar(scale);e.vrm.scene.position.y=-e.baseMin*scale;for(const row of e.materialList){const val=cfg[row.cat];if(val&&val!=='default')row.m.color.set(val);else row.m.color.copy(row.base);if(row.shade&&row.m.shadeColorFactor){if(val&&val!=='default')row.m.shadeColorFactor.set(val).multiplyScalar(.65);else row.m.shadeColorFactor.copy(row.shade);}}}
-function clearVrm(e){if(!e.vrm)return;e.root.remove(e.vrm.scene);try{VRMUtils.deepDispose(e.vrm.scene);}catch(err){console.warn(err);}e.vrm=null;e.model=-1;e.materialList=[];e.fingers=null;e.fallback.visible=true;}
+function clearVrm(e){if(!e.vrm)return;e.root.remove(e.vrm.scene);try{VRMUtils.deepDispose(e.vrm.scene);}catch(err){console.warn(err);}e.vrm=null;e.model=-1;e.materialList=[];e.fingers=null;e.arms=null;e.fallback.visible=true;}
 function disposeEntity(e){e.disposed=true;e.generation++;clearVrm(e);e.root.removeFromParent();}
 
 function removeOutlines(vrm){
@@ -438,7 +438,7 @@ async function loadEntity(e){
   removeOutlines(vrm);resizeTextures(vrm);vrm.scene.traverse(o=>{if(o.isSkinnedMesh)o.frustumCulled=false;});
   vrm.scene.updateMatrixWorld(true);const box=new THREE.Box3().setFromObject(vrm.scene);if(box.isEmpty()||!Number.isFinite(box.min.y+box.max.y))throw Error('モデルの大きさが不正です');
   const baseScale=1.72/Math.max(.3,box.max.y-box.min.y),baseMin=box.min.y;
-  const fingers=prepareFingers(vrm);if(special)buildCeremonialGarments(vrm);clearVrm(e);e.vrm=vrm;vrm=null;e.model=key;e.fingers=fingers;e.baseScale=baseScale;e.baseMin=baseMin;const used=new Set();e.vrm.scene.traverse(o=>{if(!o.isMesh)return;for(const m of Array.isArray(o.material)?o.material:[o.material]){if(!m?.color||used.has(m))continue;used.add(m);const cat=classify(m);if(cat&&!(special&&cat==='outfit'))e.materialList.push({m,cat,base:m.color.clone(),shade:m.shadeColorFactor?.clone?.()});}});
+  const fingers=prepareFingers(vrm),arms=prepareArms(vrm);if(special)buildCeremonialGarments(vrm);clearVrm(e);e.vrm=vrm;vrm=null;e.model=key;e.fingers=fingers;e.arms=arms;e.baseScale=baseScale;e.baseMin=baseMin;const used=new Set();e.vrm.scene.traverse(o=>{if(!o.isMesh)return;for(const m of Array.isArray(o.material)?o.material:[o.material]){if(!m?.color||used.has(m))continue;used.add(m);const cat=classify(m);if(cat&&!(special&&cat==='outfit'))e.materialList.push({m,cat,base:m.color.clone(),shade:m.shadeColorFactor?.clone?.()});}});
   e.root.add(e.vrm.scene);e.fallback.visible=false;applyLook(e);if(e===local){$('modelStatus').textContent=(special?'専用モデル':PRESETS[idx].label)+' ／ 読み込み完了';const counts=COLORS.map(k=>e.materialList.filter(x=>x.cat===k).length);$('colorStatus').textContent=['髪','瞳','衣装','肌'].map((k,i)=>k+': '+(counts[i]?'対応':'未検出')).join(' / ')+'（色は元の素材への着色）';}
  }catch(err){console.warn('VRM load',err);if(!e.disposed&&gen===e.generation){e.failedModel=key;if(e===local)$('modelStatus').textContent='読み込み失敗：'+err.message+'。別の素体を選ぶか再読み込みしてください。';}}
  finally{if(vrm)try{VRMUtils.deepDispose(vrm.scene);}catch{}loadingEntity=null;}
@@ -446,10 +446,53 @@ async function loadEntity(e){
 function updateLOD(now){if(now-lastSchedule<480)return;lastSchedule=now;const max=quality==='low'?2:quality==='high'?7:4,range=quality==='low'?12:quality==='high'?35:22;const order=[...peers.values()].sort((a,b)=>Math.hypot(...sub(a.pos,pos))-Math.hypot(...sub(b.pos,pos)));let used=0;for(const e of order){const ok=used<max&&Math.hypot(...sub(e.pos,pos))<range;if(ok)used++;if(e.full!==ok){e.full=ok;e.generation++;}if(!ok&&e.vrm)clearVrm(e);}
  if(loadingEntity)return;if(local.full&&local.model!==modelKey(local.wanted)&&local.failedModel!==modelKey(local.wanted)){loadEntity(local);return;}for(const e of order)if(e.full&&e.model!==modelKey(e.wanted)&&e.failedModel!==modelKey(e.wanted)){loadEntity(e);break;}}
 function bone(vrm,name,x=0,y=0,z=0){const b=vrm.humanoid?.getNormalizedBoneNode(name);if(b)b.rotation.set(x,y,z);}
+
+/* Use the actual normalized rest-bone directions rather than assuming a
+   particular local rotation sign for VRM 0.x and VRM 1.0. */
+function prepareArms(vrm){
+ const h=vrm.humanoid,T=THREE,rig={};
+ vrm.scene.updateMatrixWorld(true);
+ for(const side of ['left','right']){
+  const upper=h?.getNormalizedBoneNode(side+'UpperArm'),lower=h?.getNormalizedBoneNode(side+'LowerArm'),hand=h?.getNormalizedBoneNode(side+'Hand');
+  function capture(b,child){
+   if(!b||!child||!b.parent)return null;
+   const axis=child.getWorldPosition(new T.Vector3()).sub(b.getWorldPosition(new T.Vector3()));
+   if(axis.lengthSq()<1e-9)return null;
+   axis.normalize().applyQuaternion(b.getWorldQuaternion(new T.Quaternion()).invert());
+   return {b,axis,rest:b.quaternion.clone()};
+  }
+  if(upper&&lower&&hand)rig[side]={upper:capture(upper,lower),lower:capture(lower,hand),shoulder:upper};
+ }
+ return rig;
+}
+function aimArm(segment,target){
+ if(!segment)return;
+ const T=THREE,{b,axis,rest}=segment;
+ // Convert the desired world-space segment direction into the current
+ // parent space, then swing the rest pose onto it without adding twist.
+ const desired=target.clone().normalize().applyQuaternion(b.parent.getWorldQuaternion(new T.Quaternion()).invert());
+ const from=axis.clone().applyQuaternion(rest).normalize();
+ b.quaternion.copy(new T.Quaternion().setFromUnitVectors(from,desired).multiply(rest));
+ b.updateWorldMatrix(true,false);
+}
+function poseArms(e,walking,step){
+ const a=e.arms,T=THREE;if(!a?.left||!a?.right)return;
+ const up=new T.Vector3(0,1,0),across=a.left.shoulder.getWorldPosition(new T.Vector3()).sub(a.right.shoulder.getWorldPosition(new T.Vector3()));
+ across.y=0;if(across.lengthSq()<1e-9)return;across.normalize();
+ const forward=new T.Vector3().crossVectors(across,up).normalize();
+ const clearance=e.wanted.miko?.16:.095;
+ for(const side of ['left','right']){
+  const sign=side==='left'?1:-1,arm=a[side],swing=walking?step*.17*sign:0;
+  const upper=up.clone().negate().addScaledVector(across,sign*clearance).addScaledVector(forward,swing+.015);
+  const lower=up.clone().negate().addScaledVector(across,sign*(clearance+.025)).addScaledVector(forward,swing+.12);
+  aimArm(arm.upper,upper);aimArm(arm.lower,lower);
+ }
+}
+
 function animateEntity(e,dt,preview=false){
  if(!e.vrm)return;e.phase+=dt;const t=e.phase,w=e.walking&&!e.fly&&!preview,s=Math.sin(t*7),b=Math.sin(t*2);
  const v=e.vrm;bone(v,'hips',0,w?.035*s:0,0);bone(v,'spine',w?.045:0,0,.01*b);bone(v,'chest',.014*b,0,0);bone(v,'neck',preview?0:clamp(-e.pitch*.52,-.42,.42),0,0);bone(v,'head',preview?.015*b:clamp(-e.pitch*.48,-.4,.4),0,0);
- bone(v,'leftUpperArm',w?.22*s:.035,0,-1.32);bone(v,'rightUpperArm',w?-.22*s:.035,0,1.32);bone(v,'leftLowerArm',-.10,0,-.08);bone(v,'rightLowerArm',-.10,0,.08);bone(v,'leftHand',.03,0,-.04);bone(v,'rightHand',.03,0,.04);poseFingers(e,w);bone(v,'leftUpperLeg',w?.32*s:0,0,0);bone(v,'rightUpperLeg',w?-.32*s:0,0,0);bone(v,'leftLowerLeg',w?Math.max(0,-s)*.45:0);bone(v,'rightLowerLeg',w?Math.max(0,s)*.45:0);
+ poseArms(e,w,s);bone(v,'leftHand',.03,0,-.04);bone(v,'rightHand',.03,0,.04);poseFingers(e,w);bone(v,'leftUpperLeg',w?.32*s:0,0,0);bone(v,'rightUpperLeg',w?-.32*s:0,0,0);bone(v,'leftLowerLeg',w?Math.max(0,-s)*.45:0);bone(v,'rightLowerLeg',w?Math.max(0,s)*.45:0);
  const em=v.expressionManager;if(em){for(const k of EXPRESSIONS.slice(1))if(em.getExpression(k))em.setValue(k,e.wanted.expression===k?.78:0);if(em.getExpression('blink')){const f=t%4.7;em.setValue('blink',f<.16?Math.sin(PI*f/.16):0);}}
  try{v.update(dt);}catch(err){if(!e.animError){e.animError=true;console.warn('animation',err);}}
 }
