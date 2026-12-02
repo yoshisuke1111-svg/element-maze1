@@ -3,7 +3,7 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
 const sessions=new Map(),sessionsV2=new Map(),TTL=12000,MAX=32,MAX_V2=12,PORT=Number(process.env.PORT)||3000;
 let world={variant:0,fromVariant:0,revision:0,startsAt:0,duration:6000};
 let shrineBell={seq:0,at:0};
-function bellReach(p){return p&&!indoor(p.variant)&&Array.isArray(p.pos)&&Math.hypot(p.pos[0],p.pos[2]+7.65)<=2.25&&p.pos[1]>=1.35&&p.pos[1]<=3.0&&!p.fly;}
+function bellReach(p){return p&&(p.variant===0||p.variant===1)&&Array.isArray(p.pos)&&Math.hypot(p.pos[0],p.pos[2]+7.65)<=2.25&&p.pos[1]>=1.35&&p.pos[1]<=3.0&&!p.fly;}
 const PAGE=path.join(__dirname,'index.html'),PAGES_ORIGIN='https://yoshisuke1111-svg.github.io';
 function prune(now=Date.now()){for(const room of [sessions,sessionsV2])for(const [k,v] of room)if(now-v.seen>TTL)room.delete(k);}
 const clean=setInterval(prune,2000);clean.unref();
@@ -300,7 +300,7 @@ function handleV2(s,res,route){
  if(route==='/api/firework-v2'){const p=sessionsV2.get(token);if(!p){reply(res,403,{error:'join first'});return;}roomCommand(p,s,res,now);return;}
  if(route==='/api/bell-v2'){
   const p=sessionsV2.get(token);if(!p){reply(res,403,{error:'join first'});return;}
-  if(indoor(world.variant)||now<world.startsAt+world.duration||!bellReach(p)){reply(res,409,{error:'not near bell'});return;}
+  if(world.variant>1||now<world.startsAt+world.duration||!bellReach(p)){reply(res,409,{error:'not near bell'});return;}
   if(now-shrineBell.at<1100){reply(res,429,{error:'bell ringing'});return;}
   shrineBell={seq:shrineBell.seq+1,at:now};reply(res,200,{bell:shrineBell,serverTime:now});return;
  }
@@ -315,7 +315,7 @@ function handleV2(s,res,route){
    p.fireworkParty=p.fireworkParty!==true;p.cooldown=0;
    reply(res,200,{action:'party',party:p.fireworkParty,serverTime:now});return;
   }
-  const target=codeMatches(s.code,process.env.SHRINE_GARDEN_CODE)?0:codeMatches(s.code,process.env.SHRINE_REBUILD_CODE)?1:codeMatches(s.code,process.env.SHRINE_BACKROOM_CODE)?2:codeMatches(s.code,process.env.SHRINE_FUN_CODE)?3:-1;
+  const target=codeMatches(s.code,process.env.SHRINE_GARDEN_CODE)?0:codeMatches(s.code,process.env.SHRINE_REBUILD_CODE)?1:codeMatches(s.code,process.env.SHRINE_BACKROOM_CODE)?2:codeMatches(s.code,process.env.SHRINE_FUN_CODE)?3:codeMatches(s.code,process.env.SHRINE_TWILIGHT_CODE)?4:-1;
   if(target<0){reply(res,403,{error:'code rejected'});return;}
   if(now<world.startsAt+world.duration+500){reply(res,409,{error:'world is changing'});return;}
   if(target===world.variant){reply(res,200,{action:'world',world,serverTime:now,unchanged:true});return;}
@@ -327,7 +327,7 @@ function handleV2(s,res,route){
  if(!p){if(sessionsV2.size>=MAX_V2){reply(res,503,{error:'room full'});return;}id=crypto.randomUUID();p={id:crypto.randomUUID(),seen:now,last:0,life:0,deadUntil:0,immuneUntil:now+2000,throwAt:0,releaseAt:0,pendingThrows:[],cooldown:0,fireworkParty:false};sessionsV2.set(id,p);}
  if(now-p.last<75){reply(res,429,{error:'rate limit'});return;}
  const actualVariant=now<world.startsAt+world.duration/2?world.fromVariant:world.variant;
- const variant=[0,1,2,3].includes(s.variant)?s.variant:actualVariant;
+ const variant=[0,1,2,3,4].includes(s.variant)?s.variant:actualVariant;
  const acceptPos=!p.deadUntil&&(s.life===undefined||s.life===p.life||!p.pos||variant!==p.variant);
  if(acceptPos){p.pos=s.pos;p.yaw=s.yaw;p.pitch=s.pitch;}
  Object.assign(p,{walking:!p.deadUntil&&s.walking,fly:!p.deadUntil&&s.fly,running:indoor(variant)&&!p.deadUntil&&s.running===true,viewMode:s.viewMode==='third'?'third':s.viewMode==='first'||s.viewMode==='vr'?s.viewMode:'third',avatar:cleanAvatar(s.avatar),variant,seen:now,last:now});
