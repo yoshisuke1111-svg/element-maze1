@@ -48,7 +48,7 @@ const WORLD_NAMES=['庭園','竹林','バックルーム','Level Fun','黄昏の
 let currentVariant=0,worldState={variant:0,fromVariant:0,revision:0,startsAt:0,duration:6000},transitioning=false,lastWorldKey='',transitionReset=false,latestServerTime=0;
 let commonChunks=[],variantChunks=[[],[],[],[],[]],commonSolids=[],commonRoofs=[],extraSolids=[[],[],[],[],[]],extraRoofs=[[],[],[],[],[]],materials=[],lastFrame=0,lastPaint=0,toastTimer=0;
 const modelBytes=new Map();
-let localSeat=null,seatEpoch=0,feedNonce=0,feedYaw=0,feedLast=0,pondFeedSeq=-1,pondFeedState={at:0,x:25,z:19,start:0},koiPond=null;
+let localSeat=null,seatEpoch=0,feedNonce=0,feedYaw=0,feedLast=0,pondFeedKey='',pondFeedState={at:0,x:25,z:19,start:0},koiPond=null;
 const BELL_SPOT=[0,-7.65],FORTUNE_SPOT=[6.3,-1.6],FORTUNE_KEY='shrine.v2.fortunes';
 let fortuneStick=null,fortuneAt=0,fortuneDrawBusy=false,fortuneOpen=false,shrineAction='';
 let bellPivot=null,bellAt=0,bellSeen=0,bellPending=false,bellLastLocal=0,shrineAudio=null;
@@ -89,8 +89,9 @@ function leaveSeat(){
  stop();grounded=true;verticalVelocity=0;
 }
 function receivePondFeed(f){
- if(!f||!Number.isSafeInteger(f.seq)||f.seq<=pondFeedSeq||!Number.isFinite(f.at)||!Number.isFinite(f.x)||!Number.isFinite(f.z)||pondRadius(f.x,f.z)>.91)return;
- pondFeedSeq=f.seq;
+ if(!f||!Number.isSafeInteger(f.seq)||!Number.isFinite(f.at)||!Number.isFinite(f.x)||!Number.isFinite(f.z)||pondRadius(f.x,f.z)>.91)return;
+ // Requests are sequential; a restarted server may start its sequence at zero.
+ const key=f.seq+':'+f.at;if(key===pondFeedKey)return;pondFeedKey=key;
  if(!f.at){if(!feedNonce)pondFeedState={at:0,x:25,z:19,start:0};return;}
  if(feedNonce&&f.nonce!==feedNonce&&f.at<pondFeedState.at)return;
  const from=Array.isArray(f.from)&&f.from.length===3&&f.from.every(Number.isFinite)?f.from.slice():null;
