@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#2b3d34"><title>山上の神社 - Social VR 0.17</title>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#2b3d34"><title>山上の神社 - Social VR 0.18</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#b9d0d1;color:#27372e;font-family:system-ui,sans-serif;overscroll-behavior:none}button,input,select{font:inherit}button{border:1px solid #bdc7b5;background:#fcfaf1;color:#304337;border-radius:7px;padding:10px 14px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}button:active{background:#d2ddc8}button:disabled{opacity:.5;cursor:default}button.primary{background:#405b48;color:#fff;border-color:#405b48}button.danger{color:#963f35}button,canvas,#walkControls{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}button[hidden],[hidden]{display:none!important}#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}#hud{position:fixed;inset:0;pointer-events:none}#top{position:absolute;top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));display:flex;align-items:flex-start;justify-content:space-between;gap:8px}#brand{color:white;text-shadow:0 1px 5px #23332e;letter-spacing:.08em;font-family:serif;font-size:17px}#status{display:block;font-family:system-ui;font-size:11px;letter-spacing:0;margin-top:3px}#topButtons{display:flex;gap:5px;pointer-events:auto}#topButtons button{background:#fbf9eeeb;border:none;box-shadow:0 1px 6px #1b2c2628;font-size:12px;padding:9px 11px}#walkControls{position:absolute;inset:0;pointer-events:none}.walkButton{position:absolute;bottom:max(22px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);pointer-events:auto;touch-action:none;min-width:116px;min-height:54px;border-radius:30px;background:#243a31d9;color:white;border:1px solid #f8f1d9b3;font-weight:600;box-shadow:0 2px 12px #0003}.walkButton.active{background:#a96648}.walkButton[data-eye="1"]{display:none}.stereo .walkButton[data-eye="0"]{left:25%}.stereo .walkButton[data-eye="1"]{display:block;left:75%}.stereo .walkButton{min-width:90px;min-height:45px;font-size:12px}.stereo #brand{display:none}.stereo #top{justify-content:flex-end}.stereo #avatarOpen,.stereo #viewBtn{display:none}#cross{position:absolute;top:50%;left:50%;width:6px;height:6px;border:1px solid #fff;box-shadow:0 0 3px #22352f;border-radius:50%;transform:translate(-50%,-50%);display:none}.first #cross{display:block}.stereo #cross{left:25%}.stereo #cross:after{content:"";position:fixed;left:75vw;top:50vh;width:6px;height:6px;border:1px solid #fff;border-radius:50%;transform:translate(-50%,-50%)}#hint{position:absolute;bottom:86px;left:0;right:0;text-align:center;color:white;font-size:12px;text-shadow:0 1px 4px #283a30}.stereo #hint{display:none}#transition{position:absolute;top:16%;left:0;right:0;color:white;text-align:center;font-family:serif;font-size:19px;text-shadow:0 2px 7px #162a25}.modal{position:fixed;inset:0;background:#20382f77;display:grid;place-items:center;padding:12px;overflow:auto;z-index:5}.card{width:min(100%,480px);max-height:94vh;overflow:auto;background:#f6f4e9;border:1px solid #b9c4b2;border-radius:10px;padding:18px;box-shadow:0 12px 35px #182c2538}h1,h2{font-family:serif;font-weight:600;margin:0 0 8px}h1{font-size:23px}h2{font-size:16px}p{font-size:13px;line-height:1.6;margin:8px 0;color:#516052}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1;min-width:0}.line{display:grid;grid-template-columns:96px 1fr;gap:9px;align-items:center;margin:10px 0;font-size:13px}input[type=range]{width:100%;accent-color:#4e6d54}input[type=text],select{width:100%;min-width:0;background:#fff;border:1px solid #bdc7b5;border-radius:6px;padding:9px;color:#26382d}input[type=color]{width:100%;height:37px;border:1px solid #bdc7b5;border-radius:5px;background:#fff;padding:2px}.message{color:#53644c;font-size:12px;overflow-wrap:anywhere;min-height:18px}#editor{position:fixed;inset:0;z-index:6;display:grid;grid-template-columns:1fr minmax(280px,390px);background:transparent}#previewSlot{position:relative;touch-action:none;min-width:0;min-height:0;cursor:grab}#previewNote{position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#405646;font-size:12px;pointer-events:none}#editPanel{background:#f5f3e9;overflow:auto;padding:max(14px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));border-left:1px solid #c3cbb9}#editHeader{display:flex;align-items:center;justify-content:space-between;gap:8px}#editHeader button{font-size:12px}#editPanel h2{border-top:1px solid #d6d8ca;padding-top:12px;margin-top:15px}#editPanel select{font-size:13px}.colorrow{display:grid;grid-template-columns:60px 1fr 62px;gap:7px;align-items:center;font-size:13px;margin:9px 0}.colorrow button{padding:7px;font-size:11px}#slots{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}#slots button{padding:8px 4px;font-size:11px}.apply{position:sticky;bottom:0;background:#f5f3e9;padding:10px 0 2px;display:grid;grid-template-columns:1fr 1fr;gap:8px;border-top:1px solid #d6d8ca}.credits{font-size:11px;color:#6b7867}a{color:#48664d}#loading{position:fixed;inset:0;display:grid;place-items:center;text-align:center;background:#e3e9dd;z-index:10;padding:20px}#loading div{max-width:360px}#loading p{overflow-wrap:anywhere}#loading h1{font-size:26px;letter-spacing:.12em}#loading button{margin-top:10px}#toast{position:fixed;z-index:9;top:62px;left:50%;transform:translateX(-50%);max-width:90%;background:#273c30e6;color:white;border-radius:5px;padding:8px 12px;font-size:12px;pointer-events:none}.editing #hud{display:none}@media(max-width:700px) and (orientation:portrait){#editor{grid-template-columns:1fr;grid-template-rows:42% 58%}#editPanel{border-left:0;border-top:1px solid #c3cbb9;padding:10px 14px max(14px,env(safe-area-inset-bottom))}#previewNote{bottom:5px;font-size:11px}#brand{font-size:15px}#topButtons button{padding:8px;font-size:11px}#top{gap:4px}}@media(max-height:440px) and (orientation:landscape){#editor{grid-template-columns:1fr minmax(275px,42%)}.card{padding:12px;max-height:96vh}#editPanel{padding:9px 12px}#editPanel h2{margin-top:8px;padding-top:8px}.line{margin:7px 0}}
 
@@ -12,7 +12,7 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/","@pixiv/three-vrm":"https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.5.5/lib/three-vrm.module.min.js"}}</script></head>
 <body><canvas id="scene" aria-label="神社の3D世界"></canvas>
 <div id="hud"><div id="top"><div id="brand">山上の神社 <span style="font-size:12px">Social VR</span><small id="status">準備中</small></div><div id="topButtons"><button id="avatarOpen">アバター</button><button id="viewBtn">視点</button><button id="settingsOpen">設定</button></div></div><div id="cross"></div><div id="transition" hidden></div><div id="hint">スマホを動かして見回す / 長押しで歩く</div><div id="sensorPrompt"><button id="sensorStart">センサーを有効化</button><small id="sensorNote">スマホの向きで視点を操作します</small></div><div id="walkControls"><button class="walkButton" data-eye="0">歩く</button><button class="walkButton" data-eye="1">歩く</button></div><div id="shrineActions"><button class="shrineInteract" data-eye="0" hidden></button><button class="shrineInteract" data-eye="1" hidden></button></div><div id="roomActions"><button class="roomAction runAction" data-eye="0">走る</button><button class="roomAction fireAction" data-eye="0">花火</button><button class="roomAction runAction" data-eye="1">走る</button><button class="roomAction fireAction" data-eye="1">花火</button></div></div><div id="deathScreen" hidden><div><strong>DEAD</strong><small id="deathCountdown">リスポーン準備中</small></div></div>
-<div id="settings" class="modal" hidden><div class="card"><h1>設定</h1><div class="row"><button id="third">三人称</button><button id="first">一人称</button><button id="vr">ゴーグルVR</button></div><p>視点はスマホの向きで操作します。画面ドラッグ・方向キーでの視点移動は無効です。VRは座って短時間でお試しください。</p><div class="row"><button id="sensor">センサーを有効化</button><button id="resetPos">入口に戻る</button></div><label class="line">視野角<input id="fov" type="range" min="55" max="95" value="70"></label><label class="line">目の間隔<input id="ipd" type="range" min="50" max="75" value="64"></label><label class="line">描画品質<select id="quality"><option value="low">軽量（近い2人）</option><option value="medium" selected>標準（近い4人）</option><option value="high">高品質（近い7人）</option></select></label><p>遠くの人は軽量表示になります。標準でも端末によって重くなる場合があります。</p><form id="codeForm"><label for="code" style="font-size:13px">コード入力</label><div class="row" style="margin:6px 0"><input id="code" type="text" maxlength="80" autocomplete="off" spellcheck="false" placeholder="コード"><button type="submit">入力</button></div></form><p id="settingsStatus" class="message"></p><div class="row"><button id="fortuneResults">おみくじ結果</button></div><div class="row"><button id="settingsClose" class="primary">戻る</button><a href="./" style="font-size:12px;text-align:center">旧版へ</a></div><p class="credits">Prototype 17 / 作成者：鈾</p></div></div>
+<div id="settings" class="modal" hidden><div class="card"><h1>設定</h1><div class="row"><button id="third">三人称</button><button id="first">一人称</button><button id="vr">ゴーグルVR</button></div><p>視点はスマホの向きで操作します。画面ドラッグ・方向キーでの視点移動は無効です。VRは座って短時間でお試しください。</p><div class="row"><button id="sensor">センサーを有効化</button><button id="resetPos">入口に戻る</button></div><label class="line">視野角<input id="fov" type="range" min="55" max="95" value="70"></label><label class="line">目の間隔<input id="ipd" type="range" min="50" max="75" value="64"></label><label class="line">描画品質<select id="quality"><option value="low">軽量（近い2人）</option><option value="medium" selected>標準（近い4人）</option><option value="high">高品質（近い7人）</option></select></label><p>遠くの人は軽量表示になります。標準でも端末によって重くなる場合があります。</p><form id="codeForm"><label for="code" style="font-size:13px">コード入力</label><div class="row" style="margin:6px 0"><input id="code" type="text" maxlength="80" autocomplete="off" spellcheck="false" placeholder="コード"><button type="submit">入力</button></div></form><p id="settingsStatus" class="message"></p><div class="row"><button id="fortuneResults">おみくじ結果</button></div><div class="row"><button id="settingsClose" class="primary">戻る</button><a href="./" style="font-size:12px;text-align:center">旧版へ</a></div><p class="credits">Prototype 18 / 作成者：鈾</p></div></div>
 <div id="fortuneModal" class="modal" hidden><div class="card"><h1 id="fortuneTitle">おみくじ</h1><div id="fortuneLatest" class="fortuneSlip" hidden><div class="fortuneRank" id="fortuneRank"></div><p id="fortuneText" style="white-space:pre-line"></p></div><div id="fortuneHistory" hidden></div><p id="fortuneNotice" class="credits"></p><div class="row"><button class="primary" id="fortuneClose">閉じる</button></div></div></div><div id="editor" hidden><div id="previewSlot"><div id="previewNote">ドラッグで回転・顔アップ切替</div></div><div id="editPanel"><div id="editHeader"><h1>アバター編集</h1><button id="random">おまかせ</button></div><p>完成した顔・髪型・衣装から素体を選び、色と身長を調整できます。</p><label class="line">素体<select id="preset"><option value="0">千駄ヶ谷 渋</option><option value="1">千駄ヶ谷 篠</option><option value="2">桜田 史利矢</option><option value="3">Vivi</option><option value="4">Vita</option><option value="5">Victoria Rubin</option><option value="6">女性・髪型サンプル</option><option value="7">男性・髪型サンプル</option></select></label><p id="modelStatus" class="message">モデル準備中</p><p id="specialStatus" class="message" hidden></p><div class="row"><button id="front">正面</button><button id="closeup">顔アップ</button><button id="fullbody">全身</button></div>
 <h2>見た目</h2><div class="colorrow"><label for="hair">髪</label><input id="hair" type="color" value="#ffffff"><button data-default="hair">元の色</button></div><div class="colorrow"><label for="eyes">瞳</label><input id="eyes" type="color" value="#ffffff"><button data-default="eyes">元の色</button></div><div class="colorrow"><label for="outfit">衣装</label><input id="outfit" type="color" value="#ffffff"><button data-default="outfit">元の色</button></div><div class="colorrow"><label for="skin">肌</label><input id="skin" type="color" value="#ffffff"><button data-default="skin">元の色</button></div><p id="colorStatus" class="credits">素材に対応した項目だけ反映されます。色は元のテクスチャに重ねます。</p><label class="line">身長 <output id="heightLabel">100%</output><input id="height" type="range" min="85" max="115" value="100" style="grid-column:1/-1"></label><label class="line">表情<select id="expression"><option value="neutral">通常</option><option value="happy">笑顔</option><option value="surprised">驚き</option><option value="sad">悲しい</option><option value="angry">怒り</option></select></label><label class="line">手の形<select id="handPose"><option value="relaxed">自然な手</option><option value="open">パー</option><option value="fist">軽く握る</option><option value="peace">ピース（右手）</option></select></label>
 <h2>保存枠</h2><div id="slots"><button data-save="1">保存 1</button><button data-save="2">保存 2</button><button data-save="3">保存 3</button><button data-load="1">読込 1</button><button data-load="2">読込 2</button><button data-load="3">読込 3</button></div><p class="credits">端末内に保存。適用すると同じ設定がオンラインの参加者にも共有されます。</p><p class="credits">VRoid 旧ベータCC0モデル（pixiv Inc.） / <a href="https://vroid.pixiv.help/hc/ja/articles/4402614652569" target="_blank" rel="noopener">利用条件</a> / <a href="https://github.com/madjin/vrm-samples" target="_blank" rel="noopener">配布元</a>。Three.js / @pixiv/three-vrm（MIT）。衣装・顔パーツの自由な交換は次段階です。</p><div class="apply"><button id="cancel">取消</button><button id="apply" class="primary">適用して戻る</button></div></div></div>
@@ -581,7 +581,7 @@ function poseFingers(e,walking){
 }
 // The ceremony costume is fitted to the selected VRM's own humanoid rest bones.
 // It is constructed as rigged fabric, not a recolored uniform.
-function buildCeremonialGarments(vrm){
+function buildCeremonialGarments(vrm,arms){
  const root=vrm.scene,h=vrm.humanoid,T=THREE;root.updateMatrixWorld(true);
  const names=['hips','spine','chest','neck','head','leftUpperArm','leftLowerArm','leftHand','rightUpperArm','rightLowerArm','rightHand','leftUpperLeg','leftLowerLeg','leftFoot','rightUpperLeg','rightLowerLeg','rightFoot'];
  const nodes=Object.fromEntries(names.map(n=>[n,h?.getNormalizedBoneNode(n)]));
@@ -593,6 +593,38 @@ function buildCeremonialGarments(vrm){
  const center=mid(P.leftUpperArm,P.rightUpperArm),shoulder=P.leftUpperArm.distanceTo(P.rightUpperArm),height=P.head.y-Math.min(P.leftFoot.y,P.rightFoot.y);
  if(shoulder<.06||height<.35)throw Error('衣装の寸法を取得できません');
  const H=height,S=shoulder,baseY=Math.min(P.leftFoot.y,P.rightFoot.y)-H*.032;
+ // Remove only old garments and hidden body surfaces. Preserve original face, hair and hands.
+ const meshes=[];root.traverse(o=>{if(o.isMesh)meshes.push(o);});
+ const neckCut=P.neck.y-H*.045;
+ const handKeep=v=>['left','right'].some(side=>{const wrist=P[side+'Hand'],elbow=P[side+'LowerArm'],d=wrist.clone().sub(elbow).normalize(),offset=v.clone().sub(wrist);return offset.dot(d)>-H*.050&&offset.length()<H*.19;});
+ for(const mesh of meshes){
+  const mats=Array.isArray(mesh.material)?mesh.material:[mesh.material],geo=mesh.geometry,pos=geo?.attributes?.position;if(!pos)continue;
+  const groups=geo.groups.length?geo.groups:[{start:0,count:geo.index?geo.index.count:pos.count,materialIndex:0}],index=geo.index;
+  const kept=[],ng=[];let changed=false;const memo=new Map();
+  function vertex(i){if(memo.has(i))return memo.get(i);let p=new T.Vector3();if(mesh.getVertexPosition)mesh.getVertexPosition(i,p);else p.fromBufferAttribute(pos,i);mesh.localToWorld(p);root.worldToLocal(p);memo.set(i,p);return p;}
+  for(const group of groups){
+   const mat=mats[group.materialIndex||0],mn=(mat?.name||'').toLowerCase(),obj=(mesh.name||'').toLowerCase(),name=mn+' '+obj;
+   const cloth=/cloth|outfit|uniform|tops|bottom|skirt|pants|shoe|socks|onepiece|dress|costume|服|accessor/.test(mn)||(!mn&&/cloth|outfit|uniform|tops|bottom|skirt|pants|shoe|socks|onepiece|dress|costume|服|accessor/.test(obj));
+   const facial=!cloth&&/hair|髪|eyebrow|eyelash|eye_?line|iris|sclera|mouth|face|顔/.test(mn||obj);
+   const start=kept.length;
+   for(let j=group.start;j+2<group.start+group.count;j+=3){
+    const ids=[index?index.getX(j):j,index?index.getX(j+1):j+1,index?index.getX(j+2):j+2];
+    let keep=mat?.visible!==false&&!cloth;
+    if(keep&&!facial)keep=ids.every(i=>{const p=vertex(i),lateral=Math.abs(p.clone().sub(origin).dot(lr));return (p.y>=neckCut&&lateral<S*.225)||p.y>=P.neck.y+H*.025||handKeep(p);});
+    if(keep)kept.push(...ids);else changed=true;
+   }
+   if(kept.length>start)ng.push({start,count:kept.length-start,materialIndex:group.materialIndex||0});
+  }
+  if(changed){if(!kept.length){mesh.visible=false;continue;}const copy=geo.clone();copy.setIndex(kept);copy.clearGroups();for(const group of ng)copy.addGroup(group.start,group.count,group.materialIndex);mesh.geometry=copy;}
+ }
+
+ // Bind the garment in the same relaxed arm pose used by gameplay. A T-pose
+ // sleeve that is subsequently rotated through 80 degrees pinches at the
+ // armpit even if its rest-pose edges coincide.
+ if(!arms?.left||!arms?.right)throw Error('肩と腕の骨格が不足しています');
+ poseArms({arms,wanted:{miko:true},motionBlend:0,sprintBlend:0,throwAt:0},false,0);
+ root.updateMatrixWorld(true);
+ for(const n of names)P[n]=point(n);
  const bones=names.map(n=>nodes[n]).filter(Boolean),boneIndex=new Map(bones.map((b,i)=>[b,i]));
  const skeleton=new T.Skeleton(bones);
  const palette={white:0xf8f6f0,lining:0xe9e3db,red:0xb52c39,redLight:0xc44049,redDark:0x982633,collar:0xfffdf8,sole:0x795d45,hairRibbon:0xb52c39,cord:0xaa2836};
@@ -610,40 +642,46 @@ function buildCeremonialGarments(vrm){
  }
  const hip=[['hips',1]],spine=[['spine',.8],['hips',.2]],chest=nodes.chest?[['chest',.85],['spine',.15]]:spine,neck=[['neck',.7],['chest',.3]];
  const waist=P.hips.y+H*.082,neckY=P.neck.y,sy=center.y,hem=baseY+H*.065;
- // Continuous shoulder yoke with explicit sleeve openings.
- // Each armhole edge is shared exactly by the torso and the sleeve.
- const torsoSeg=48;
+ // Relaxed-pose white kosode, with a continuous shoulder-to-sleeve surface.
+ const torsoSeg=48,armholeHalf=6;
  const torsoSpecs=[
   [waist-H*.035,S*.385,S*.275,0,hip],
   [waist+H*.025,S*.385,S*.29,0,spine],
-  [sy-H*.115,S*.445,S*.335,S*.012,chest],
-  [sy-H*.073,S*.46,S*.350,S*.018,chest],
-  [sy-H*.036,S*.475,S*.291,0,chest],
-  [sy+H*.006,S*.48,S*.205,0,chest],
+  [sy-H*.125,S*.426,S*.325,S*.012,chest],
+  [sy-H*.088,S*.438,S*.315,S*.013,chest],
+  [sy-H*.044,S*.454,S*.267,S*.005,chest],
+  [sy+H*.008,S*.477,S*.195,0,chest],
   [neckY-H*.032,S*.205,S*.185,0,neck]
  ];
- // Smooth shoulder descent toward the actual arm pivot.
- const upperShoulder=sy+H*.006,lowerShoulder=sy-H*.073;
+ // A small shared weight gradient makes the seam deform with the arm,
+ // without rotating the whole shoulder cap around the upper-arm joint.
+ function shoulderWeights(w,side,amount){
+  return w.map(([n,v])=>[n,v*(1-amount)]).concat([[side+'UpperArm',amount]]);
+ }
  const torsoRings=torsoSpecs.map(([y,rx,rz,d,w],j)=>Array.from({length:torsoSeg},(_,i)=>{
-  const a=i*Math.PI*2/torsoSeg,side=Math.cos(a),fore=Math.sin(a);
-  let yy=y;if(j===5)yy-=H*.022*Math.pow(Math.abs(side),2);
-  return {p:pt(rx*side,yy,d+rz*fore),w};
+  const a=i*Math.PI*2/torsoSeg,x=Math.cos(a),z=Math.sin(a);
+  let yy=y;if(j===5)yy-=H*.020*Math.pow(Math.abs(x),2);
+  const blend=j>=3&&j<=5?Math.max(0,(Math.abs(x)-.54)/.46)*[.11,.19,.13][j-3]:0;
+  return {p:pt(rx*x,yy,d+rz*z),w:blend?shoulderWeights(w,x>=0?'left':'right',blend):w};
  }));
- const armholeHalf=5;
- function armholeIndex(i,side){const center=side==='left'?0:torsoSeg/2;return Math.min((i-center+torsoSeg)%torsoSeg,(center-i+torsoSeg)%torsoSeg);}
+ function armholeIndex(i,side){const c=side==='left'?0:torsoSeg/2;return Math.min((i-c+torsoSeg)%torsoSeg,(c-i+torsoSeg)%torsoSeg);}
  for(let j=0;j<torsoRings.length-1;j++)for(let i=0;i<torsoSeg;i++){
   const k=(i+1)%torsoSeg;
   if(j>=3&&j<=4&&['left','right'].some(side=>armholeIndex(i,side)<=armholeHalf&&armholeIndex(k,side)<=armholeHalf))continue;
   const a=torsoRings[j][i],b=torsoRings[j][k],d=torsoRings[j+1][k],e=torsoRings[j+1][i];
-  quadC('white',a.p,b.p,d.p,e.p,a.w,b.w,d.w,e.w);
+  // Outward winding, consistent with the sleeve edges.
+  quadC('white',a.p,e.p,d.p,b.p,a.w,e.w,d.w,b.w);
  }
  function armhole(side){
-  const c=side==='left'?0:torsoSeg/2,at=(j,i)=>torsoRings[j][(i+c+torsoSeg)%torsoSeg],edge=[];
-  for(let i=-armholeHalf;i<=armholeHalf;i++)edge.push(at(5,i));
-  edge.push(at(4,armholeHalf));
-  for(let i=armholeHalf;i>=-armholeHalf;i--)edge.push(at(3,i));
-  edge.push(at(4,-armholeHalf));
-  return edge;
+  const c=side==='left'?0:torsoSeg/2,at=(j,i)=>torsoRings[j][(i+c+torsoSeg)%torsoSeg],edge=[],angles=[];
+  const step=Math.PI/(2*armholeHalf+2),sign=side==='left'?1:-1;
+  // The upper boundary maps to the OUTER half of the hanging sleeve.
+  // The lower boundary maps to its INNER half (armpit), in the same order.
+  for(let i=-armholeHalf;i<=armholeHalf;i++){edge.push(at(5,i));angles.push(sign*i*step);}
+  edge.push(at(4,armholeHalf));angles.push(sign*Math.PI/2);
+  for(let i=armholeHalf;i>=-armholeHalf;i--){edge.push(at(3,i));angles.push(sign*(Math.PI-i*step));}
+  edge.push(at(4,-armholeHalf));angles.push(sign*Math.PI*1.5);
+  return {edge,angles};
  }
  // V collar and narrow red under-collar, shaped as fabric strips on the front.
  function strip(c,rows,w){for(let i=0;i<rows.length-1;i++){const a=rows[i],b=rows[i+1],wa=a[3],wb=b[3],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1,nx=-dy/l*w/2,ny=dx/l*w/2;quadC(c,pt(a[0]+nx,a[1]+ny,a[2]),pt(a[0]-nx,a[1]-ny,a[2]),pt(b[0]-nx,b[1]-ny,b[2]),pt(b[0]+nx,b[1]+ny,b[2]),wa,wa,wb,wb);}}
@@ -693,31 +731,42 @@ function buildCeremonialGarments(vrm){
   strip('cord',tail,S*.105);
  }
  elliptical('redDark',[[wb-H*.008,S*.038,S*.036,z+S*.065,hip],[wb+H*.008,S*.038,S*.036,z+S*.065,hip]],16);
- // Long hanging sleeves, sculpted in the arm's rest frame and skinned at elbow/wrist.
+ // Sleeves are sculpted vertically in the relaxed pose, not rotated
+ // out of a horizontal tube. The first ring uses the torso's exact seam
+ // vertices and weights; there is no second, overlapping shoulder shell.
  function sleeve(side){
-  const shoulderP=P[side+'UpperArm'],elbow=P[side+'LowerArm'],hand=P[side+'Hand'];
-  const axis=hand.clone().sub(shoulderP).normalize(),vert=up.clone().addScaledVector(axis,-up.dot(axis)).normalize(),fwd=new T.Vector3().crossVectors(axis,vert).normalize();if(fwd.dot(front)<0)fwd.negate();
-  const sideSign=side==='left'?1:-1,edge=armhole(side),segments=edge.length;
-  const a0=shoulderP.clone().lerp(elbow,.085),a1=shoulderP.clone().lerp(elbow,.34),a2=elbow.clone(),a25=elbow.clone().lerp(hand,.44),a3=elbow.clone().lerp(hand,.78),a4=elbow.clone().lerp(hand,.90),a5=elbow.clone().lerp(hand,.96);
-  const joinW=chest.map(([n,w])=>[n,w*.20]).concat([[side+'UpperArm',.80]]),uw=[[side+'UpperArm',1]],ew=[[side+'UpperArm',.50],[side+'LowerArm',.50]],fw=[[side+'LowerArm',1]],cw=[[side+'LowerArm',.92],[side+'Hand',.08]];
-  // Parameterize the sleeve with the actual seam's angular sample ordering.
-  const ec=edge.reduce((sum,v)=>sum.add(v.p),new T.Vector3()).multiplyScalar(1/segments);
-  const angles=edge.map(v=>{const d=v.p.clone().sub(ec);return Math.atan2(d.dot(fwd),d.dot(vert));});
-  const crossRing=(center,top,drop,depth,w)=>({w,p:angles.map(a=>{const co=Math.cos(a),si=Math.sin(a);return center.clone().addScaledVector(vert,Math.sign(co)*Math.pow(Math.abs(co),.86)*(co>=0?top:drop)).addScaledVector(fwd,Math.sign(si)*Math.pow(Math.abs(si),.91)*depth);})});
-  // The seam stays on the chest. Its outer neighbour blends into the arm.
+  const shoulderP=P[side+'UpperArm'],elbow=P[side+'LowerArm'],hand=P[side+'Hand'],sign=side==='left'?1:-1;
+  const axis=hand.clone().sub(shoulderP).normalize();
+  const outer=lr.clone().multiplyScalar(sign);outer.addScaledVector(axis,-outer.dot(axis)).normalize();
+  const forward=new T.Vector3().crossVectors(axis,outer).normalize();if(forward.dot(front)<0)forward.negate();
+  const {edge,angles}=armhole(side),segments=edge.length;
+  const uw=[[side+'UpperArm',1]],ew=[[side+'UpperArm',.5],[side+'LowerArm',.5]],fw=[[side+'LowerArm',1]],cw=[[side+'LowerArm',.94],[side+'Hand',.06]];
+  const joinW=shoulderWeights(chest,side,.88);
+  function ring(center,outerR,innerR,depth,w){
+   return {p:angles.map(a=>{const co=Math.cos(a),si=Math.sin(a);return center.clone().addScaledVector(outer,co*(co>=0?outerR:innerR)).addScaledVector(forward,si*depth);}),w};
+  }
+  // The first circular section lies below the armpit. Interpolate two
+  // intermediate rows from the sewn opening for a rounded cloth transition.
   const first={p:edge.map(v=>v.p),weights:edge.map(v=>v.w)};
-  const rings=[first,
-   crossRing(a0,S*.119,S*.136,S*.148,joinW),
-   crossRing(a1,S*.130,S*.175,S*.164,uw),
-   crossRing(a2,S*.152,S*.215,S*.191,ew),
-   crossRing(a25,S*.178,S*.275,S*.234,fw),
-   crossRing(a3,S*.207,S*.344,S*.289,fw),
-   crossRing(a4,S*.214,S*.359,S*.300,cw),
-   crossRing(a5,S*.198,S*.340,S*.283,cw)
+  const anchor=ring(shoulderP.clone().lerp(elbow,.62),S*.159,S*.122,S*.168,joinW);
+  function blendWeights(a,b,t){const m=new Map();for(const [n,w] of a)m.set(n,(m.get(n)||0)+w*(1-t));for(const [n,w] of b)m.set(n,(m.get(n)||0)+w*t);return [...m.entries()].filter(x=>x[1]>1e-6).sort((x,y)=>y[1]-x[1]);}
+  function join(t){return {p:first.p.map((p,i)=>p.clone().lerp(anchor.p[i],t)),weights:first.weights.map(w=>blendWeights(w,anchor.w,t))};}
+  const cuff=elbow.clone().lerp(hand,.96);
+  const rings=[first,join(.33),join(.67),anchor,
+   ring(shoulderP.clone().lerp(elbow,.85),S*.171,S*.130,S*.186,uw),
+   ring(elbow,S*.188,S*.144,S*.203,ew),
+   ring(elbow.clone().lerp(hand,.42),S*.233,S*.167,S*.237,fw),
+   ring(elbow.clone().lerp(hand,.78),S*.275,S*.180,S*.281,fw),
+   ring(elbow.clone().lerp(hand,.90),S*.286,S*.186,S*.294,cw),
+   ring(cuff,S*.277,S*.180,S*.283,cw)
   ];
-  for(let j=0;j<rings.length-1;j++)for(let k=0;k<segments;k++){const a=rings[j],b=rings[j+1],n=(k+1)%segments;quadC(j===5?'red':j===6?'collar':'white',a.p[k],a.p[n],b.p[n],b.p[k],a.weights?.[k]||a.w,a.weights?.[n]||a.w,b.w,b.w);}
-  const outer=rings.at(-1),inner=crossRing(a5,S*.16,S*.285,S*.239,cw),deep=crossRing(a25,S*.104,S*.143,S*.13,fw);
-  for(let k=0;k<segments;k++){const n=(k+1)%segments;quadC('lining',outer.p[k],outer.p[n],inner.p[n],inner.p[k],cw,cw,cw,cw);quadC('lining',inner.p[k],inner.p[n],deep.p[n],deep.p[k],cw,cw,fw,fw);}
+  const weights=(r,i)=>r.weights?.[i]||r.w;
+  for(let j=0;j<rings.length-1;j++)for(let i=0;i<segments;i++){
+   const a=rings[j],b=rings[j+1],k=(i+1)%segments;
+   quadC(j===rings.length-3?'red':j===rings.length-2?'collar':'white',a.p[i],a.p[k],b.p[k],b.p[i],weights(a,i),weights(a,k),weights(b,k),weights(b,i));
+  }
+  const end=rings.at(-1),inner=ring(cuff,S*.228,S*.143,S*.232,cw),deep=ring(elbow.clone().lerp(hand,.48),S*.12,S*.09,S*.135,fw);
+  for(let i=0;i<segments;i++){const k=(i+1)%segments;quadC('lining',end.p[i],end.p[k],inner.p[k],inner.p[i],cw,cw,cw,cw);quadC('lining',inner.p[i],inner.p[k],deep.p[k],deep.p[i],cw,cw,fw,fw);}
  }
  sleeve('left');sleeve('right');
  // Footwear: ankle socks and a narrow zori sole, animated with the feet.
@@ -741,31 +790,6 @@ function buildCeremonialGarments(vrm){
   const p=hairPoint(side*S*.32,H*.063,-S*.06);
   bow(p,lr,up,front,side*S*.095,H*.018,S*.017,'hairRibbon',hw);
  }
- // Remove only old garments and hidden body surfaces. Preserve original face, hair and hands.
- const meshes=[];root.traverse(o=>{if(o.isMesh)meshes.push(o);});
- const neckCut=neckY-H*.062;
- const handKeep=v=>['left','right'].some(side=>{const wrist=P[side+'Hand'],elbow=P[side+'LowerArm'],d=wrist.clone().sub(elbow).normalize(),offset=v.clone().sub(wrist);return offset.dot(d)>-H*.050&&offset.length()<H*.19;});
- for(const mesh of meshes){
-  const mats=Array.isArray(mesh.material)?mesh.material:[mesh.material],geo=mesh.geometry,pos=geo?.attributes?.position;if(!pos)continue;
-  const groups=geo.groups.length?geo.groups:[{start:0,count:geo.index?geo.index.count:pos.count,materialIndex:0}],index=geo.index;
-  const kept=[],ng=[];let changed=false;const memo=new Map();
-  function vertex(i){if(memo.has(i))return memo.get(i);let p=new T.Vector3();if(mesh.getVertexPosition)mesh.getVertexPosition(i,p);else p.fromBufferAttribute(pos,i);mesh.localToWorld(p);root.worldToLocal(p);memo.set(i,p);return p;}
-  for(const group of groups){
-   const mat=mats[group.materialIndex||0],mn=(mat?.name||'').toLowerCase(),obj=(mesh.name||'').toLowerCase(),name=mn+' '+obj;
-   const cloth=/cloth|outfit|uniform|tops|bottom|skirt|pants|shoe|socks|onepiece|dress|costume|服|accessor/.test(mn)||(!mn&&/cloth|outfit|uniform|tops|bottom|skirt|pants|shoe|socks|onepiece|dress|costume|服|accessor/.test(obj));
-   const hair=!cloth&&/hair|髪|eyebrow|eyelash|eye_?line|iris|sclera|mouth|face|顔/.test(name);
-   const body=!hair&&!cloth&&/body|skin|肌/.test(name);
-   const start=kept.length;
-   for(let j=group.start;j+2<group.start+group.count;j+=3){
-    const ids=[index?index.getX(j):j,index?index.getX(j+1):j+1,index?index.getX(j+2):j+2];
-    let keep=mat?.visible!==false&&!cloth;
-    if(keep&&body)keep=ids.every(i=>{const p=vertex(i);return p.y>=neckCut||handKeep(p);});
-    if(keep)kept.push(...ids);else changed=true;
-   }
-   if(kept.length>start)ng.push({start,count:kept.length-start,materialIndex:group.materialIndex||0});
-  }
-  if(changed){if(!kept.length){mesh.visible=false;continue;}const copy=geo.clone();copy.setIndex(kept);copy.clearGroups();for(const group of ng)copy.addGroup(group.start,group.count,group.materialIndex);mesh.geometry=copy;}
- }
  // Smooth cloth normals without rounding the sharp edges of folds and cuffs.
  function smoothClothNormals(p){
   const sums=new Map(),faces=[],out=new Float32Array(p.length);
@@ -779,9 +803,24 @@ function buildCeremonialGarments(vrm){
   for(let i=0;i<p.length;i+=3){const n=faces[Math.floor(i/9)];let x=0,y=0,z=0;for(const b of sums.get(key(i))){if(n[0]*b[0]+n[1]*b[1]+n[2]*b[2]<.61)continue;x+=b[0];y+=b[1];z+=b[2];}const len=Math.hypot(x,y,z)||1;out[i]=x/len;out[i+1]=y/len;out[i+2]=z/len;}
   return out;
  }
- // Each cloth color has one compact, skinned GPU mesh sharing the humanoid skeleton.
- const garment=new T.Group();garment.name='Ceremonial costume';root.add(garment);root.updateMatrixWorld(true);
- for(const [name,b] of buckets){if(!b.p.length)continue;const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(b.p,3));geo.setAttribute('skinIndex',new T.Uint16BufferAttribute(b.i,4));geo.setAttribute('skinWeight',new T.Float32BufferAttribute(b.w,4));geo.setAttribute('normal',new T.Float32BufferAttribute(smoothClothNormals(b.p),3));geo.computeBoundingSphere();
+ // Weld the white cloth's shared vertices, including its armhole seam.
+ function weldedWhite(b){
+  const map=new Map(),p=[],idx=[],weights=[],indices=[];
+  for(let v=0;v<b.p.length/3;v++){
+   const x=b.p.slice(v*3,v*3+3),pairs=[];
+   for(let k=0;k<4;k++){const w=b.w[v*4+k];if(w>1e-7)pairs.push([b.i[v*4+k],w]);}
+   pairs.sort((a,b)=>a[0]-b[0]);
+   const key=x.map(a=>Math.round(a*1e7)).join(',')+'|'+pairs.map(a=>a[0]+':'+Math.round(a[1]*1e7)).join(',');
+   let id=map.get(key);
+   if(id===undefined){id=p.length/3;map.set(key,id);p.push(...x);for(let k=0;k<4;k++){idx.push(pairs[k]?.[0]||0);weights.push(pairs[k]?.[1]||0);}}
+   indices.push(id);
+  }
+  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(p,3));geo.setAttribute('skinIndex',new T.Uint16BufferAttribute(idx,4));geo.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4));geo.setIndex(indices);geo.computeVertexNormals();geo.computeBoundingSphere();return geo;
+ }
+ const garment=new T.Group();garment.name='Ceremonial costume / relaxed fit';root.add(garment);root.updateMatrixWorld(true);
+ for(const [name,b] of buckets){if(!b.p.length)continue;
+  const geo=name==='white'?weldedWhite(b):new T.BufferGeometry();
+  if(name!=='white'){geo.setAttribute('position',new T.Float32BufferAttribute(b.p,3));geo.setAttribute('skinIndex',new T.Uint16BufferAttribute(b.i,4));geo.setAttribute('skinWeight',new T.Float32BufferAttribute(b.w,4));geo.setAttribute('normal',new T.Float32BufferAttribute(smoothClothNormals(b.p),3));geo.computeBoundingSphere();}
   const mat=new T.MeshStandardMaterial({name:'ceremony_'+name,color:palette[name],roughness:.98,metalness:0,side:T.DoubleSide});const mesh=new T.SkinnedMesh(geo,mat);mesh.frustumCulled=false;garment.add(mesh);mesh.updateMatrixWorld(true);mesh.bind(skeleton,mesh.matrixWorld.clone());
  }
  return garment;
@@ -801,7 +840,7 @@ async function loadEntity(e){
   removeOutlines(vrm);resizeTextures(vrm);vrm.scene.traverse(o=>{if(o.isSkinnedMesh)o.frustumCulled=false;});
   vrm.scene.updateMatrixWorld(true);const box=new THREE.Box3().setFromObject(vrm.scene);if(box.isEmpty()||!Number.isFinite(box.min.y+box.max.y))throw Error('モデルの大きさが不正です');
   const baseScale=1.72/Math.max(.3,box.max.y-box.min.y),baseMin=box.min.y;
-  const fingers=prepareFingers(vrm),arms=prepareArms(vrm);if(special)buildCeremonialGarments(vrm);clearVrm(e);e.vrm=vrm;vrm=null;e.model=key;e.fingers=fingers;e.arms=arms;e.baseScale=baseScale;e.baseMin=baseMin;const used=new Set();e.vrm.scene.traverse(o=>{if(!o.isMesh)return;for(const m of Array.isArray(o.material)?o.material:[o.material]){if(!m?.color||used.has(m))continue;used.add(m);const cat=classify(m);if(cat&&!(special&&cat==='outfit'))e.materialList.push({m,cat,base:m.color.clone(),shade:m.shadeColorFactor?.clone?.()});}});
+  const fingers=prepareFingers(vrm),arms=prepareArms(vrm);if(special)buildCeremonialGarments(vrm,arms);clearVrm(e);e.vrm=vrm;vrm=null;e.model=key;e.fingers=fingers;e.arms=arms;e.baseScale=baseScale;e.baseMin=baseMin;const used=new Set();e.vrm.scene.traverse(o=>{if(!o.isMesh)return;for(const m of Array.isArray(o.material)?o.material:[o.material]){if(!m?.color||used.has(m))continue;used.add(m);const cat=classify(m);if(cat&&!(special&&cat==='outfit'))e.materialList.push({m,cat,base:m.color.clone(),shade:m.shadeColorFactor?.clone?.()});}});
   e.root.add(e.vrm.scene);e.fallback.visible=false;applyLook(e);if(e===local){$('modelStatus').textContent=(special?'専用モデル':PRESETS[idx].label)+' ／ 読み込み完了';const counts=COLORS.map(k=>e.materialList.filter(x=>x.cat===k).length);$('colorStatus').textContent=['髪','瞳','衣装','肌'].map((k,i)=>k+': '+(counts[i]?'対応':'未検出')).join(' / ')+'（色は元の素材への着色）';}
  }catch(err){console.warn('VRM load',err);if(!e.disposed&&gen===e.generation){e.failedModel=key;if(e===local)$('modelStatus').textContent='読み込み失敗：'+err.message+'。別の素体を選ぶか再読み込みしてください。';}}
  finally{if(vrm)try{VRMUtils.deepDispose(vrm.scene);}catch{}loadingEntity=null;}
