@@ -237,7 +237,7 @@ const BR_STATIC=brStaticRects(),BR_FEATURES=brFeatureDefs(),FUN_LAYOUT=funLayout
 let shiftAt=BR_FEATURES.map(()=>0);let roomShiftCount=0,passageShiftCount=0;
 let roomBits=BR_FEATURES.map(()=>0),roomRevision=0,roomEvents=[],fireworks=[],nextShift=0,shiftCursor=0,gameSeq=0,lastGameTick=0;
 const MAX_FIREWORKS=144;
-const ROCKET_COUNT=30,ROCKET_EMERGE=1000,ROCKET_MIN_VOLLEY=7,ROCKET_MAX_VOLLEY=9;
+const ROCKET_COUNT=30,ROCKET_EMERGE=1000,ROCKET_MIN_VOLLEY=7,ROCKET_MAX_VOLLEY=9,ROCKET_AUTO_RESERVE=20,ROCKET_AUTO_RANGE=12,ROCKET_AUTO_INTERVAL=160;
 const ROCKET_LAYOUT=[[-1.05,0.75,0.05],[1.05,0.75,0.05],[-0.82,0.68,0.75],[0.82,0.68,0.75],[-0.44,0.74,1.32],[0.44,0.74,1.32],[-0.45,0.83,-0.82],[0.45,0.83,-0.82],[-0.91,0.65,-0.75],[0.91,0.65,-0.75],[-1.34,0.17,0.02],[1.34,0.17,0.02],[-1.15,0.22,0.85],[1.15,0.22,0.85],[-0.68,0.14,1.44],[0.68,0.14,1.44],[-1.18,0.12,-0.78],[1.18,0.12,-0.78],[-0.55,0.23,-1.24],[0.55,0.23,-1.24],[-0.75,-0.66,0.1],[0.75,-0.66,0.1],[-0.92,-0.39,0.63],[0.92,-0.39,0.63],[-0.76,-0.71,0.91],[0.76,-0.71,0.91],[-0.86,-0.38,-0.65],[0.86,-0.38,-0.65],[-0.69,-0.74,-0.57],[0.69,-0.74,-0.57]];
 function rocketSlots(p){
  if(!Array.isArray(p.rocketSlots)||!p.rocketSlots.length)return [];
@@ -371,6 +371,7 @@ function roomSnapshot(now){
 }
 function killInRoom(p,now){p.deadUntil=now+2600;p.seat=null;p.throwAt=0;p.releaseAt=0;p.pendingThrows=[];if(rocketSlots(p).length)p.rocketSlots=Array.from({length:ROCKET_COUNT},(_,i)=>now+2600+ROCKET_EMERGE+i*65);p.running=false;p.walking=false;return {id:p.id,pos:[p.pos[0],Math.max(.05,p.pos[1]-1.65),p.pos[2]]};}
 function explodeRoom(q,now,people,rects,hit){
+ if(q.exploded)return;q.exploded=true;deflectFireworks(q,now,rects);
  if(world.variant===3)for(const e of partygoers)if(Math.hypot(e.pos[0]-q.pos[0],e.pos[2]-q.pos[2])<2.8&&brClear(q.pos,[e.pos[0],1,e.pos[2]],rects)){e.stun=now+6000;e.chase=false;e.path=[];e.next=0;}
  const victims=[];for(const p of people){
   if(p.deadUntil||p.immuneUntil>now||!effectPositionOK(p.pos,world.variant))continue;
@@ -379,6 +380,19 @@ function explodeRoom(q,now,people,rects,hit){
  }
  roomEvents.push({id:++gameSeq,at:now,pos:q.pos.slice(),victims});
  if(roomEvents.length>48)roomEvents.splice(0,roomEvents.length-48);
+}
+function deflectFireworks(source,now,rects){
+ const radius=3.2;
+ for(const other of fireworks){
+  if(other===source||other.exploded||now>=other.explodeAt)continue;
+  const delta=other.pos.map((x,i)=>x-source.pos[i]),dist=Math.hypot(...delta);
+  if(dist>=radius||!brClear(source.pos,other.pos,rects,.005))continue;
+  const dir=dist>.015?delta.map(x=>x/dist):[Math.sin(other.id*2.4),.25,Math.cos(other.id*2.4)],force=(other.rocket?6:12)*(1-dist/radius);
+  const v=other.vel.map((x,i)=>x+dir[i]*force+(i===1?force*.10:0)),speed=Math.hypot(...v),cap=other.rocket?23:20;
+  other.vel=speed>cap?v.map(x=>x*cap/speed):v;
+  other.bounces=(other.bounces||0)+1;other.bouncePos=other.pos.slice();other.bounceAt=now;
+  if(other.rocket){other.homingKey=null;other.deflectedUntil=now+220;}
+ }
 }
 function launchRoom(p,now,aim){
  const yaw=aim?.yaw??p.yaw,pitch=Math.max(-.7,Math.min(.6,aim?.pitch??p.pitch)),fx=-Math.sin(yaw),fz=-Math.cos(yaw),rects=brRects(),start=[p.pos[0]+fx*.3,Math.max(.28,Math.min(2.65,p.pos[1]-.26)),p.pos[2]+fz*.3];
@@ -405,12 +419,14 @@ function launchRocket(p,now,aim,i,distance,rects=brRects()){
  fireworks.push({id:++gameSeq,owner:p.id,at:now,explodeAt:now+2700,pos:start,vel:v.map(x=>x/len*16),rocket:true,bounces:0});
 }
 function steerRocket(q,dt,rects,people,enemies,now){
- if(dt<=0)return;
+ if(dt<=0||q.deflectedUntil>now)return;
  const candidates=[];
  for(const p of people)if(p.id!==q.owner&&!p.deadUntil&&!(p.immuneUntil>now)&&effectPositionOK(p.pos,world.variant))candidates.push({key:'p:'+p.id,point:[p.pos[0],p.pos[1]-.60,p.pos[2]]});
  for(const e of enemies)if(Array.isArray(e.pos))candidates.push({key:'e:'+e.id,point:[e.pos[0],1.05,e.pos[2]]});
+ if(q.autoKey?.startsWith('s:'))for(const other of fireworks)if(!other.exploded&&other!==q&&other.owner!==q.owner&&q.autoKey==='s:'+other.id)candidates.push({key:q.autoKey,point:other.pos.slice()});
  const distance=t=>brDistance(q.pos,t.point),visible=t=>brClear(q.pos,t.point,rects,.015);
- let target=q.homingKey?candidates.find(t=>t.key===q.homingKey&&visible(t)):null;
+ let target=q.autoKey?candidates.find(t=>t.key===q.autoKey&&visible(t)):null;
+ if(!target&&q.homingKey)target=candidates.find(t=>t.key===q.homingKey&&visible(t));
  if(!target){
   let best=3.000001;
   for(const t of candidates){const d=distance(t);if(d<best&&visible(t)){target=t;best=d;}}
@@ -423,6 +439,44 @@ function steerRocket(q,dt,rects,people,enemies,now){
  const desired=delta.map(v=>v/len),current=q.vel.map(v=>v/speed),blend=Math.min(1,dt*18);
  const mixed=current.map((v,i)=>v*(1-blend)+desired[i]*blend),m=Math.hypot(...mixed);
  q.vel=(m>1e-6?mixed.map(v=>v/m):desired).map(v=>v*speed);
+}
+function autoTargets(p,people,rects,now){
+ const origin=[p.pos[0],p.pos[1]-.35,p.pos[2]],targets=[];
+ const add=(key,point,priority)=>{
+  const dist=brDistance(origin,point);if(dist>ROCKET_AUTO_RANGE||dist<.1||!brClear(origin,point,rects,.015))return;
+  const assigned=fireworks.filter(q=>!q.exploded&&q.owner===p.id&&q.autoKey===key).length;
+  if(assigned>=(priority===0?1:2))return;
+  targets.push({key,point,priority,dist});
+ };
+ for(const q of fireworks)if(!q.exploded&&q.owner!==p.id&&q.explodeAt>now)add('s:'+q.id,q.pos.slice(),0);
+ for(const other of people)if(other!==p&&!other.deadUntil&&!(other.immuneUntil>now))add('p:'+other.id,[other.pos[0],other.pos[1]-.60,other.pos[2]],1);
+ if(world.variant===3)for(const e of partygoers)if(e.stun<=now)add('e:'+e.id,[e.pos[0],1.05,e.pos[2]],1);
+ return targets.sort((a,b)=>a.priority-b.priority||a.dist-b.dist);
+}
+function tickAutoRockets(p,people,rects,now){
+ if(!p.rocketAuto||p.rocketAutoPaused||p.deadUntil||p.floorFall||now-p.seen>2200||now<(p.rocketAutoNext||0))return 0;
+ const slots=rocketSlots(p),ready=slots.map((at,i)=>({at,i})).filter(x=>x.at<=now).map(x=>x.i);
+ const count=Math.min(3,ready.length-ROCKET_AUTO_RESERVE,fireworkCapacity());if(count<=0)return 0;
+ const targets=autoTargets(p,people,rects,now);if(!targets.length)return 0;
+ let launched=0;
+ for(const target of targets){
+  if(launched>=count)break;
+  const k=Math.floor(Math.random()*ready.length),i=ready.splice(k,1)[0];
+  let start=rocketPosition(p,i,now);if(!brClear(p.pos,start,rects,.075))start=p.pos.slice();
+  const delta=target.point.map((x,j)=>x-start[j]),len=Math.hypot(...delta);
+  if(len<.05)continue;
+  fireworks.push({id:++gameSeq,owner:p.id,at:now,explodeAt:now+2700,pos:start,vel:delta.map(v=>v/len*16),rocket:true,bounces:0,autoKey:target.key,homingKey:target.key});
+  slots[i]=now+ROCKET_EMERGE+280+launched*90;launched++;
+ }
+ if(launched)p.rocketAutoNext=now+ROCKET_AUTO_INTERVAL;
+ return launched;
+}
+function rocketProjectileImpact(a,d,target,dt){
+ const r=a.map((v,i)=>v-target.pos[i]),v=d.map((x,i)=>x-target.vel[i]*dt),rad=.29;
+ const c=r.reduce((sum,x)=>sum+x*x,0)-rad*rad;if(c<=0)return 0;
+ const aa=v.reduce((sum,x)=>sum+x*x,0),b=r.reduce((sum,x,i)=>sum+2*x*v[i],0),disc=b*b-4*aa*c;
+ if(aa<1e-10||disc<0)return null;
+ const t=(-b-Math.sqrt(disc))/(2*aa);return t>=0&&t<=1?t:null;
 }
 function brWallImpact(a,d,r,pad=.075){
  let enter=-Infinity,exit=Infinity,normal=null;
@@ -496,6 +550,7 @@ function advanceRocket(q,dt,rects,people,now){
  function actor(pos,half,hit){const r={x:pos[0],z:pos[2],hx:half,hz:half,bottom:pos[1]-1.65,top:pos[1]+.22};const v=brWallImpact(a,d,r,.055);if(v)consider(v.t,hit);}
  for(const p of people)if(!p.deadUntil&&p.id!==q.owner)actor(p.pos,.30,p.immuneUntil<=now?p:null);
  if(world.variant===3)for(const e of partygoers)actor([e.pos[0],1.95,e.pos[2]],.37,null);
+ if(q.autoKey)for(const other of fireworks){if(other===q||other.exploded||other.owner===q.owner)continue;consider(rocketProjectileImpact(a,d,other,dt));}
  q.pos=a.map((v,k)=>v+d[k]*best);
  if(impact||now>=q.explodeAt){explodeRoom(q,now,people,rects,victim);return false;}return true;
 }
@@ -510,13 +565,15 @@ function tickBackrooms(now=Date.now()){
  }
  if(indoor(world.variant)){shiftRooms(now,people);tickPartygoers(now,dt,people);}
  const rects=brRects(),live=[];
+ for(const p of people)tickAutoRockets(p,people,rects,now);
  for(const q of fireworks){
+  if(q.exploded)continue;
   if(q.rocket){if(advanceRocket(q,dt,rects,people,now))live.push(q);continue;}
   advanceFirework(q,dt,rects,now);
   // Ordinary fireworks use their existing fuse timer only; rockets retain impact bursts.
   if(now>=q.explodeAt)explodeRoom(q,now,people,rects,null);else live.push(q);
  }
- fireworks=live;roomEvents=roomEvents.filter(e=>now-e.at<18000);
+ fireworks=live.filter(q=>!q.exploded);roomEvents=roomEvents.filter(e=>now-e.at<18000);
 }
 function teleportInside(v,x,z){
  if(v===0)return x>=-68.6&&x<=68.6&&z>=-68.6&&z<=71.6&&(Math.hypot((x-25)/9.4,(z-19)/6.5)>=1.035||Math.abs(x-25)<=10.35&&Math.abs(z-19)<=1.3);
@@ -556,6 +613,7 @@ function roomCommand(p,s,res,now){
  if(!roomActive(now)||!travelReady(p,now)||p.variant!==world.variant||!effectPositionOK(p.pos,world.variant)||p.deadUntil||p.floorFall){reply(res,409,{error:'not available'});return;}
  if(s.rocket===true){
   const slots=rocketSlots(p),aim=s.aim;
+  if(typeof s.auto==='boolean'){if(!slots.length){reply(res,403,{error:'rocket mode required'});return;}p.rocketAuto=s.auto;p.rocketAutoNext=now;reply(res,200,{rocketSlots:slots,rocketAuto:p.rocketAuto,serverTime:now});return;}
   if(!slots.length||!validAim(aim)){reply(res,403,{error:'rocket mode required'});return;}
   const ready=slots.map((t,i)=>({t,i})).filter(o=>o.t<=now).map(o=>o.i);
   if((p.rocketLast||0)>now-350||ready.length<ROCKET_MIN_VOLLEY||fireworkCapacity()<ROCKET_MIN_VOLLEY){reply(res,429,{error:'reloading'});return;}
@@ -563,7 +621,7 @@ function roomCommand(p,s,res,now){
   for(let j=ready.length-1;j>0;j--){const k=Math.floor(Math.random()*(j+1));[ready[j],ready[k]]=[ready[k],ready[j]];}
   const rects=brRects(),distance=rocketAimDistance(p,aim,rects);
   for(let j=0;j<count;j++){const i=ready[j];launchRocket(p,now,aim,i,distance,rects);slots[i]=now+ROCKET_EMERGE+280+j*90;}
-  reply(res,200,{rocketSlots:slots,accepted:count,serverTime:now});return;
+  reply(res,200,{rocketSlots:slots,rocketAuto:p.rocketAuto===true,accepted:count,serverTime:now});return;
  }
  if(!indoor(p.variant)){reply(res,409,{error:'normal firework indoor only'});return;}
  const aims=Array.isArray(s.aims)?s.aims.slice(0,1):[s];
@@ -665,7 +723,7 @@ function handleV2(s,res,route){
   }
   if(shortcut==='rocket'||(typeof s.code==='string'&&s.code.normalize('NFKC')==='ロケ花121')){
     p.rocketSlots=rocketSlots(p).length?[]:Array.from({length:ROCKET_COUNT},(_,i)=>now+ROCKET_EMERGE+i*65);
-    p.rocketLast=0;reply(res,200,{action:'rocket',rocketSlots:p.rocketSlots,serverTime:now});return;
+    p.rocketLast=0;p.rocketAuto=false;p.rocketAutoNext=0;reply(res,200,{action:'rocket',rocketSlots:p.rocketSlots,rocketAuto:false,serverTime:now});return;
    }
   const shortcuts={garden:0,backrooms:2,fun:3,twilight:4};const target=Object.hasOwn(shortcuts,shortcut)?shortcuts[shortcut]:codeMatches(s.code,process.env.SHRINE_GARDEN_CODE)?0:codeMatches(s.code,process.env.SHRINE_REBUILD_CODE)?0:codeMatches(s.code,process.env.SHRINE_BACKROOM_CODE)?2:codeMatches(s.code,process.env.SHRINE_FUN_CODE)?3:codeMatches(s.code,process.env.SHRINE_TWILIGHT_CODE)?4:-1;
   if(target<0){reply(res,403,{error:'code rejected'});return;}
@@ -685,11 +743,11 @@ function handleV2(s,res,route){
   if(p.seat!==null){const q=shrineSeat(p.seat,variant);p.pos=[q.x,q.eye,q.z];}
   if(acceptPos)acceptPondFeed(p,s,variant,variant,now);
  }else p.seat=null;
- Object.assign(p,{walking:ready&&!p.deadUntil&&s.walking,fly:ready&&!p.deadUntil&&s.fly,running:ready&&indoor(variant)&&!p.deadUntil&&s.running===true,viewMode:s.viewMode==='third'?'third':s.viewMode==='first'||s.viewMode==='vr'?s.viewMode:'third',avatar:cleanAvatar(s.avatar),seen:now,last:now});
+ Object.assign(p,{walking:ready&&!p.deadUntil&&s.walking,fly:ready&&!p.deadUntil&&s.fly,running:ready&&indoor(variant)&&!p.deadUntil&&s.running===true,viewMode:s.viewMode==='third'?'third':s.viewMode==='first'||s.viewMode==='vr'?s.viewMode:'third',avatar:cleanAvatar(s.avatar),rocketAutoPaused:s.rocketAutoPaused===true,seen:now,last:now});
  if(!processFloorFall(p,s,now,acceptPos)&&acceptPos){const portal=portalFor(p,s,now);if(portal)beginTravel(p,portal.to,now,portal.arrival,'portal');}
  const all=[...sessionsV2.values()],visible=travelReady(p,now)?all.filter(x=>x!==p&&x.variant===p.variant&&travelReady(x,now)):[];
  const roster=all.filter(x=>x!==p).map(x=>({id:x.id,variant:x.variant,model:x.avatar?.model??0,miko:x.miko===true,moving:!travelReady(x,now)}));
- reply(res,200,{token:id,miko:p.miko===true,players:visible.map(publicV2),count:all.length,roomCount:visible.length+1,roster,world:p.travel,fusuma:{closed:fusumaClosed},noclipFloor:p.variant===0?{day:floorDay(now),id:dailyFloor(now).id}:null,bell:travelReady(p,now)&&p.variant===0?shrineBell:null,pondFeed:travelReady(p,now)&&p.variant===0?pondFeed:null,party:false,serverTime:now,self:{rocketSlots:rocketSlots(p),seat:p.seat,floorFall:p.floorFall||null,life:p.life||0,deadUntil:p.deadUntil||0,pos:p.pos,throwAt:p.throwAt||0,cooldown:p.cooldown||0,immuneUntil:p.immuneUntil||0},room:travelReady(p,now)&&[0,2,3,4].includes(p.variant)?withRoom(p.variant,()=>roomSnapshot(now)):null});
+ reply(res,200,{token:id,miko:p.miko===true,players:visible.map(publicV2),count:all.length,roomCount:visible.length+1,roster,world:p.travel,fusuma:{closed:fusumaClosed},noclipFloor:p.variant===0?{day:floorDay(now),id:dailyFloor(now).id}:null,bell:travelReady(p,now)&&p.variant===0?shrineBell:null,pondFeed:travelReady(p,now)&&p.variant===0?pondFeed:null,party:false,serverTime:now,self:{rocketSlots:rocketSlots(p),rocketAuto:p.rocketAuto===true,seat:p.seat,floorFall:p.floorFall||null,life:p.life||0,deadUntil:p.deadUntil||0,pos:p.pos,throwAt:p.throwAt||0,cooldown:p.cooldown||0,immuneUntil:p.immuneUntil||0},room:travelReady(p,now)&&[0,2,3,4].includes(p.variant)?withRoom(p.variant,()=>roomSnapshot(now)):null});
 }
 const server=http.createServer((req,res)=>{
  const route=(req.url||'/').split('?')[0];
