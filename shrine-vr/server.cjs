@@ -6,11 +6,29 @@ const sessions=new Map(),sessionsV2=new Map(),TTL=12000,MAX=32,MAX_V2=12,PORT=Nu
 const MAP_PORTALS=[
  {id:'garden-twilight',from:0,to:4,x:16,z:39,arrival:[0,1.65,82.5],label:'黄昏の一本道',style:'torii'},
  {id:'twilight-garden',from:4,to:0,x:0,z:86,arrival:[16,1.65,36.5],label:'神社へ',style:'forest'},
- {id:'twilight-backrooms',from:4,to:2,x:0,z:-181,arrival:[-3.5,1.65,-2],label:'バックルーム',style:'door'},
- {id:'backrooms-twilight',from:2,to:4,x:-3.5,z:-5.4,arrival:[0,1.65,-177.5],label:'非常口',style:'exit'},
+ {id:'backrooms-garden',from:2,to:0,x:-3.5,z:-5.4,arrival:[0,1.65,64],label:'非常口',style:'exit'},
  {id:'backrooms-fun',from:2,to:3,x:38.5,z:38.5,arrival:[-3.5,1.65,-2],label:'PARTY →',style:'party'},
  {id:'fun-backrooms',from:3,to:2,x:-3.5,z:-5.4,arrival:[38.5,1.65,40.8],label:'EXIT',style:'exit'}
 ];
+// One concealed floor panel per JST calendar day, shared by all players.
+// Candidate panels are actual floor tiles in the three sanctuary rooms.
+const SHRINE_INTERIOR={sx:1.85,sz:1.55,originZ:-8.69,x0:-4.4,z0:-14.75,dx:.88,dz:.66,cols:10,rows:5,y:1.105};
+const NOCLIP_SPOTS=[[1,1],[4,1],[8,1],[1,3],[4,3],[8,3]].map(([col,row],id)=>{
+ const a=SHRINE_INTERIOR;
+ return {id,col,row,x:(a.x0+(col+.5)*a.dx)*a.sx,z:a.originZ+(a.z0+(row+.5)*a.dz-a.originZ)*a.sz,hx:(a.dx-.016)*a.sx/2,hz:(a.dz-.016)*a.sz/2,y:a.y};
+});
+const FLOOR_FALL_MS=1100;
+function floorDay(now){return Math.floor((now+9*3600000)/86400000);}
+function dailyFloor(now){
+ const d=floorDay(now),cycle=[4,0,5,2,1,3];return NOCLIP_SPOTS[cycle[((d%cycle.length)+cycle.length)%cycle.length]];
+}
+function floorEntryContains(p,q){
+ return !!q&&Array.isArray(p)&&p.length===3&&p.every(Number.isFinite)&&Math.abs(p[0]-q.x)<q.hx-.09&&Math.abs(p[2]-q.z)<q.hz-.09&&Math.abs(p[1]-q.y-1.65)<.16;
+}
+function floorFallPosition(f,now){
+ const t=Math.max(0,Math.min(FLOOR_FALL_MS,(now-f.at)))/1000;
+ return [f.x,f.eye-4.905*t*t,f.z];
+}
 let travelSeq=0;
 function mapSpawn(v){return v===4?[0,1.65,83]:v===2||v===3?[-3.5,1.65,-3.5]:[0,1.65,64];}
 function travelReady(p,now){return !!p?.ready&&!!p.travel&&now>=p.travel.startsAt+p.travel.duration;}
@@ -18,12 +36,29 @@ function initializeTravel(p){p.variant=0;p.pos=mapSpawn(0);p.yaw=0;p.pitch=0;p.r
 function beginTravel(p,target,now,arrival=mapSpawn(target),reason='admin'){
  if(![0,2,3,4].includes(target)||p.variant===target||p.travel?.startsAt>0&&now<p.travel.startsAt+p.travel.duration)return false;
  // Walk-through entrances switch directly. Only code-directed travel fractures the world.
- const from=p.variant,portal=reason==='portal',startsAt=portal?now:now+450,duration=portal?0:8400;
+ const from=p.variant,instant=reason!=='admin',startsAt=instant?now:now+450,duration=instant?0:8400;
  p.travel={variant:target,fromVariant:from,revision:++travelSeq,startsAt,duration,arrival:arrival.slice(),reason};
  p.variant=target;p.pos=arrival.slice();p.ready=false;p.portalLock=startsAt+duration+1600;
- Object.assign(p,{seat:null,deadUntil:0,throwAt:0,releaseAt:0,pendingThrows:[],normalAim:null,cooldown:0,immuneUntil:startsAt+duration+3200,running:false,walking:false,fly:false,lastSpawn:null,voiceUntil:0,voiceMic:false,voiceInbox:[],voiceSeen:new Map()});
+ Object.assign(p,{seat:null,floorFall:null,deadUntil:0,throwAt:0,releaseAt:0,pendingThrows:[],normalAim:null,cooldown:0,immuneUntil:startsAt+duration+3200,running:false,walking:false,fly:false,lastSpawn:null,voiceUntil:0,voiceMic:false,voiceInbox:[],voiceSeen:new Map()});
  return true;
 }
+function processFloorFall(p,s,now,acceptPos){
+ if(p.floorFall){
+  const f=p.floorFall;
+  if(p.variant!==0){p.floorFall=null;return false;}
+  p.pos=floorFallPosition(f,now);p.seat=null;p.fly=false;p.walking=false;p.running=false;
+  if(now>=f.at+FLOOR_FALL_MS)beginTravel(p,2,now,mapSpawn(2),'noclip');
+  return true;
+ }
+ if(!acceptPos||p.variant!==0||!travelReady(p,now)||p.deadUntil||p.fly||Number.isInteger(p.seat)||now<(p.portalLock||0))return false;
+ const q=dailyFloor(now);
+ if(s.floorNoclip!==q.id||!floorEntryContains(p.pos,q))return false;
+ p.floorFall={id:q.id,at:now,x:p.pos[0],z:p.pos[2],eye:q.y+1.65};
+ p.pos=floorFallPosition(p.floorFall,now);p.walking=p.running=false;p.seat=null;
+ p.voiceUntil=0;p.voiceMic=false;p.voiceInbox=[];p.voiceSeen=new Map();
+ return true;
+}
+
 function portalFor(p,s,now){
  if(!travelReady(p,now)||p.deadUntil||p.fly||p.seat!==null&&p.seat!==undefined||now<(p.portalLock||0)||typeof s.portal!=='string')return null;
  const q=MAP_PORTALS.find(q=>q.id===s.portal&&q.from===p.variant);
@@ -411,7 +446,7 @@ function roomCommand(p,s,res,now){
 // Voice signaling only: audio travels via WebRTC, never through this server.
 const VOICE_RANGE=24,VOICE_TTL=4500,VOICE_MSG_TTL=20000;
 let voiceSeq=0;
-function voiceActive(p,now){return !!p&&p.voiceUntil>now&&now-p.seen<TTL&&travelReady(p,now)&&!p.deadUntil&&Array.isArray(p.pos);}
+function voiceActive(p,now){return !!p&&p.voiceUntil>now&&now-p.seen<TTL&&travelReady(p,now)&&!p.deadUntil&&!p.floorFall&&Array.isArray(p.pos);}
 function voiceNear(a,b,now){return a!==b&&a.variant===b.variant&&voiceActive(a,now)&&voiceActive(b,now)&&Math.hypot(a.pos[0]-b.pos[0],a.pos[1]-b.pos[1],a.pos[2]-b.pos[2])<=VOICE_RANGE;}
 function cleanVoiceSignal(m){
  if(!m||typeof m.to!=='string'||m.to.length>80||typeof m.call!=='string'||!/^[a-z0-9-]{8,80}$/i.test(m.call)||typeof m.mid!=='string'||!/^[a-z0-9-]{8,80}$/i.test(m.mid))return null;
@@ -494,10 +529,10 @@ function handleV2(s,res,route){
   if(acceptPos)acceptPondFeed(p,s,variant,variant,now);
  }else p.seat=null;
  Object.assign(p,{walking:ready&&!p.deadUntil&&s.walking,fly:ready&&!p.deadUntil&&s.fly,running:ready&&indoor(variant)&&!p.deadUntil&&s.running===true,viewMode:s.viewMode==='third'?'third':s.viewMode==='first'||s.viewMode==='vr'?s.viewMode:'third',avatar:cleanAvatar(s.avatar),seen:now,last:now});
- if(acceptPos){const portal=portalFor(p,s,now);if(portal)beginTravel(p,portal.to,now,portal.arrival,'portal');}
+ if(!processFloorFall(p,s,now,acceptPos)&&acceptPos){const portal=portalFor(p,s,now);if(portal)beginTravel(p,portal.to,now,portal.arrival,'portal');}
  const all=[...sessionsV2.values()],visible=travelReady(p,now)?all.filter(x=>x!==p&&x.variant===p.variant&&travelReady(x,now)):[];
  const roster=all.filter(x=>x!==p).map(x=>({id:x.id,variant:x.variant,model:x.avatar?.model??0,miko:x.miko===true,moving:!travelReady(x,now)}));
- reply(res,200,{token:id,miko:p.miko===true,players:visible.map(publicV2),count:all.length,roomCount:visible.length+1,roster,world:p.travel,bell:travelReady(p,now)&&p.variant===0?shrineBell:null,pondFeed:travelReady(p,now)&&p.variant===0?pondFeed:null,party:p.fireworkParty===true,serverTime:now,self:{seat:p.seat,life:p.life||0,deadUntil:p.deadUntil||0,pos:p.pos,throwAt:p.throwAt||0,cooldown:p.cooldown||0,immuneUntil:p.immuneUntil||0},room:travelReady(p,now)&&indoor(p.variant)?withRoom(p.variant,()=>roomSnapshot(now)):null});
+ reply(res,200,{token:id,miko:p.miko===true,players:visible.map(publicV2),count:all.length,roomCount:visible.length+1,roster,world:p.travel,noclipFloor:p.variant===0?{day:floorDay(now),id:dailyFloor(now).id}:null,bell:travelReady(p,now)&&p.variant===0?shrineBell:null,pondFeed:travelReady(p,now)&&p.variant===0?pondFeed:null,party:p.fireworkParty===true,serverTime:now,self:{seat:p.seat,floorFall:p.floorFall||null,life:p.life||0,deadUntil:p.deadUntil||0,pos:p.pos,throwAt:p.throwAt||0,cooldown:p.cooldown||0,immuneUntil:p.immuneUntil||0},room:travelReady(p,now)&&indoor(p.variant)?withRoom(p.variant,()=>roomSnapshot(now)):null});
 }
 const server=http.createServer((req,res)=>{
  const route=(req.url||'/').split('?')[0];
