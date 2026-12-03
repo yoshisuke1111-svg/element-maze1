@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#2b3d34"><title>VR試験 0.36</title>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#2b3d34"><title>VR試験 0.37</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#b9d0d1;color:#27372e;font-family:system-ui,sans-serif;overscroll-behavior:none}button,input,select{font:inherit}button{border:1px solid #bdc7b5;background:#fcfaf1;color:#304337;border-radius:7px;padding:10px 14px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}button:active{background:#d2ddc8}button:disabled{opacity:.5;cursor:default}button.primary{background:#405b48;color:#fff;border-color:#405b48}button.danger{color:#963f35}button,canvas,#walkControls{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}button[hidden],[hidden]{display:none!important}#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}#hud{position:fixed;inset:0;pointer-events:none}#top{position:absolute;top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));display:flex;align-items:flex-start;justify-content:space-between;gap:8px}#brand{color:white;text-shadow:0 1px 5px #23332e;letter-spacing:.08em;font-family:serif;font-size:17px}#status{display:block;font-family:system-ui;font-size:11px;letter-spacing:0;margin-top:3px}#topButtons{display:flex;gap:5px;pointer-events:auto}#topButtons button{background:#fbf9eeeb;border:none;box-shadow:0 1px 6px #1b2c2628;font-size:12px;padding:9px 11px}#walkControls{position:absolute;inset:0;pointer-events:none}.walkButton{position:absolute;bottom:max(22px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);pointer-events:auto;touch-action:none;min-width:116px;min-height:54px;border-radius:30px;background:#243a31d9;color:white;border:1px solid #f8f1d9b3;font-weight:600;box-shadow:0 2px 12px #0003}.walkButton.active{background:#a96648}.walkButton[data-eye="1"]{display:none}.stereo .walkButton[data-eye="0"]{left:25%}.stereo .walkButton[data-eye="1"]{display:block;left:75%}.stereo .walkButton{min-width:90px;min-height:45px;font-size:12px}.stereo #brand{display:none}.stereo #top{justify-content:flex-end}.stereo #avatarOpen,.stereo #viewBtn{display:none}#cross{position:absolute;top:50%;left:50%;width:6px;height:6px;border:1px solid #fff;box-shadow:0 0 3px #22352f;border-radius:50%;transform:translate(-50%,-50%);display:none}.first #cross{display:block}.stereo #cross{left:25%}.stereo #cross:after{content:"";position:fixed;left:75vw;top:50vh;width:6px;height:6px;border:1px solid #fff;border-radius:50%;transform:translate(-50%,-50%)}#hint{position:absolute;bottom:86px;left:0;right:0;text-align:center;color:white;font-size:12px;text-shadow:0 1px 4px #283a30}.stereo #hint{display:none}#transition{position:absolute;top:16%;left:0;right:0;color:white;text-align:center;font-family:serif;font-size:19px;text-shadow:0 2px 7px #162a25}.modal{position:fixed;inset:0;background:#20382f77;display:grid;place-items:center;padding:12px;overflow:auto;z-index:5}.card{width:min(100%,480px);max-height:94vh;overflow:auto;background:#f6f4e9;border:1px solid #b9c4b2;border-radius:10px;padding:18px;box-shadow:0 12px 35px #182c2538}h1,h2{font-family:serif;font-weight:600;margin:0 0 8px}h1{font-size:23px}h2{font-size:16px}p{font-size:13px;line-height:1.6;margin:8px 0;color:#516052}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1;min-width:0}.line{display:grid;grid-template-columns:96px 1fr;gap:9px;align-items:center;margin:10px 0;font-size:13px}input[type=range]{width:100%;accent-color:#4e6d54}input[type=text],select{width:100%;min-width:0;background:#fff;border:1px solid #bdc7b5;border-radius:6px;padding:9px;color:#26382d}input[type=color]{width:100%;height:37px;border:1px solid #bdc7b5;border-radius:5px;background:#fff;padding:2px}.message{color:#53644c;font-size:12px;overflow-wrap:anywhere;min-height:18px}#editor{position:fixed;inset:0;z-index:6;display:grid;grid-template-columns:1fr minmax(280px,390px);background:transparent}#previewSlot{position:relative;touch-action:none;min-width:0;min-height:0;cursor:grab}#previewNote{position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#405646;font-size:12px;pointer-events:none}#editPanel{background:#f5f3e9;overflow:auto;padding:max(14px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));border-left:1px solid #c3cbb9}#editHeader{display:flex;align-items:center;justify-content:space-between;gap:8px}#editHeader button{font-size:12px}#editPanel h2{border-top:1px solid #d6d8ca;padding-top:12px;margin-top:15px}#editPanel select{font-size:13px}.colorrow{display:grid;grid-template-columns:60px 1fr 62px;gap:7px;align-items:center;font-size:13px;margin:9px 0}.colorrow button{padding:7px;font-size:11px}#slots{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}#slots button{padding:8px 4px;font-size:11px}.apply{position:sticky;bottom:0;background:#f5f3e9;padding:10px 0 2px;display:grid;grid-template-columns:1fr 1fr;gap:8px;border-top:1px solid #d6d8ca}.credits{font-size:11px;color:#6b7867}a{color:#48664d}#loading{position:fixed;inset:0;display:grid;place-items:center;text-align:center;background:#e3e9dd;z-index:10;padding:20px}#loading div{max-width:360px}#loading p{overflow-wrap:anywhere}#loading h1{font-size:26px;letter-spacing:.12em}#loading button{margin-top:10px}#toast{position:fixed;z-index:9;top:62px;left:50%;transform:translateX(-50%);max-width:90%;background:#273c30e6;color:white;border-radius:5px;padding:8px 12px;font-size:12px;pointer-events:none}.editing #hud{display:none}@media(max-width:700px) and (orientation:portrait){#editor{grid-template-columns:1fr;grid-template-rows:42% 58%}#editPanel{border-left:0;border-top:1px solid #c3cbb9;padding:10px 14px max(14px,env(safe-area-inset-bottom))}#previewNote{bottom:5px;font-size:11px}#brand{font-size:15px}#topButtons button{padding:8px;font-size:11px}#top{gap:4px}}@media(max-height:440px) and (orientation:landscape){#editor{grid-template-columns:1fr minmax(275px,42%)}.card{padding:12px;max-height:96vh}#editPanel{padding:9px 12px}#editPanel h2{margin-top:8px;padding-top:8px}.line{margin:7px 0}}
 
@@ -34,7 +34,7 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/","@pixiv/three-vrm":"https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.5.5/lib/three-vrm.module.min.js"}}</script></head>
 <body><canvas id="scene" aria-label="神社の3D世界"></canvas>
 <div id="hud"><div id="top"><div id="brand">VR試験<small id="status">準備中</small></div><div id="topButtons"><button id="avatarOpen">アバター</button><button id="viewBtn">視点</button><button id="settingsOpen">設定</button></div></div><div id="voiceHud"><span id="voiceHudStatus" hidden></span><button id="voiceBtn" aria-pressed="false">VC OFF</button></div><div id="cross"></div><div id="transition" hidden></div><div id="portalHint" hidden></div><div id="hint">スマホを動かして見回す / 長押しで歩く</div><div id="sensorPrompt"><button id="sensorStart">センサーを有効化</button><small id="sensorNote">スマホの向きで視点を操作します</small></div><div id="walkControls"><button class="walkButton" data-eye="0">歩く</button><button class="walkButton" data-eye="1">歩く</button></div><div id="shrineActions"><button class="shrineInteract" data-eye="0" hidden></button><button class="shrineInteract" data-eye="1" hidden></button></div><div id="quickMicControls"><button id="voiceMicBtn" class="quickMic" data-eye="0" type="button" aria-pressed="false" aria-label="マイクを入れてVCに参加"><svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M9 22h6"/><path class="micSlash" d="M3 3l18 18" stroke-width="2.7"/></svg><span class="micState">マイク OFF</span></button><button id="voiceMicBtnRight" class="quickMic" data-eye="1" type="button" aria-pressed="false" aria-label="マイクを入れてVCに参加"><svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M9 22h6"/><path class="micSlash" d="M3 3l18 18" stroke-width="2.7"/></svg><span class="micState">マイク OFF</span></button></div><div id="roomActions"><button class="roomAction runAction" data-eye="0">走る</button><button class="roomAction fireAction" data-eye="0">花火</button><button class="roomAction runAction" data-eye="1">走る</button><button class="roomAction fireAction" data-eye="1">花火</button></div></div><div id="deathScreen" hidden><div><strong>DEAD</strong><small id="deathCountdown">リスポーン準備中</small></div></div>
-<div id="settings" class="modal" hidden><div class="card"><h1>設定</h1><div class="row"><button id="third">三人称</button><button id="first">一人称</button><button id="vr">ゴーグルVR</button></div><p>視点はスマホの向きで操作します。画面ドラッグ・方向キーでの視点移動は無効です。VRは座って短時間でお試しください。</p><div class="row"><button id="sensor">センサーを有効化</button><button id="resetPos">入口に戻る</button></div><label class="line">視野角<input id="fov" type="range" min="55" max="95" value="70"></label><label class="line">目の間隔<input id="ipd" type="range" min="50" max="75" value="64"></label><label class="line">描画品質<select id="quality"><option value="low">軽量（30m・3人）</option><option value="medium" selected>標準（60m・5人）</option><option value="high">高品質（100m・9人）</option></select></label><p>距離が離れても髪型・服装・体格を残した軽量表示になります。近距離では元のモデルを表示します。端末が重い場合は軽量を選んでください。</p><p id="mapGuide">マップの入口を歩いて通ると、自分だけ移動します。</p><form id="codeForm"><label for="code" style="font-size:13px">コード入力</label><label class="line">移動対象<select id="moveScope"><option value="self">自分だけ</option><option value="one">指定の参加者</option><option value="all">オンライン全員</option></select></label><label id="moveTargetRow" class="line" hidden>参加者<select id="moveTarget"><option value="">参加者を選択</option></select></label><div class="row" style="margin:6px 0"><input id="code" type="text" maxlength="80" autocomplete="off" spellcheck="false" placeholder="コード"><button type="submit">入力</button></div></form><p id="settingsStatus" class="message"></p><section id="voiceSettings"><h2>ボイス会話</h2><div class="row"><button id="voiceJoin">VCに参加</button><button id="voiceMic">マイクを入れる</button><button id="voiceResume" disabled>音声再開</button></div><label class="line">相手の声<input id="voiceVolume" type="range" min="0" max="100" value="80"></label><p id="voiceStatus" class="message" aria-live="polite">ボイス会話 OFF</p><div id="voiceList"></div><p class="credits">近く（約20m以内）のVC参加者にだけ声が届く設定です。マイクは初期OFF。画面下のマイクボタンを1回押すとVCに参加して話せます。もう一度押すとマイクを停止し、聞くだけになります。VC退出・画面非表示で停止します。音声はブラウザ間で直接送信し、ゲーム側では録音・保存しません。接続相手に通信先IPが伝わる場合があります。個人情報を話さないようご注意ください。イヤホン推奨。</p></section><p id="mazeStatus" class="message" hidden></p><div class="row"><button id="fortuneResults">おみくじ結果</button></div><div class="row"><button id="settingsClose" class="primary">戻る</button><a href="./" style="font-size:12px;text-align:center">旧版へ</a></div><p class="credits">Prototype 36 / 作成者：鈾</p></div></div>
+<div id="settings" class="modal" hidden><div class="card"><h1>設定</h1><div class="row"><button id="third">三人称</button><button id="first">一人称</button><button id="vr">ゴーグルVR</button></div><p>視点はスマホの向きで操作します。画面ドラッグ・方向キーでの視点移動は無効です。VRは座って短時間でお試しください。</p><div class="row"><button id="sensor">センサーを有効化</button><button id="resetPos">入口に戻る</button></div><label class="line">視野角<input id="fov" type="range" min="55" max="95" value="70"></label><label class="line">目の間隔<input id="ipd" type="range" min="50" max="75" value="64"></label><label class="line">描画品質<select id="quality"><option value="low">軽量（30m・3人）</option><option value="medium" selected>標準（60m・5人）</option><option value="high">高品質（100m・9人）</option></select></label><p>距離が離れても髪型・服装・体格を残した軽量表示になります。近距離では元のモデルを表示します。端末が重い場合は軽量を選んでください。</p><p id="mapGuide">マップの入口を歩いて通ると、自分だけ移動します。</p><form id="codeForm"><label for="code" style="font-size:13px">コード入力</label><label class="line">移動対象<select id="moveScope"><option value="self">自分だけ</option><option value="one">指定の参加者</option><option value="all">オンライン全員</option></select></label><label id="moveTargetRow" class="line" hidden>参加者<select id="moveTarget"><option value="">参加者を選択</option></select></label><div class="row" style="margin:6px 0"><input id="code" type="text" maxlength="80" autocomplete="off" spellcheck="false" placeholder="コード"><button type="submit">入力</button></div></form><p id="settingsStatus" class="message"></p><section id="voiceSettings"><h2>ボイス会話</h2><div class="row"><button id="voiceJoin">VCに参加</button><button id="voiceMic">マイクを入れる</button><button id="voiceResume" disabled>音声再開</button></div><label class="line">相手の声<input id="voiceVolume" type="range" min="0" max="100" value="80"></label><p id="voiceStatus" class="message" aria-live="polite">ボイス会話 OFF</p><div id="voiceList"></div><p class="credits">近く（約20m以内）のVC参加者にだけ声が届く設定です。マイクは初期OFF。画面下のマイクボタンを1回押すとVCに参加して話せます。もう一度押すとマイクを停止し、聞くだけになります。VC退出・画面非表示で停止します。音声はブラウザ間で直接送信し、ゲーム側では録音・保存しません。接続相手に通信先IPが伝わる場合があります。個人情報を話さないようご注意ください。イヤホン推奨。</p></section><p id="mazeStatus" class="message" hidden></p><div class="row"><button id="fortuneResults">おみくじ結果</button></div><div class="row"><button id="settingsClose" class="primary">戻る</button><a href="./" style="font-size:12px;text-align:center">旧版へ</a></div><p class="credits">Prototype 37 / 作成者：鈾</p></div></div>
 <div id="fortuneModal" class="modal" hidden><div class="card"><h1 id="fortuneTitle">おみくじ</h1><div id="fortuneLatest" class="fortuneSlip" hidden><div class="fortuneRank" id="fortuneRank"></div><p id="fortuneText" style="white-space:pre-line"></p></div><div id="fortuneHistory" hidden></div><p id="fortuneNotice" class="credits"></p><div class="row"><button class="primary" id="fortuneClose">閉じる</button></div></div></div><div id="editor" hidden><div id="previewSlot"><div id="previewNote">ドラッグで回転・顔アップ切替</div></div><div id="editPanel"><div id="editHeader"><h1>アバター編集</h1><button id="random">おまかせ</button></div><p>完成した顔・髪型・衣装から素体を選び、色と身長を調整できます。</p><label class="line">素体<select id="preset"><option value="0">千駄ヶ谷 渋</option><option value="1">千駄ヶ谷 篠</option><option value="2">桜田 史利矢</option><option value="3">Vivi</option><option value="4">Vita</option><option value="5">Victoria Rubin</option><option value="6">女性・髪型サンプル</option><option value="7">男性・髪型サンプル</option></select></label><p id="modelStatus" class="message">モデル準備中</p><p id="specialStatus" class="message" hidden></p><div class="row"><button id="front">正面</button><button id="closeup">顔アップ</button><button id="fullbody">全身</button></div>
 <h2>見た目</h2><div class="colorrow"><label for="hair">髪</label><input id="hair" type="color" value="#ffffff"><button data-default="hair">元の色</button></div><div class="colorrow"><label for="eyes">瞳</label><input id="eyes" type="color" value="#ffffff"><button data-default="eyes">元の色</button></div><div class="colorrow"><label for="outfit">衣装</label><input id="outfit" type="color" value="#ffffff"><button data-default="outfit">元の色</button></div><div class="colorrow"><label for="skin">肌</label><input id="skin" type="color" value="#ffffff"><button data-default="skin">元の色</button></div><p id="colorStatus" class="credits">素材に対応した項目だけ反映されます。色は元のテクスチャに重ねます。</p><label class="line">身長 <output id="heightLabel">100%</output><input id="height" type="range" min="85" max="115" value="100" style="grid-column:1/-1"></label><label class="line">表情<select id="expression"><option value="neutral">通常</option><option value="happy">笑顔</option><option value="surprised">驚き</option><option value="sad">悲しい</option><option value="angry">怒り</option></select></label><label class="line">手の形<select id="handPose"><option value="relaxed">自然な手</option><option value="open">パー</option><option value="fist">軽く握る</option><option value="peace">ピース（右手）</option></select></label>
 <h2>保存枠</h2><div id="slots"><button data-save="1">保存 1</button><button data-save="2">保存 2</button><button data-save="3">保存 3</button><button data-load="1">読込 1</button><button data-load="2">読込 2</button><button data-load="3">読込 3</button></div><p class="credits">端末内に保存。適用すると同じ設定がオンラインの参加者にも共有されます。</p><p class="credits">VRoid 旧ベータCC0モデル（pixiv Inc.） / <a href="https://vroid.pixiv.help/hc/ja/articles/4402614652569" target="_blank" rel="noopener">利用条件</a> / <a href="https://github.com/madjin/vrm-samples" target="_blank" rel="noopener">配布元</a>。Three.js / @pixiv/three-vrm（MIT）。衣装・顔パーツの自由な交換は次段階です。</p><div class="apply"><button id="cancel">取消</button><button id="apply" class="primary">適用して戻る</button></div></div></div>
@@ -466,25 +466,104 @@ function forestSoil(x,z){
 function groundQuad(x,z,d,y,shade){
  for(const [u,v] of [[0,0],[0,d],[d,d],[0,0],[d,d],[d,0]])data.push(x+u,y,z+v,0,1,0,...shade(x+u,z+v));
 }
+// One continuous ground surface: color transitions are baked into its
+// vertices rather than drawing a second nearly coplanar gravel floor.
+function shrineGroundShade(a,b){
+ const soil=forestSoil(a,b),e=Math.max(0,Math.abs(a+1)-16,b-17,-b-22);
+ const t=clamp(e/6,0,1);
+ return add(scale(color('bcb39e'),1-t),scale(soil,t));
+}
 for(let x=-70;x<70;x+=2.5)for(let z=-70;z<75;z+=2.5){
  if(x>=15&&x<35&&z>=10&&z<30)continue;
- groundQuad(x,z,2.5,-.02,forestSoil);
-}
-for(let x=-24;x<24;x+=2)for(let z=-30;z<22;z+=2){
- if(x+2>15&&z+2>10)continue;
- groundQuad(x,z,2,.009,(a,b)=>{
-  const e=Math.max(0,Math.abs(a+1)-16,b-17,-b-22),t=clamp(e/6,0,1);
-  return add(scale(color('bcb39e'),1-t),scale(forestSoil(a,b),t));
- });
+ groundQuad(x,z,2.5,-.02,shrineGroundShade);
 }
 for(let i=0;i<240;i++){let x=rng(-17,17),z=rng(-22,21);if(Math.abs(x)<1.65)continue;let s=rng(.025,.085);box(x,.025,z,s,.016,s*.65,pick(['b1ab91','d4cdb1','a5a38a','9a9c73','b6b394']),rng(0,PI));}
-// Flagstone approach: slightly offset weathered slabs.
-for(let z=-8;z<19;z+=.84)for(let j=0;j<5;j++){let x=(j-2)*.94+rng(-.025,.025);box(x,.045,z,.91,.085,.80,pick(['a4a69e','b2b1a6','a9aaa0','bcb9ad','9fa29a']),rng(-.012,.012));}
+// GEOMETRY RULE (owner feedback, 2026-12-03):
+// No coincident or near-coincident visible surfaces at model intersections.
+// Join, trim or partition the actual geometry first. Do not mask z-fighting
+// with arbitrary per-object height offsets or render order. Intentional
+// decals must be explicitly separated from structural geometry.
+// All shrine paving passes through one shared footprint partitioner.
+const SHRINE_PAVING_TOP=.075,SHRINE_PAVING_BASE=-.017;
+const shrinePaving=[];
+function pavingRect(x0,z0,x1,z1){return [[x0,z0],[x1,z0],[x1,z1],[x0,z1]];}
+function pavingBounds(p){
+ return [Math.min(...p.map(v=>v[0])),Math.min(...p.map(v=>v[1])),Math.max(...p.map(v=>v[0])),Math.max(...p.map(v=>v[1]))];
+}
+function pavingArea(p){let a=0;for(let i=0;i<p.length;i++){const q=p[i],r=p[(i+1)%p.length];a+=q[0]*r[1]-q[1]*r[0];}return Math.abs(a)*.5;}
+function pavingOverlaps(a,b){return a[0]<b[2]-1e-8&&a[2]>b[0]+1e-8&&a[1]<b[3]-1e-8&&a[3]>b[1]+1e-8;}
+function pavingHalf(poly,a,b,inside){
+ const out=[],sgn=inside?1:-1,side=p=>sgn*((b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]));
+ for(let i=0;i<poly.length;i++){
+  const p=poly[i],q=poly[(i+1)%poly.length],d=side(p),e=side(q),ok=d>=-1e-9,other=e>=-1e-9;
+  if(ok)out.push(p);
+  if(ok!==other){const u=d/(d-e);out.push([p[0]+(q[0]-p[0])*u,p[1]+(q[1]-p[1])*u]);}
+ }
+ return out.filter((p,i)=>!i||Math.hypot(p[0]-out[i-1][0],p[1]-out[i-1][1])>1e-8);
+}
+function pavingSubtract(poly,cut){
+ if(!pavingOverlaps(pavingBounds(poly),pavingBounds(cut)))return [poly];
+ // Convex subtraction: each discarded half-plane is retained once.
+ // Result fragments have disjoint interiors, including at T junctions.
+ let rest=poly;const pieces=[];
+ for(let i=0;i<cut.length&&rest.length>=3;i++){
+  const a=cut[i],b=cut[(i+1)%cut.length],outside=pavingHalf(rest,a,b,false);
+  if(outside.length>=3&&pavingArea(outside)>1e-7)pieces.push(outside);
+  rest=pavingHalf(rest,a,b,true);
+ }
+ return pieces;
+}
+function pavingReserve(x,z,w,d){
+ const p=pavingRect(x-w/2,z-d/2,x+w/2,z+d/2),entry={poly:p,tiles:[]};
+ shrinePaving.push(entry);return entry;
+}
+function pavingAdd(entry,x,z,w,d,col){entry.tiles.push({poly:pavingRect(x-w/2,z-d/2,x+w/2,z+d/2),col});}
+function pavingEllipse(x,z,rx,rz,n=48){
+ return Array.from({length:n},(_,i)=>[x+rx*Math.cos(i*2*PI/n),z+rz*Math.sin(i*2*PI/n)]);
+}
+function pavingSolid(poly,col){
+ const y=SHRINE_PAVING_TOP,b=SHRINE_PAVING_BASE,pt=(p,h)=>[p[0],h,p[1]],a=poly[0];
+ for(let i=1;i+1<poly.length;i++)tri(pt(a,y),pt(poly[i+1],y),pt(poly[i],y),col,Y);
+ for(let i=0;i<poly.length;i++){
+  const p=poly[i],q=poly[(i+1)%poly.length];if(Math.hypot(p[0]-q[0],p[1]-q[1])<1e-7)continue;
+  quad(pt(p,b),pt(p,y),pt(q,y),pt(q,b),scale(color(col),.87));
+ }
+ // No hidden bottom face is needed beneath the paved ground.
+}
+function emitShrinePaving(audit=false){
+ // Reserve the exact 48-sided outline of the tea plaza (built separately)
+ // plus a small mortar joint so the path never overlaps the plaza surface.
+ const reserved=[pavingEllipse(-44,-19.5,6.67,4.30)],out=[];
+ for(const entry of shrinePaving){
+  for(const tile of entry.tiles){
+   let fragments=[tile.poly];
+   for(const cut of reserved)fragments=fragments.flatMap(p=>pavingSubtract(p,cut));
+   for(const p of fragments){
+    const a=pavingBounds(p);if(pavingArea(p)<.001||a[2]-a[0]<.014||a[3]-a[1]<.014)continue;
+    pavingSolid(p,tile.col);if(audit)out.push({poly:p,bounds:a});
+   }
+  }
+  reserved.push(entry.poly);
+ }
+ return out;
+}
+// Main flagstone approach. Keep small joints even between neighboring slabs.
+const mainPaving=pavingReserve(0,5.44,4.70,27.72);
+for(let z=-8;z<19;z+=.84)for(let j=0;j<5;j++){
+ const x=(j-2)*.94+clamp(rng(-.025,.025),-.009,.009),col=pick(['a4a69e','b2b1a6','a9aaa0','bcb9ad','9fa29a']);
+ rng(-.012,.012); // preserve the existing random layout of the shrine
+ pavingAdd(mainPaving,x,z,.91,.80,col);
+}
 for(const x of [-2.49,2.49])for(let z=-8;z<19;z+=1.1)box(x,.08,z,.22,.15,1.07,'96998d');
 // vermilion torii, curved black-capped top crossbeam.
 const red='a33d32',redlit='b64e3f',dark='343b3b',wood='694737',cream='e3d9bd';
 function torii(x,z){for(const side of [-1,1]){let xx=x+side*2.35;tube([xx,.1,z],[xx-side*.16,4.65,z],.26,.22,redlit,12);tube([xx,.05,z],[xx,.69,z],.34,.30,dark,12);block(xx,z,.33,.33,4.65);}
- box(x,3.25,z,6.04,.28,.37,red);box(x,4.31,z,5.82,.30,.53,redlit);box(x,3.77,z,.56,1.05,.21,'6e342b');box(x,3.75,z+.13,.42,.65,.065,'a78b50');for(let i=0;i<25;i++){let xx=-3.37+i*6.74/25,xx2=-3.37+(i+1)*6.74/25,y1=4.58+.38*Math.pow(Math.abs(xx)/3.37,4),y2=4.58+.38*Math.pow(Math.abs(xx2)/3.37,4),c=x+(xx+xx2)/2;box(c,(y1+y2)/2,z,xx2-xx+.018,.24,.75,redlit);let a=[x+xx,y1+.13,z-.44],b=[x+xx2,y2+.13,z-.44],d=[x+xx,y1+.13,z+.44],cc=[x+xx2,y2+.13,z+.44];quad(a,d,cc,b,dark,Y);quad(d,[d[0],d[1]-.12,d[2]], [cc[0],cc[1]-.12,cc[2]],cc,dark);quad(a,b,[b[0],b[1]-.12,b[2]],[a[0],a[1]-.12,a[2]],dark);}}
+ box(x,3.25,z,6.04,.28,.37,red);box(x,4.31,z,5.82,.30,.53,redlit);box(x,3.77,z,.56,1.05,.21,'6e342b');box(x,3.75,z+.13,.42,.65,.065,'a78b50');for(let i=0;i<25;i++){let xx=-3.37+i*6.74/25,xx2=-3.37+(i+1)*6.74/25,y1=4.58+.38*Math.pow(Math.abs(xx)/3.37,4),y2=4.58+.38*Math.pow(Math.abs(xx2)/3.37,4),c=x+(xx+xx2)/2;// Adjacent roof-core segments meet edge-to-edge instead of overlapping.
+ let A=[x+xx,y1-.12,z-.375],B=[x+xx2,y2-.12,z-.375],C=[x+xx2,y2+.12,z-.375],E=[x+xx,y1+.12,z-.375];
+ let F=[A[0],A[1],z+.375],G=[B[0],B[1],z+.375],H=[C[0],C[1],z+.375],I=[E[0],E[1],z+.375];
+ quad(A,B,C,E,redlit);quad(F,I,H,G,redlit);quad(A,F,G,B,redlit);
+ if(i===0)quad(A,E,I,F,redlit);if(i===24)quad(B,G,H,C,redlit);
+ let a=[x+xx,y1+.13,z-.44],b=[x+xx2,y2+.13,z-.44],d=[x+xx,y1+.13,z+.44],cc=[x+xx2,y2+.13,z+.44];quad(a,d,cc,b,dark,Y);quad(d,[d[0],d[1]-.12,d[2]], [cc[0],cc[1]-.12,cc[2]],cc,dark);quad(a,b,[b[0],b[1]-.12,b[2]],[a[0],a[1]-.12,a[2]],dark);}}
 torii(0,8.5);
 // Main sanctuary, based on the atmosphere of a mountain shrine rather than a copied model.
 const shrineGeoStart=data.length,shrineSolidStart=solids.length,shrineRoofStart=roofSurfaces.length;
@@ -612,8 +691,11 @@ for(let i=0;i<2300;i++){const x=pp(-69,69),z=pp(-69,72);if(protectedShrineGround
 for(const t of woodlandTrees){for(let k=0;k<12;k++){const a=k*2.39996,rr=t.r+pp(.45,2.2),x=t.x+Math.cos(a)*rr,z=t.z+Math.sin(a)*rr;if(protectedShrineGround(x,z,.14))continue;if(k%5===0)fern(x,z,pp(.46,.8));else grassTuft(x,z,pp(.85,1.3),5);}if(t.cherry)for(let i=0;i<28;i++){const x=t.x+pp(-3,3),z=t.z+pp(-3,3),w=pp(.023,.06);if(!shrinePathAt(x,z,.1))tri([x-w,.03,z],[x+w,.03,z+.03],[x,.031,z-w],pc(['dfacb9','e9c5cb','e1b0bd']),Y);}}
 // Long stone approach and smaller shrine reached through a row of torii.
 function gardenPath(x,z,w,d){
- const horizontal=w>d,len=horizontal?w:d,span=horizontal?d:w,rows=Math.ceil(len/1.45),cols=Math.max(2,Math.round(span));
- for(let i=0;i<rows;i++)for(let j=0;j<cols;j++){const a=-len/2+(i+.5)*len/rows,b=-span/2+(j+.5)*span/cols;box(x+(horizontal?a:b),.027,z+(horizontal?b:a),(horizontal?len/rows:span/cols)-.027,.071,(horizontal?span/cols:len/rows)-.027,pc(['a29f90','aba99c','b0ada0','9c9c8d','b7b3a4']));}
+ const entry=pavingReserve(x,z,w,d),horizontal=w>d,len=horizontal?w:d,span=horizontal?d:w,rows=Math.ceil(len/1.45),cols=Math.max(2,Math.round(span));
+ for(let i=0;i<rows;i++)for(let j=0;j<cols;j++){
+  const a=-len/2+(i+.5)*len/rows,b=-span/2+(j+.5)*span/cols;
+  pavingAdd(entry,x+(horizontal?a:b),z+(horizontal?b:a),(horizontal?len/rows:span/cols)-.027,(horizontal?span/cols:len/rows)-.027,pc(['a29f90','aba99c','b0ada0','9c9c8d','b7b3a4']));
+ }
 }
 gardenPath(0,45.5,4.7,53);torii(0,30);torii(0,57);
 for(const z of [22,27,35,44,51,62,68])for(const x of [-3.7,3.7])lantern(x,z);
@@ -646,7 +728,9 @@ for(const [x,z,v] of SHRINE_BENCHES)if(v===-1)bench(x,z);
 // Quiet roofed rest pavilion and a second tree-lined promenade.
 for(const x of [-30.4,-25.6])for(const z of [24.5,28.6]){box(x,1.55,z,.23,3.1,.23,'805d44');block(x,z,.14,.14,3.1);}
 roof(-28,26.55,6.5,5.45,3.08,1.15,'505b51');
-for(let z=24;z<39;z+=1.15)box(-25,.03,z,1.9,.065,1.13,'b7b29e');
+const pavilionPath=pavingReserve(-25,31.475,1.90,16.10);
+for(let z=24;z<39;z+=1.15)pavingAdd(pavilionPath,-25,z,1.90,1.13,'b7b29e');
+emitShrinePaving();
  function gardenVariant(){
   // Dry stone garden and spring cherry grove. Real geometry differs between variants.
   box(-25,.025,-13,14,.065,10,'cec4a7');
@@ -675,7 +759,7 @@ for(let z=24;z<39;z+=1.15)box(-25,.03,z,1.9,.065,1.13,'b7b29e');
   const start=14.65,end=35.35,N=64;
   for(let i=0;i<N;i++){
    const x=start+(i+.5)*(end-start)/N,h=bridgeHeight(x),w=(end-start)/N;
-   box(x,h-.065,19,w+.013,.13,2.94,pick(['ac7951','b28358','a6754e','b88a61']));
+   box(x,h-.065,19,w-.008,.13,2.94,pick(['ac7951','b28358','a6754e','b88a61']));
    for(const side of [-1,1]){const z=19+side*1.52;
     const a=start+i*w,b=a+w;const A=[a,bridgeHeight(a)+.90,z],B=[b,bridgeHeight(b)+.90,z];tube(A,B,.075,.075,'99503e',7);tube([a,bridgeHeight(a)+.40,z],[b,bridgeHeight(b)+.40,z],.035,.035,'a15a43',6);
     if(i%4===0||i===N-1){box(x,h+.47,z,.14,.94,.14,'96513f');box(x,h+1.0,z,.21,.12,.21,'a56346');}
