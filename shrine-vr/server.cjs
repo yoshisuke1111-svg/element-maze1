@@ -454,7 +454,7 @@ function autoTargets(p,people,rects,now){
  return targets.sort((a,b)=>a.priority-b.priority||a.dist-b.dist);
 }
 function tickAutoRockets(p,people,rects,now){
- if(!p.rocketAuto||p.rocketAutoPaused||p.deadUntil||p.floorFall||now-p.seen>2200||now<(p.rocketAutoNext||0))return 0;
+ if(!p.rocketAutoVisible||!p.rocketAuto||p.rocketAutoPaused||p.deadUntil||p.floorFall||now-p.seen>2200||now<(p.rocketAutoNext||0))return 0;
  const slots=rocketSlots(p),ready=slots.map((at,i)=>({at,i})).filter(x=>x.at<=now).map(x=>x.i);
  const count=Math.min(3,ready.length-ROCKET_AUTO_RESERVE,fireworkCapacity());if(count<=0)return 0;
  const targets=autoTargets(p,people,rects,now);if(!targets.length)return 0;
@@ -613,7 +613,7 @@ function roomCommand(p,s,res,now){
  if(!roomActive(now)||!travelReady(p,now)||p.variant!==world.variant||!effectPositionOK(p.pos,world.variant)||p.deadUntil||p.floorFall){reply(res,409,{error:'not available'});return;}
  if(s.rocket===true){
   const slots=rocketSlots(p),aim=s.aim;
-  if(typeof s.auto==='boolean'){if(!slots.length){reply(res,403,{error:'rocket mode required'});return;}p.rocketAuto=s.auto;p.rocketAutoNext=now;reply(res,200,{rocketSlots:slots,rocketAuto:p.rocketAuto,serverTime:now});return;}
+  if(typeof s.auto==='boolean'){if(!slots.length||!p.rocketAutoVisible){reply(res,403,{error:'rocket mode required'});return;}p.rocketAuto=s.auto;p.rocketAutoNext=now;reply(res,200,{rocketSlots:slots,rocketAuto:p.rocketAuto,rocketAutoVisible:p.rocketAutoVisible===true,serverTime:now});return;}
   if(!slots.length||!validAim(aim)){reply(res,403,{error:'rocket mode required'});return;}
   const ready=slots.map((t,i)=>({t,i})).filter(o=>o.t<=now).map(o=>o.i);
   if((p.rocketLast||0)>now-350||ready.length<ROCKET_MIN_VOLLEY||fireworkCapacity()<ROCKET_MIN_VOLLEY){reply(res,429,{error:'reloading'});return;}
@@ -621,7 +621,7 @@ function roomCommand(p,s,res,now){
   for(let j=ready.length-1;j>0;j--){const k=Math.floor(Math.random()*(j+1));[ready[j],ready[k]]=[ready[k],ready[j]];}
   const rects=brRects(),distance=rocketAimDistance(p,aim,rects);
   for(let j=0;j<count;j++){const i=ready[j];launchRocket(p,now,aim,i,distance,rects);slots[i]=now+ROCKET_EMERGE+280+j*90;}
-  reply(res,200,{rocketSlots:slots,rocketAuto:p.rocketAuto===true,accepted:count,serverTime:now});return;
+  reply(res,200,{rocketSlots:slots,rocketAuto:p.rocketAuto===true,rocketAutoVisible:p.rocketAutoVisible===true,accepted:count,serverTime:now});return;
  }
  if(!indoor(p.variant)){reply(res,409,{error:'normal firework indoor only'});return;}
  const aims=Array.isArray(s.aims)?s.aims.slice(0,1):[s];
@@ -721,9 +721,14 @@ function handleV2(s,res,route){
    if(!p.miko&&Array.from(sessionsV2.values()).some(other=>other!==p&&other.miko)){reply(res,409,{error:'avatar in use'});return;}
    p.miko=!p.miko;reply(res,200,{action:'avatar',miko:p.miko,serverTime:now});return;
   }
+  if(shortcut==='rocketAutoDisplay'){
+   p.rocketAutoVisible=!p.rocketAutoVisible;
+   p.rocketAuto=false;p.rocketAutoNext=0;
+   reply(res,200,{action:'rocketAutoDisplay',rocketSlots:rocketSlots(p),rocketAuto:false,rocketAutoVisible:p.rocketAutoVisible,serverTime:now});return;
+  }
   if(shortcut==='rocket'||(typeof s.code==='string'&&s.code.normalize('NFKC')==='ロケ花121')){
     p.rocketSlots=rocketSlots(p).length?[]:Array.from({length:ROCKET_COUNT},(_,i)=>now+ROCKET_EMERGE+i*65);
-    p.rocketLast=0;p.rocketAuto=false;p.rocketAutoNext=0;reply(res,200,{action:'rocket',rocketSlots:p.rocketSlots,rocketAuto:false,serverTime:now});return;
+    p.rocketLast=0;p.rocketAuto=false;p.rocketAutoNext=0;reply(res,200,{action:'rocket',rocketSlots:p.rocketSlots,rocketAuto:false,rocketAutoVisible:p.rocketAutoVisible===true,serverTime:now});return;
    }
   const shortcuts={garden:0,backrooms:2,fun:3,twilight:4};const target=Object.hasOwn(shortcuts,shortcut)?shortcuts[shortcut]:codeMatches(s.code,process.env.SHRINE_GARDEN_CODE)?0:codeMatches(s.code,process.env.SHRINE_REBUILD_CODE)?0:codeMatches(s.code,process.env.SHRINE_BACKROOM_CODE)?2:codeMatches(s.code,process.env.SHRINE_FUN_CODE)?3:codeMatches(s.code,process.env.SHRINE_TWILIGHT_CODE)?4:-1;
   if(target<0){reply(res,403,{error:'code rejected'});return;}
@@ -747,7 +752,7 @@ function handleV2(s,res,route){
  if(!processFloorFall(p,s,now,acceptPos)&&acceptPos){const portal=portalFor(p,s,now);if(portal)beginTravel(p,portal.to,now,portal.arrival,'portal');}
  const all=[...sessionsV2.values()],visible=travelReady(p,now)?all.filter(x=>x!==p&&x.variant===p.variant&&travelReady(x,now)):[];
  const roster=all.filter(x=>x!==p).map(x=>({id:x.id,variant:x.variant,model:x.avatar?.model??0,miko:x.miko===true,moving:!travelReady(x,now)}));
- reply(res,200,{token:id,miko:p.miko===true,players:visible.map(publicV2),count:all.length,roomCount:visible.length+1,roster,world:p.travel,fusuma:{closed:fusumaClosed},noclipFloor:p.variant===0?{day:floorDay(now),id:dailyFloor(now).id}:null,bell:travelReady(p,now)&&p.variant===0?shrineBell:null,pondFeed:travelReady(p,now)&&p.variant===0?pondFeed:null,party:false,serverTime:now,self:{rocketSlots:rocketSlots(p),rocketAuto:p.rocketAuto===true,seat:p.seat,floorFall:p.floorFall||null,life:p.life||0,deadUntil:p.deadUntil||0,pos:p.pos,throwAt:p.throwAt||0,cooldown:p.cooldown||0,immuneUntil:p.immuneUntil||0},room:travelReady(p,now)&&[0,2,3,4].includes(p.variant)?withRoom(p.variant,()=>roomSnapshot(now)):null});
+ reply(res,200,{token:id,miko:p.miko===true,players:visible.map(publicV2),count:all.length,roomCount:visible.length+1,roster,world:p.travel,fusuma:{closed:fusumaClosed},noclipFloor:p.variant===0?{day:floorDay(now),id:dailyFloor(now).id}:null,bell:travelReady(p,now)&&p.variant===0?shrineBell:null,pondFeed:travelReady(p,now)&&p.variant===0?pondFeed:null,party:false,serverTime:now,self:{rocketSlots:rocketSlots(p),rocketAuto:p.rocketAuto===true,rocketAutoVisible:p.rocketAutoVisible===true,seat:p.seat,floorFall:p.floorFall||null,life:p.life||0,deadUntil:p.deadUntil||0,pos:p.pos,throwAt:p.throwAt||0,cooldown:p.cooldown||0,immuneUntil:p.immuneUntil||0},room:travelReady(p,now)&&[0,2,3,4].includes(p.variant)?withRoom(p.variant,()=>roomSnapshot(now)):null});
 }
 const server=http.createServer((req,res)=>{
  const route=(req.url||'/').split('?')[0];
