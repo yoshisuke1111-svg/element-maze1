@@ -5,10 +5,10 @@ const sessions=new Map(),sessionsV2=new Map(),TTL=12000,MAX=32,MAX_V2=12,PORT=Nu
 // entrances; the existing map codes authorize explicit admin moves.
 const MAP_PORTALS=[
  {id:'garden-twilight',from:0,to:4,x:16,z:39,arrival:[0,1.65,82.5],label:'通路',style:'torii'},
- {id:'twilight-garden',from:4,to:0,x:0,z:86,arrival:[16,1.65,36.5],label:'神社へ',style:'forest'},
- {id:'backrooms-garden',from:2,to:0,x:-3.5,z:-5.4,arrival:[0,1.65,64],label:'非常口',style:'exit'},
+ {id:'twilight-garden',from:4,to:0,x:0,z:-180,arrival:[16,1.65,36.5],label:'神社へ',style:'torii'},
+ {id:'backrooms-garden',from:2,to:0,x:45.5,z:-52.5,arrival:[0,1.65,64],label:'神社へ',style:'torii'},
  {id:'backrooms-fun',from:2,to:3,x:45.5,z:42,arrival:[-3.5,1.65,-2],label:'Fun!',style:'party'},
- {id:'fun-backrooms',from:3,to:2,x:-3.5,z:-5.4,arrival:[45.5,1.65,39.4],label:'EXIT',style:'exit'}
+ {id:'fun-backrooms',from:3,to:2,x:-42,z:56,arrival:[45.5,1.65,39.4],label:'Level 0',style:'party'}
 ];
 // One concealed floor panel per JST calendar day, shared by all players.
 // Candidate panels are actual floor tiles in the three sanctuary rooms.
