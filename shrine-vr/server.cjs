@@ -236,10 +236,17 @@ function brClear(a,b,rects,pad=0){return !rects.some(r=>{const t=brRayRect(a,b,r
 const BR_STATIC=brStaticRects(),BR_FEATURES=brFeatureDefs(),FUN_LAYOUT=funLayout(),FUN_STATIC=[...FUN_LAYOUT.walls,...FUN_LAYOUT.tables,...FUN_LAYOUT.chairs];
 let shiftAt=BR_FEATURES.map(()=>0);let roomShiftCount=0,passageShiftCount=0;
 let roomBits=BR_FEATURES.map(()=>0),roomRevision=0,roomEvents=[],fireworks=[],nextShift=0,shiftCursor=0,gameSeq=0,lastGameTick=0;
-const MAX_FIREWORKS=96;
-const ROCKET_COUNT=9,ROCKET_EMERGE=1000;
-const ROCKET_LAYOUT=[[-1.24,.29,.05],[-.62,.14,1.42],[-1.10,.48,-.70],[-.45,.76,.94],[0,.86,-.92],[.45,.76,.94],[1.10,.48,-.70],[.62,.14,1.42],[1.24,.29,.05]];
-function rocketSlots(p){return Array.isArray(p.rocketSlots)?p.rocketSlots:[];}
+const MAX_FIREWORKS=144;
+const ROCKET_COUNT=30,ROCKET_EMERGE=1000,ROCKET_MIN_VOLLEY=7,ROCKET_MAX_VOLLEY=9;
+const ROCKET_LAYOUT=[[-1.05,0.75,0.05],[1.05,0.75,0.05],[-0.82,0.68,0.75],[0.82,0.68,0.75],[-0.44,0.74,1.32],[0.44,0.74,1.32],[-0.45,0.83,-0.82],[0.45,0.83,-0.82],[-0.91,0.65,-0.75],[0.91,0.65,-0.75],[-1.34,0.17,0.02],[1.34,0.17,0.02],[-1.15,0.22,0.85],[1.15,0.22,0.85],[-0.68,0.14,1.44],[0.68,0.14,1.44],[-1.18,0.12,-0.78],[1.18,0.12,-0.78],[-0.55,0.23,-1.24],[0.55,0.23,-1.24],[-0.75,-0.66,0.1],[0.75,-0.66,0.1],[-0.92,-0.39,0.63],[0.92,-0.39,0.63],[-0.76,-0.71,0.91],[0.76,-0.71,0.91],[-0.86,-0.38,-0.65],[0.86,-0.38,-0.65],[-0.69,-0.74,-0.57],[0.69,-0.74,-0.57]];
+function rocketSlots(p){
+ if(!Array.isArray(p.rocketSlots)||!p.rocketSlots.length)return [];
+ if(p.rocketSlots.length!==ROCKET_COUNT){
+  const now=Date.now(),previous=p.rocketSlots;
+  p.rocketSlots=Array.from({length:ROCKET_COUNT},(_,i)=>Number.isFinite(previous[i])?previous[i]:now+ROCKET_EMERGE+(i-previous.length)*65);
+ }
+ return p.rocketSlots;
+}
 function rocketPosition(p,i,now){
  const [x,y,baseZ]=ROCKET_LAYOUT[i],z=baseZ+.05*Math.sin(now*.0017+i*1.27),a=p.yaw||0,c=Math.cos(a),s=Math.sin(a),bob=.037*Math.sin(now*.003+i*1.7);
  return [p.pos[0]+c*x-s*z,(indoor(p.variant)?Math.min(BR_CEILING-.28,p.pos[1]+y+bob):p.pos[1]+y+bob),p.pos[2]-s*x-c*z];
@@ -362,7 +369,7 @@ function withRoom(v,fn){
 function roomSnapshot(now){
  return {enemies:world.variant===3?partygoers.map(e=>({id:e.id,pos:e.pos,yaw:e.yaw,moving:e.moving,chase:e.chase,stunned:e.stun>now})):[],variant:world.variant,revision:roomRevision,bits:roomBits.join(''),shifts:roomShiftCount,passageShifts:passageShiftCount,shots:fireworks.map(q=>({id:q.id,owner:q.owner,pos:q.pos,vel:q.vel,at:q.at,explodeAt:q.explodeAt,bounces:q.bounces||0,bouncePos:q.bouncePos||null,bounceAt:q.bounceAt||0,rocket:q.rocket===true})),events:roomEvents.filter(e=>now-e.at<18000)};
 }
-function killInRoom(p,now){p.deadUntil=now+2600;p.seat=null;p.throwAt=0;p.releaseAt=0;p.pendingThrows=[];if(rocketSlots(p).length)p.rocketSlots=Array.from({length:ROCKET_COUNT},(_,i)=>now+2600+ROCKET_EMERGE+i*115);p.running=false;p.walking=false;return {id:p.id,pos:[p.pos[0],Math.max(.05,p.pos[1]-1.65),p.pos[2]]};}
+function killInRoom(p,now){p.deadUntil=now+2600;p.seat=null;p.throwAt=0;p.releaseAt=0;p.pendingThrows=[];if(rocketSlots(p).length)p.rocketSlots=Array.from({length:ROCKET_COUNT},(_,i)=>now+2600+ROCKET_EMERGE+i*65);p.running=false;p.walking=false;return {id:p.id,pos:[p.pos[0],Math.max(.05,p.pos[1]-1.65),p.pos[2]]};}
 function explodeRoom(q,now,people,rects,hit){
  if(world.variant===3)for(const e of partygoers)if(Math.hypot(e.pos[0]-q.pos[0],e.pos[2]-q.pos[2])<2.8&&brClear(q.pos,[e.pos[0],1,e.pos[2]],rects)){e.stun=now+6000;e.chase=false;e.path=[];e.next=0;}
  const victims=[];for(const p of people){
@@ -371,7 +378,7 @@ function explodeRoom(q,now,people,rects,hit){
   if(p===hit||(brDistance(center,q.pos)<2.15&&brClear(q.pos,center,rects)))victims.push(killInRoom(p,now));
  }
  roomEvents.push({id:++gameSeq,at:now,pos:q.pos.slice(),victims});
- if(roomEvents.length>18)roomEvents.splice(0,roomEvents.length-18);
+ if(roomEvents.length>48)roomEvents.splice(0,roomEvents.length-48);
 }
 function launchRoom(p,now,aim){
  const yaw=aim?.yaw??p.yaw,pitch=Math.max(-.7,Math.min(.6,aim?.pitch??p.pitch)),fx=-Math.sin(yaw),fz=-Math.cos(yaw),rects=brRects(),start=[p.pos[0]+fx*.3,Math.max(.28,Math.min(2.65,p.pos[1]-.26)),p.pos[2]+fz*.3];
@@ -379,12 +386,43 @@ function launchRoom(p,now,aim){
  fireworks.push({id:++gameSeq,owner:p.id,at:now,explodeAt:now+1750,pos:start,bounces:0,bouncePos:null,bounceAt:0,vel:[fx*6.6*Math.cos(pitch),2+Math.sin(pitch)*4.8,fz*6.6*Math.cos(pitch)]});
 }
 
-function launchRocket(p,now,aim,i){
- const a=aim.yaw,b=aim.pitch,dir=[-Math.sin(a)*Math.cos(b),Math.sin(b),-Math.cos(a)*Math.cos(b)];
- let start=rocketPosition(p,i,now),rects=brRects();
+function rocketAimDistance(p,aim,rects){
+ const c=Math.cos(aim.pitch),dir=[-Math.sin(aim.yaw)*c,Math.sin(aim.pitch),-Math.cos(aim.yaw)*c];
+ let distance=Number.isFinite(aim.distance)?Math.max(.8,Math.min(43.2,aim.distance)):30;
+ const end=p.pos.map((x,i)=>x+dir[i]*distance);
+ let nearest=1;for(const r of rects){const t=brRayRect(p.pos,end,r);if(t!==null&&t>.002&&t<nearest)nearest=t;}
+ return Math.max(.8,distance*nearest);
+}
+function rocketSpreadTarget(origin,aim,distance,random=Math.random){
+ const a=aim.yaw,b=aim.pitch,c=Math.cos(b),dir=[-Math.sin(a)*c,Math.sin(b),-Math.cos(a)*c],right=[Math.cos(a),0,-Math.sin(a)],up=[Math.sin(a)*Math.sin(b),c,Math.cos(a)*Math.sin(b)];
+ const radius=Math.sqrt(random()),angle=random()*Math.PI*2;
+ return origin.map((v,k)=>v+dir[k]*distance+radius*(right[k]*Math.cos(angle)+up[k]*Math.sin(angle)));
+}
+function launchRocket(p,now,aim,i,distance,rects=brRects()){
+ let start=rocketPosition(p,i,now);
  if(!brClear(p.pos,start,rects,.075))start=p.pos.slice();
- const target=p.pos.map((v,k)=>v+dir[k]*30),v=target.map((v,k)=>v-start[k]),len=Math.hypot(...v)||1;
+ const target=rocketSpreadTarget(p.pos,aim,distance??rocketAimDistance(p,aim,rects)),v=target.map((x,k)=>x-start[k]),len=Math.hypot(...v)||1;
  fireworks.push({id:++gameSeq,owner:p.id,at:now,explodeAt:now+2700,pos:start,vel:v.map(x=>x/len*16),rocket:true,bounces:0});
+}
+function steerRocket(q,dt,rects,people,enemies,now){
+ if(dt<=0)return;
+ const candidates=[];
+ for(const p of people)if(p.id!==q.owner&&!p.deadUntil&&!(p.immuneUntil>now)&&effectPositionOK(p.pos,world.variant))candidates.push({key:'p:'+p.id,point:[p.pos[0],p.pos[1]-.60,p.pos[2]]});
+ for(const e of enemies)if(Array.isArray(e.pos))candidates.push({key:'e:'+e.id,point:[e.pos[0],1.05,e.pos[2]]});
+ const distance=t=>brDistance(q.pos,t.point),visible=t=>brClear(q.pos,t.point,rects,.015);
+ let target=q.homingKey?candidates.find(t=>t.key===q.homingKey&&visible(t)):null;
+ if(!target){
+  let best=3.000001;
+  for(const t of candidates){const d=distance(t);if(d<best&&visible(t)){target=t;best=d;}}
+ }
+ if(!target){q.homingKey=null;return;}
+ q.homingKey=target.key;
+ const delta=target.point.map((v,i)=>v-q.pos[i]),len=Math.hypot(...delta),speed=Math.hypot(...q.vel)||16;
+ if(len<.01)return;
+ // Game-only steering, retaining speed and swept collision handling.
+ const desired=delta.map(v=>v/len),current=q.vel.map(v=>v/speed),blend=Math.min(1,dt*18);
+ const mixed=current.map((v,i)=>v*(1-blend)+desired[i]*blend),m=Math.hypot(...mixed);
+ q.vel=(m>1e-6?mixed.map(v=>v/m):desired).map(v=>v*speed);
 }
 function brWallImpact(a,d,r,pad=.075){
  let enter=-Infinity,exit=Infinity,normal=null;
@@ -447,6 +485,7 @@ function shotTouchesPlayer(path,p){
 }
 
 function advanceRocket(q,dt,rects,people,now){
+ steerRocket(q,dt,rects,people,world.variant===3?partygoers:[],now);
  const a=q.pos.slice(),d=q.vel.map(v=>v*dt);let best=1,impact=false,victim=null;
  const consider=(t,p=null)=>{if(t!==null&&t>=0&&t<=best){best=t;impact=true;victim=p;}};
  for(const r of rects){const hit=brWallImpact(a,d,r,.055);if(hit)consider(hit.t);}
@@ -519,9 +558,11 @@ function roomCommand(p,s,res,now){
   const slots=rocketSlots(p),aim=s.aim;
   if(!slots.length||!validAim(aim)){reply(res,403,{error:'rocket mode required'});return;}
   const ready=slots.map((t,i)=>({t,i})).filter(o=>o.t<=now).map(o=>o.i);
-  if((p.rocketLast||0)>now-350||ready.length<2||fireworkCapacity()<2){reply(res,429,{error:'reloading'});return;}
-  const count=Math.min(ready.length,fireworkCapacity(),2+(Math.random()<.5?1:0));p.rocketLast=now;
-  for(let j=0;j<count;j++){const i=ready[j];launchRocket(p,now,aim,i);slots[i]=now+ROCKET_EMERGE+280+j*135;}
+  if((p.rocketLast||0)>now-350||ready.length<ROCKET_MIN_VOLLEY||fireworkCapacity()<ROCKET_MIN_VOLLEY){reply(res,429,{error:'reloading'});return;}
+  const count=Math.min(ready.length,fireworkCapacity(),ROCKET_MIN_VOLLEY+Math.floor(Math.random()*(ROCKET_MAX_VOLLEY-ROCKET_MIN_VOLLEY+1)));p.rocketLast=now;
+  for(let j=ready.length-1;j>0;j--){const k=Math.floor(Math.random()*(j+1));[ready[j],ready[k]]=[ready[k],ready[j]];}
+  const rects=brRects(),distance=rocketAimDistance(p,aim,rects);
+  for(let j=0;j<count;j++){const i=ready[j];launchRocket(p,now,aim,i,distance,rects);slots[i]=now+ROCKET_EMERGE+280+j*90;}
   reply(res,200,{rocketSlots:slots,accepted:count,serverTime:now});return;
  }
  if(!indoor(p.variant)){reply(res,409,{error:'normal firework indoor only'});return;}
@@ -623,7 +664,7 @@ function handleV2(s,res,route){
    p.miko=!p.miko;reply(res,200,{action:'avatar',miko:p.miko,serverTime:now});return;
   }
   if(shortcut==='rocket'||(typeof s.code==='string'&&s.code.normalize('NFKC')==='ロケ花121')){
-    p.rocketSlots=rocketSlots(p).length?[]:Array.from({length:ROCKET_COUNT},(_,i)=>now+ROCKET_EMERGE+i*115);
+    p.rocketSlots=rocketSlots(p).length?[]:Array.from({length:ROCKET_COUNT},(_,i)=>now+ROCKET_EMERGE+i*65);
     p.rocketLast=0;reply(res,200,{action:'rocket',rocketSlots:p.rocketSlots,serverTime:now});return;
    }
   const shortcuts={garden:0,backrooms:2,fun:3,twilight:4};const target=Object.hasOwn(shortcuts,shortcut)?shortcuts[shortcut]:codeMatches(s.code,process.env.SHRINE_GARDEN_CODE)?0:codeMatches(s.code,process.env.SHRINE_REBUILD_CODE)?0:codeMatches(s.code,process.env.SHRINE_BACKROOM_CODE)?2:codeMatches(s.code,process.env.SHRINE_FUN_CODE)?3:codeMatches(s.code,process.env.SHRINE_TWILIGHT_CODE)?4:-1;
