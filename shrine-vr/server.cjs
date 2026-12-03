@@ -238,10 +238,10 @@ let shiftAt=BR_FEATURES.map(()=>0);let roomShiftCount=0,passageShiftCount=0;
 let roomBits=BR_FEATURES.map(()=>0),roomRevision=0,roomEvents=[],fireworks=[],nextShift=0,shiftCursor=0,gameSeq=0,lastGameTick=0;
 const MAX_FIREWORKS=96;
 const ROCKET_COUNT=9,ROCKET_EMERGE=1000;
-const ROCKET_LAYOUT=[[-.83,.38,.05],[-1.01,.09,.26],[-.68,.65,.02],[-.37,.78,-.25],[0,.83,-.38],[.37,.78,-.25],[.68,.65,.02],[.83,.38,.05],[1.01,.09,.26]];
+const ROCKET_LAYOUT=[[-.91,.32,.50],[-.62,.14,1.42],[-1.0,.48,-.58],[-.38,.76,.94],[0,.86,-.92],[.38,.76,.94],[1.0,.48,-.58],[.62,.14,1.42],[.91,.32,.50]];
 function rocketSlots(p){return Array.isArray(p.rocketSlots)?p.rocketSlots:[];}
 function rocketPosition(p,i,now){
- const [x,y,z]=ROCKET_LAYOUT[i],a=p.yaw||0,c=Math.cos(a),s=Math.sin(a),bob=.037*Math.sin(now*.003+i*1.7);
+ const [x,y,baseZ]=ROCKET_LAYOUT[i],z=baseZ+.05*Math.sin(now*.0017+i*1.27),a=p.yaw||0,c=Math.cos(a),s=Math.sin(a),bob=.037*Math.sin(now*.003+i*1.7);
  return [p.pos[0]+c*x-s*z,Math.min(BR_CEILING-.28,p.pos[1]+y+bob),p.pos[2]-s*x-c*z];
 }
 function fireworkCapacity(){let pending=0;for(const p of sessionsV2.values())if(p.variant===world.variant&&p.ready)pending+=(p.pendingThrows||[]).length+(p.releaseAt?1:0);return Math.max(0,MAX_FIREWORKS-fireworks.length-pending);}
