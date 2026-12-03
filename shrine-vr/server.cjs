@@ -13,7 +13,7 @@ const MAP_PORTALS=[
 // One concealed floor panel per JST calendar day, shared by all players.
 // Candidate panels are actual floor tiles in the three sanctuary rooms.
 const SHRINE_INTERIOR={sx:1.85,sz:1.55,originZ:-8.69,x0:-4.4,z0:-14.75,dx:.88,dz:.66,cols:10,rows:5,y:1.105};
-const NOCLIP_SPOTS=[[1,1],[4,1],[8,1],[1,3],[4,3],[8,3]].map(([col,row],id)=>{
+const NOCLIP_SPOTS=[[0,1],[9,1],[0,2],[9,2],[0,4],[9,4]].map(([col,row],id)=>{
  const a=SHRINE_INTERIOR;
  return {id,col,row,x:(a.x0+(col+.5)*a.dx)*a.sx,z:a.originZ+(a.z0+(row+.5)*a.dz-a.originZ)*a.sz,hx:(a.dx-.016)*a.sx/2,hz:(a.dz-.016)*a.sz/2,y:a.y};
 });
@@ -470,9 +470,9 @@ function tickBackrooms(now=Date.now()){
  const rects=brRects(),live=[];
  for(const q of fireworks){
   if(q.rocket){if(advanceRocket(q,dt,rects,people,now))live.push(q);continue;}
-  const path=advanceFirework(q,dt,rects,now);
-  const hit=people.find(p=>!p.deadUntil&&p.immuneUntil<=now&&(p.id!==q.owner||now-q.at>350)&&shotTouchesPlayer(path,p));
-  if(hit||now>=q.explodeAt)explodeRoom(q,now,people,rects,hit);else live.push(q);
+  advanceFirework(q,dt,rects,now);
+  // Ordinary fireworks use their existing fuse timer only; rockets retain impact bursts.
+  if(now>=q.explodeAt)explodeRoom(q,now,people,rects,null);else live.push(q);
  }
  fireworks=live;roomEvents=roomEvents.filter(e=>now-e.at<18000);
 }
@@ -565,15 +565,19 @@ function handleV2(s,res,route){
  if(route==='/api/rebuild-v2'){
   const p=sessionsV2.get(token);if(!p){reply(res,403,{error:'join first'});return;}
   if(now-(p.lastCode||0)<1200){reply(res,429,{error:'try again later'});return;}p.lastCode=now;
-  if(codeMatches(s.code,process.env.SHRINE_MIKO_CODE)){
+  if(codeMatches(s.code,process.env.SHRINE_MENU_CODE||'2512639104121')){p.secretMenu=!p.secretMenu;reply(res,200,{action:'menu',open:p.secretMenu,serverTime:now});return;}
+  const shortcut=typeof s.menuAction==='string'?s.menuAction:'';
+  if(shortcut&&!p.secretMenu){reply(res,403,{error:'menu locked'});return;}
+  if(shortcut==='lock'){p.secretMenu=false;reply(res,200,{action:'menu',open:false,serverTime:now});return;}
+  if(shortcut==='avatar'||codeMatches(s.code,process.env.SHRINE_MIKO_CODE)){
    if(!p.miko&&Array.from(sessionsV2.values()).some(other=>other!==p&&other.miko)){reply(res,409,{error:'avatar in use'});return;}
    p.miko=!p.miko;reply(res,200,{action:'avatar',miko:p.miko,serverTime:now});return;
   }
-  if(typeof s.code==='string'&&s.code.normalize('NFKC')==='ロケ花121'){
+  if(shortcut==='rocket'||(typeof s.code==='string'&&s.code.normalize('NFKC')==='ロケ花121')){
     p.rocketSlots=rocketSlots(p).length?[]:Array.from({length:ROCKET_COUNT},(_,i)=>now+ROCKET_EMERGE+i*115);
     p.rocketLast=0;reply(res,200,{action:'rocket',rocketSlots:p.rocketSlots,serverTime:now});return;
    }
-  const target=codeMatches(s.code,process.env.SHRINE_GARDEN_CODE)?0:codeMatches(s.code,process.env.SHRINE_REBUILD_CODE)?0:codeMatches(s.code,process.env.SHRINE_BACKROOM_CODE)?2:codeMatches(s.code,process.env.SHRINE_FUN_CODE)?3:codeMatches(s.code,process.env.SHRINE_TWILIGHT_CODE)?4:-1;
+  const shortcuts={garden:0,backrooms:2,fun:3,twilight:4};const target=Object.hasOwn(shortcuts,shortcut)?shortcuts[shortcut]:codeMatches(s.code,process.env.SHRINE_GARDEN_CODE)?0:codeMatches(s.code,process.env.SHRINE_REBUILD_CODE)?0:codeMatches(s.code,process.env.SHRINE_BACKROOM_CODE)?2:codeMatches(s.code,process.env.SHRINE_FUN_CODE)?3:codeMatches(s.code,process.env.SHRINE_TWILIGHT_CODE)?4:-1;
   if(target<0){reply(res,403,{error:'code rejected'});return;}
   const result=adminMove(p,s,target,now);
   if(!result){reply(res,400,{error:'invalid target'});return;}
