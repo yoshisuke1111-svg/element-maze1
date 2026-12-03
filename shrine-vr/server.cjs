@@ -1,8 +1,54 @@
 'use strict';
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const sessions=new Map(),sessionsV2=new Map(),TTL=12000,MAX=32,MAX_V2=12,PORT=Number(process.env.PORT)||3000;
-let world={variant:0,fromVariant:0,revision:0,startsAt:0,duration:6000};
-let shrineBell={seq:0,at:0},pondFeed={seq:0,at:0,x:25,z:19};
+// Each session owns its map and transition. Portals are fixed world-space
+// entrances; the existing map codes authorize explicit admin moves.
+const MAP_PORTALS=[
+ {id:'garden-bamboo',from:0,to:1,x:-16,z:39,arrival:[-16,1.65,36.5],label:'竹林',style:'torii'},
+ {id:'bamboo-garden',from:1,to:0,x:-16,z:39,arrival:[-16,1.65,36.5],label:'庭園',style:'torii'},
+ {id:'garden-twilight',from:0,to:4,x:16,z:39,arrival:[0,1.65,82.5],label:'黄昏の一本道',style:'torii'},
+ {id:'twilight-garden',from:4,to:0,x:0,z:86,arrival:[16,1.65,36.5],label:'神社へ',style:'forest'},
+ {id:'twilight-backrooms',from:4,to:2,x:0,z:-181,arrival:[-3.5,1.65,-2],label:'バックルーム',style:'door'},
+ {id:'backrooms-twilight',from:2,to:4,x:-3.5,z:-5.4,arrival:[0,1.65,-177.5],label:'非常口',style:'exit'},
+ {id:'backrooms-fun',from:2,to:3,x:38.5,z:38.5,arrival:[-3.5,1.65,-2],label:'PARTY →',style:'party'},
+ {id:'fun-backrooms',from:3,to:2,x:-3.5,z:-5.4,arrival:[38.5,1.65,40.8],label:'EXIT',style:'exit'}
+];
+let travelSeq=0;
+function mapSpawn(v){return v===4?[0,1.65,83]:v===2||v===3?[-3.5,1.65,-3.5]:[0,1.65,24];}
+function travelReady(p,now){return !!p?.ready&&!!p.travel&&now>=p.travel.startsAt+p.travel.duration;}
+function initializeTravel(p){p.variant=0;p.pos=mapSpawn(0);p.yaw=0;p.pitch=0;p.ready=false;p.travel={variant:0,fromVariant:0,revision:++travelSeq,startsAt:0,duration:0,arrival:p.pos.slice(),reason:'join'};}
+function beginTravel(p,target,now,arrival=mapSpawn(target),reason='admin'){
+ if(![0,1,2,3,4].includes(target)||p.variant===target||p.travel?.startsAt>0&&now<p.travel.startsAt+p.travel.duration)return false;
+ const from=p.variant,portal=reason==='portal',startsAt=now+450,duration=portal?3600:8400;
+ p.travel={variant:target,fromVariant:from,revision:++travelSeq,startsAt,duration,arrival:arrival.slice(),reason};
+ p.variant=target;p.pos=arrival.slice();p.ready=false;p.portalLock=startsAt+duration+1600;
+ Object.assign(p,{seat:null,deadUntil:0,throwAt:0,releaseAt:0,pendingThrows:[],normalAim:null,cooldown:0,immuneUntil:startsAt+duration+3200,running:false,walking:false,fly:false,lastSpawn:null,voiceUntil:0,voiceMic:false,voiceInbox:[],voiceSeen:new Map()});
+ return true;
+}
+function portalFor(p,s,now){
+ if(!travelReady(p,now)||p.deadUntil||p.fly||p.seat!==null&&p.seat!==undefined||now<(p.portalLock||0)||typeof s.portal!=='string')return null;
+ const q=MAP_PORTALS.find(q=>q.id===s.portal&&q.from===p.variant);
+ if(!q||p.pos[1]<1.15||p.pos[1]>2.25||Math.hypot(p.pos[0]-q.x,p.pos[2]-q.z)>1.35)return null;
+ return q;
+}
+function acceptTravelState(p,s,now){
+ const w=p.travel;
+ if(now<w.startsAt+w.duration||s.variant!==w.variant||s.travelRevision!==w.revision)return false;
+ p.ready=true;return true;
+}
+function adminMove(p,s,target,now){
+ const scope=s.scope===undefined?'self':s.scope;
+ if(!['self','one','all'].includes(scope))return null;
+ const people=scope==='self'?[p]:scope==='all'?[...sessionsV2.values()]:[...sessionsV2.values()].filter(q=>q.id===s.target);
+ if(!people.length)return null;
+ let moved=0,unchanged=0,busy=0;
+ for(const q of people){if(q.variant===target){unchanged++;continue;}if(beginTravel(q,target,now))moved++;else busy++;}
+ return {moved,unchanged,busy,scope,world:p.travel};
+}
+
+// `world` is a synchronous physics context, never a global player destination.
+let world={variant:2,fromVariant:2,revision:0,startsAt:0,duration:0};
+const shrineBells=[{seq:0,at:0},{seq:0,at:0}];let pondFeed={seq:0,at:0,x:25,z:19};
 const SHRINE_BENCHES=[[-21,12,-1], [21,12,-1],[-9,25,-1],[9,25,-1],[-18,34,-1],[18,34,-1],[-28,26,-1],[25,28,-1],[25,20.7,1],[25,17.3,1]];
 function shrineSeat(id,variant){
  if(!Number.isInteger(id)||id<0||id>=SHRINE_BENCHES.length*2||variant>1||variant<0)return null;
@@ -147,10 +193,10 @@ function brClear(a,b,rects,pad=0){return !rects.some(r=>{const t=brRayRect(a,b,r
 
 
 const BR_STATIC=brStaticRects(),BR_FEATURES=brFeatureDefs(),FUN_LAYOUT=funLayout(),FUN_STATIC=[...FUN_LAYOUT.walls,...FUN_LAYOUT.tables,...FUN_LAYOUT.chairs];
-const shiftAt=BR_FEATURES.map(()=>0);let roomShiftCount=0,passageShiftCount=0;
+let shiftAt=BR_FEATURES.map(()=>0);let roomShiftCount=0,passageShiftCount=0;
 let roomBits=BR_FEATURES.map(()=>0),roomRevision=0,roomEvents=[],fireworks=[],nextShift=0,shiftCursor=0,gameSeq=0,lastGameTick=0;
 const MAX_FIREWORKS=96;
-function fireworkCapacity(){let pending=0;for(const p of sessionsV2.values())pending+=(p.pendingThrows||[]).length+(p.releaseAt?1:0);return Math.max(0,MAX_FIREWORKS-fireworks.length-pending);}
+function fireworkCapacity(){let pending=0;for(const p of sessionsV2.values())if(p.variant===world.variant&&p.ready)pending+=(p.pendingThrows||[]).length+(p.releaseAt?1:0);return Math.max(0,MAX_FIREWORKS-fireworks.length-pending);}
 function brRects(variant=world.variant){return variant===3?FUN_STATIC:BR_STATIC.concat(BR_FEATURES.map((f,i)=>f.positions[roomBits[i]]));}
 function roomActive(now){return indoor(world.variant)&&now>=world.startsAt+world.duration;}
 function brSpawn(p,people=[],now=Date.now(),random=Math.random){
@@ -235,8 +281,15 @@ function tickPartygoers(now,dt,people){
   for(const p of alive)if(!p.deadUntil&&Math.hypot(e.pos[0]-p.pos[0],e.pos[2]-p.pos[2])<.8&&brClear([e.pos[0],1,e.pos[2]],[p.pos[0],1,p.pos[2]],FUN_STATIC)){killInRoom(p,now);e.stun=now+1200;e.chase=false;e.goal=null;e.path=[];break;}
  }
 }
-function clearBackroomGame(){partygoers=[];
- fireworks=[];roomEvents=[];for(const p of sessionsV2.values()){p.deadUntil=0;p.throwAt=0;p.releaseAt=0;p.pendingThrows=[];p.cooldown=0;p.immuneUntil=0;p.running=false;}
+// Independent physics state for the two indoor worlds. All uses of the
+// context are synchronous; no await or callbacks can interleave the swap.
+const roomStates=new Map([2,3].map(v=>[v,{shiftAt:BR_FEATURES.map(()=>0),roomShiftCount:0,passageShiftCount:0,roomBits:BR_FEATURES.map(()=>0),roomRevision:0,roomEvents:[],fireworks:[],nextShift:0,shiftCursor:0,gameSeq:0,lastGameTick:0,partygoers:[]}]));
+function captureRoom(){return {shiftAt,roomShiftCount,passageShiftCount,roomBits,roomRevision,roomEvents,fireworks,nextShift,shiftCursor,gameSeq,lastGameTick,partygoers};}
+function loadRoom(c){({shiftAt,roomShiftCount,passageShiftCount,roomBits,roomRevision,roomEvents,fireworks,nextShift,shiftCursor,gameSeq,lastGameTick,partygoers}=c);}
+function withRoom(v,fn){
+ const target=roomStates.get(v);if(!target)throw Error('invalid physics room');
+ const previous=world,old=captureRoom();world={variant:v,fromVariant:v,startsAt:0,duration:0};loadRoom(target);
+ try{return fn();}finally{roomStates.set(v,captureRoom());loadRoom(old);world=previous;}
 }
 function roomSnapshot(now){
  return {enemies:world.variant===3?partygoers.map(e=>({id:e.id,pos:e.pos,yaw:e.yaw,moving:e.moving,chase:e.chase,stunned:e.stun>now})):[],variant:world.variant,revision:roomRevision,bits:roomBits.join(''),shifts:roomShiftCount,passageShifts:passageShiftCount,shots:fireworks.map(q=>({id:q.id,owner:q.owner,pos:q.pos,vel:q.vel,at:q.at,explodeAt:q.explodeAt,bounces:q.bounces||0,bouncePos:q.bouncePos||null,bounceAt:q.bounceAt||0})),events:roomEvents.filter(e=>now-e.at<18000)};
@@ -321,7 +374,7 @@ function shotTouchesPlayer(path,p){
 function tickBackrooms(now=Date.now()){
  const dt=Math.min(.1,Math.max(0,(now-(lastGameTick||now))/1000));lastGameTick=now;
  if(!roomActive(now))return;
- const people=[...sessionsV2.values()].filter(p=>p.variant===world.variant&&now-p.seen<TTL&&p.pos&&brPositionOK(p.pos));
+ const people=[...sessionsV2.values()].filter(p=>p.variant===world.variant&&travelReady(p,now)&&now-p.seen<TTL&&p.pos&&brPositionOK(p.pos));
  for(const p of people){
   if(p.deadUntil&&p.deadUntil<=now){p.deadUntil=0;p.life=(p.life||0)+1;p.pos=brSpawn(p,people,now);p.immuneUntil=now+3200;p.fly=false;p.walking=false;p.running=false;}
   if(p.releaseAt&&now>=p.releaseAt&&!p.deadUntil){p.releaseAt=0;launchRoom(p,now,p.normalAim);p.normalAim=null;}
@@ -338,7 +391,7 @@ function tickBackrooms(now=Date.now()){
 }
 function validAim(a){return a&&Number.isFinite(a.yaw)&&Math.abs(a.yaw)<=Math.PI+.001&&Number.isFinite(a.pitch)&&Math.abs(a.pitch)<=Math.PI/2+.001;}
 function roomCommand(p,s,res,now){
- if(!roomActive(now)||p.variant!==world.variant||!brPositionOK(p.pos)||p.deadUntil){reply(res,409,{error:'not available'});return;}
+ if(!roomActive(now)||!travelReady(p,now)||p.variant!==world.variant||!brPositionOK(p.pos)||p.deadUntil){reply(res,409,{error:'not available'});return;}
  const aims=Array.isArray(s.aims)?s.aims.slice(0,8):[s];
  if(!aims.length||!aims.every(validAim)){reply(res,400,{error:'invalid aim'});return;}
  const fireworkParty=p.fireworkParty===true;
@@ -359,8 +412,8 @@ function roomCommand(p,s,res,now){
 // Voice signaling only: audio travels via WebRTC, never through this server.
 const VOICE_RANGE=24,VOICE_TTL=4500,VOICE_MSG_TTL=20000;
 let voiceSeq=0;
-function voiceActive(p,now){return !!p&&p.voiceUntil>now&&now-p.seen<TTL&&p.variant===world.variant&&now>=world.startsAt+world.duration&&!p.deadUntil&&Array.isArray(p.pos);}
-function voiceNear(a,b,now){return a!==b&&voiceActive(a,now)&&voiceActive(b,now)&&Math.hypot(a.pos[0]-b.pos[0],a.pos[1]-b.pos[1],a.pos[2]-b.pos[2])<=VOICE_RANGE;}
+function voiceActive(p,now){return !!p&&p.voiceUntil>now&&now-p.seen<TTL&&travelReady(p,now)&&!p.deadUntil&&Array.isArray(p.pos);}
+function voiceNear(a,b,now){return a!==b&&a.variant===b.variant&&voiceActive(a,now)&&voiceActive(b,now)&&Math.hypot(a.pos[0]-b.pos[0],a.pos[1]-b.pos[1],a.pos[2]-b.pos[2])<=VOICE_RANGE;}
 function cleanVoiceSignal(m){
  if(!m||typeof m.to!=='string'||m.to.length>80||typeof m.call!=='string'||!/^[a-z0-9-]{8,80}$/i.test(m.call)||typeof m.mid!=='string'||!/^[a-z0-9-]{8,80}$/i.test(m.mid))return null;
  const {to,call,mid,kind}=m;
@@ -405,12 +458,12 @@ function handleV2(s,res,route){
  const now=Date.now();prune(now);
  const token=typeof s.token==='string'?s.token:'';
  if(route==='/api/voice-v2'){const p=sessionsV2.get(token);if(!p){reply(res,403,{error:'join first'});return;}voiceCommand(p,s,res,now);return;}
- if(route==='/api/firework-v2'){const p=sessionsV2.get(token);if(!p){reply(res,403,{error:'join first'});return;}roomCommand(p,s,res,now);return;}
+ if(route==='/api/firework-v2'){const p=sessionsV2.get(token);if(!p){reply(res,403,{error:'join first'});return;}if(!indoor(p.variant)||!travelReady(p,now)){reply(res,409,{error:'not available'});return;}withRoom(p.variant,()=>roomCommand(p,s,res,now));return;}
  if(route==='/api/bell-v2'){
   const p=sessionsV2.get(token);if(!p){reply(res,403,{error:'join first'});return;}
-  if(world.variant>1||now<world.startsAt+world.duration||!bellReach(p)){reply(res,409,{error:'not near bell'});return;}
-  if(now-shrineBell.at<1100){reply(res,429,{error:'bell ringing'});return;}
-  shrineBell={seq:shrineBell.seq+1,at:now};reply(res,200,{bell:shrineBell,serverTime:now});return;
+  if(!travelReady(p,now)||!bellReach(p)){reply(res,409,{error:'not near bell'});return;}
+  const bell=shrineBells[p.variant];if(now-bell.at<1100){reply(res,429,{error:'bell ringing'});return;}
+  shrineBells[p.variant]={seq:bell.seq+1,at:now};reply(res,200,{bell:shrineBells[p.variant],serverTime:now});return;
  }
  if(route==='/api/rebuild-v2'){
   const p=sessionsV2.get(token);if(!p){reply(res,403,{error:'join first'});return;}
@@ -425,24 +478,27 @@ function handleV2(s,res,route){
   }
   const target=codeMatches(s.code,process.env.SHRINE_GARDEN_CODE)?0:codeMatches(s.code,process.env.SHRINE_REBUILD_CODE)?1:codeMatches(s.code,process.env.SHRINE_BACKROOM_CODE)?2:codeMatches(s.code,process.env.SHRINE_FUN_CODE)?3:codeMatches(s.code,process.env.SHRINE_TWILIGHT_CODE)?4:-1;
   if(target<0){reply(res,403,{error:'code rejected'});return;}
-  if(now<world.startsAt+world.duration+500){reply(res,409,{error:'world is changing'});return;}
-  if(target===world.variant){reply(res,200,{action:'world',world,serverTime:now,unchanged:true});return;}
-  clearBackroomGame();for(const o of sessionsV2.values())o.seat=null;pondFeed={seq:pondFeed.seq+1,at:0,x:25,z:19};world={variant:target,fromVariant:world.variant,revision:world.revision+1,startsAt:now+1600,duration:8400};
-  reply(res,200,{action:'world',world,serverTime:now});return;
+  const result=adminMove(p,s,target,now);
+  if(!result){reply(res,400,{error:'invalid target'});return;}
+  reply(res,200,{action:'world',...result,serverTime:now});return;
  }
  if(!validState(s)||!validAvatar(s.avatar)){reply(res,400,{error:'invalid state'});return;}
  let p=sessionsV2.get(token),id=token;
- if(!p){if(sessionsV2.size>=MAX_V2){reply(res,503,{error:'room full'});return;}id=crypto.randomUUID();p={id:crypto.randomUUID(),seen:now,last:0,life:0,deadUntil:0,immuneUntil:now+2000,throwAt:0,releaseAt:0,pendingThrows:[],cooldown:0,fireworkParty:false};sessionsV2.set(id,p);}
+ if(!p){if(sessionsV2.size>=MAX_V2){reply(res,503,{error:'room full'});return;}id=crypto.randomUUID();p={id:crypto.randomUUID(),seen:now,last:0,life:0,deadUntil:0,immuneUntil:now+2000,throwAt:0,releaseAt:0,pendingThrows:[],cooldown:0,fireworkParty:false};initializeTravel(p);sessionsV2.set(id,p);}
  if(now-p.last<75){reply(res,429,{error:'rate limit'});return;}
- const actualVariant=now<world.startsAt+world.duration/2?world.fromVariant:world.variant;
- const variant=[0,1,2,3,4].includes(s.variant)?s.variant:actualVariant;
- const acceptPos=!p.deadUntil&&(s.life===undefined||s.life===p.life||!p.pos||variant!==p.variant);
+ const ready=acceptTravelState(p,s,now),variant=p.variant;
+ const acceptPos=ready&&!p.deadUntil&&(s.life===undefined||s.life===p.life||!p.pos);
  if(acceptPos){p.pos=s.pos;p.yaw=s.yaw;p.pitch=s.pitch;}
- p.seat=acceptShrineSeat(p,s,variant,actualVariant);
- if(p.seat!==null){const q=shrineSeat(p.seat,variant);p.pos=[q.x,q.eye,q.z];}
- if(acceptPos)acceptPondFeed(p,s,variant,actualVariant,now);
- Object.assign(p,{walking:!p.deadUntil&&s.walking,fly:!p.deadUntil&&s.fly,running:indoor(variant)&&!p.deadUntil&&s.running===true,viewMode:s.viewMode==='third'?'third':s.viewMode==='first'||s.viewMode==='vr'?s.viewMode:'third',avatar:cleanAvatar(s.avatar),variant,seen:now,last:now});
- reply(res,200,{token:id,miko:p.miko===true,players:Array.from(sessionsV2.values()).filter(x=>x!==p).map(publicV2),count:sessionsV2.size,world,bell:shrineBell,pondFeed,party:p.fireworkParty===true,serverTime:now,self:{seat:p.seat,life:p.life||0,deadUntil:p.deadUntil||0,pos:p.pos,throwAt:p.throwAt||0,cooldown:p.cooldown||0,immuneUntil:p.immuneUntil||0},room:indoor(world.variant)||indoor(world.fromVariant)?roomSnapshot(now):null});
+ if(ready){
+  p.seat=acceptShrineSeat(p,s,variant,variant);
+  if(p.seat!==null){const q=shrineSeat(p.seat,variant);p.pos=[q.x,q.eye,q.z];}
+  if(acceptPos)acceptPondFeed(p,s,variant,variant,now);
+ }else p.seat=null;
+ Object.assign(p,{walking:ready&&!p.deadUntil&&s.walking,fly:ready&&!p.deadUntil&&s.fly,running:ready&&indoor(variant)&&!p.deadUntil&&s.running===true,viewMode:s.viewMode==='third'?'third':s.viewMode==='first'||s.viewMode==='vr'?s.viewMode:'third',avatar:cleanAvatar(s.avatar),seen:now,last:now});
+ if(acceptPos){const portal=portalFor(p,s,now);if(portal)beginTravel(p,portal.to,now,portal.arrival,'portal');}
+ const all=[...sessionsV2.values()],visible=travelReady(p,now)?all.filter(x=>x!==p&&x.variant===p.variant&&travelReady(x,now)):[];
+ const roster=all.filter(x=>x!==p).map(x=>({id:x.id,variant:x.variant,model:x.avatar?.model??0,miko:x.miko===true,moving:!travelReady(x,now)}));
+ reply(res,200,{token:id,miko:p.miko===true,players:visible.map(publicV2),count:all.length,roomCount:visible.length+1,roster,world:p.travel,bell:travelReady(p,now)&&p.variant<=1?shrineBells[p.variant]:null,pondFeed:travelReady(p,now)&&p.variant===0?pondFeed:null,party:p.fireworkParty===true,serverTime:now,self:{seat:p.seat,life:p.life||0,deadUntil:p.deadUntil||0,pos:p.pos,throwAt:p.throwAt||0,cooldown:p.cooldown||0,immuneUntil:p.immuneUntil||0},room:travelReady(p,now)&&indoor(p.variant)?withRoom(p.variant,()=>roomSnapshot(now)):null});
 }
 const server=http.createServer((req,res)=>{
  const route=(req.url||'/').split('?')[0];
@@ -466,7 +522,7 @@ const server=http.createServer((req,res)=>{
   reply(res,200,{token,players,count:sessions.size});
  }catch(e){reply(res,400,{error:'bad request'});}});
 });
-const gameTimer=setInterval(tickBackrooms,50);gameTimer.unref();
+const gameTimer=setInterval(()=>{const now=Date.now();for(const v of [2,3])withRoom(v,()=>tickBackrooms(now));},50);gameTimer.unref();
 server.requestTimeout=10000;server.headersTimeout=10000;
 if(require.main===module)server.listen(PORT,'0.0.0.0',()=>console.log('Shrine VR listening on '+PORT));
 module.exports={server,validState,prune,sessions};
