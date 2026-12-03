@@ -4,8 +4,6 @@ const sessions=new Map(),sessionsV2=new Map(),TTL=12000,MAX=32,MAX_V2=12,PORT=Nu
 // Each session owns its map and transition. Portals are fixed world-space
 // entrances; the existing map codes authorize explicit admin moves.
 const MAP_PORTALS=[
- {id:'garden-bamboo',from:0,to:1,x:-16,z:39,arrival:[-16,1.65,36.5],label:'竹林',style:'torii'},
- {id:'bamboo-garden',from:1,to:0,x:-16,z:39,arrival:[-16,1.65,36.5],label:'庭園',style:'torii'},
  {id:'garden-twilight',from:0,to:4,x:16,z:39,arrival:[0,1.65,82.5],label:'黄昏の一本道',style:'torii'},
  {id:'twilight-garden',from:4,to:0,x:0,z:86,arrival:[16,1.65,36.5],label:'神社へ',style:'forest'},
  {id:'twilight-backrooms',from:4,to:2,x:0,z:-181,arrival:[-3.5,1.65,-2],label:'バックルーム',style:'door'},
@@ -18,7 +16,7 @@ function mapSpawn(v){return v===4?[0,1.65,83]:v===2||v===3?[-3.5,1.65,-3.5]:[0,1
 function travelReady(p,now){return !!p?.ready&&!!p.travel&&now>=p.travel.startsAt+p.travel.duration;}
 function initializeTravel(p){p.variant=0;p.pos=mapSpawn(0);p.yaw=0;p.pitch=0;p.ready=false;p.travel={variant:0,fromVariant:0,revision:++travelSeq,startsAt:0,duration:0,arrival:p.pos.slice(),reason:'join'};}
 function beginTravel(p,target,now,arrival=mapSpawn(target),reason='admin'){
- if(![0,1,2,3,4].includes(target)||p.variant===target||p.travel?.startsAt>0&&now<p.travel.startsAt+p.travel.duration)return false;
+ if(![0,2,3,4].includes(target)||p.variant===target||p.travel?.startsAt>0&&now<p.travel.startsAt+p.travel.duration)return false;
  // Walk-through entrances switch directly. Only code-directed travel fractures the world.
  const from=p.variant,portal=reason==='portal',startsAt=portal?now:now+450,duration=portal?0:8400;
  p.travel={variant:target,fromVariant:from,revision:++travelSeq,startsAt,duration,arrival:arrival.slice(),reason};
@@ -49,10 +47,10 @@ function adminMove(p,s,target,now){
 
 // `world` is a synchronous physics context, never a global player destination.
 let world={variant:2,fromVariant:2,revision:0,startsAt:0,duration:0};
-const shrineBells=[{seq:0,at:0},{seq:0,at:0}];let pondFeed={seq:0,at:0,x:25,z:19};
-const SHRINE_BENCHES=[[-21,12,-1], [21,12,-1],[-9,25,-1],[9,25,-1],[-18,34,-1],[18,34,-1],[-28,26,-1],[25,28,-1],[25,20.7,1],[25,17.3,1]];
+let shrineBell={seq:0,at:0};let pondFeed={seq:0,at:0,x:25,z:19};
+const SHRINE_BENCHES=[[-21,12,-1],[21,12,-1],[-9,25,-1],[9,25,-1],[-18,34,-1],[18,34,-1],[-28,26,-1],[25,28,-1],[-44,-17.8,-1],[-44,-21.2,-1]];
 function shrineSeat(id,variant){
- if(!Number.isInteger(id)||id<0||id>=SHRINE_BENCHES.length*2||variant>1||variant<0)return null;
+ if(!Number.isInteger(id)||id<0||id>=SHRINE_BENCHES.length*2||variant!==0)return null;
  const [x,z,v]=SHRINE_BENCHES[Math.floor(id/2)];if(v!==-1&&v!==variant)return null;
  return {id,x:x+(id%2?.56:-.56),z,eye:1.18,yaw:0};
 }
@@ -82,7 +80,7 @@ function acceptPondFeed(p,s,variant,actualVariant,now){
  const target=pondTarget(p.pos,aim);if(!target)return;
  p.lastFeedNonce=s.feed;p.lastFeedAt=now;pondFeed={seq:pondFeed.seq+1,at:now,nonce:s.feed,...target};
 }
-function bellReach(p){return p&&(p.variant===0||p.variant===1)&&Array.isArray(p.pos)&&Math.hypot(p.pos[0],p.pos[2]+7.65)<=2.25&&p.pos[1]>=1.35&&p.pos[1]<=3.0&&!p.fly;}
+function bellReach(p){return p&&p.variant===0&&Array.isArray(p.pos)&&Math.hypot(p.pos[0],p.pos[2]+7.65)<=2.25&&p.pos[1]>=1.35&&p.pos[1]<=3.0&&!p.fly;}
 const PAGE=path.join(__dirname,'index.html'),PAGES_ORIGIN='https://yoshisuke1111-svg.github.io';
 function prune(now=Date.now()){for(const room of [sessions,sessionsV2])for(const [k,v] of room)if(now-v.seen>TTL)room.delete(k);}
 const clean=setInterval(prune,2000);clean.unref();
@@ -463,8 +461,8 @@ function handleV2(s,res,route){
  if(route==='/api/bell-v2'){
   const p=sessionsV2.get(token);if(!p){reply(res,403,{error:'join first'});return;}
   if(!travelReady(p,now)||!bellReach(p)){reply(res,409,{error:'not near bell'});return;}
-  const bell=shrineBells[p.variant];if(now-bell.at<1100){reply(res,429,{error:'bell ringing'});return;}
-  shrineBells[p.variant]={seq:bell.seq+1,at:now};reply(res,200,{bell:shrineBells[p.variant],serverTime:now});return;
+  const bell=shrineBell;if(now-bell.at<1100){reply(res,429,{error:'bell ringing'});return;}
+  shrineBell={seq:bell.seq+1,at:now};reply(res,200,{bell:shrineBell,serverTime:now});return;
  }
  if(route==='/api/rebuild-v2'){
   const p=sessionsV2.get(token);if(!p){reply(res,403,{error:'join first'});return;}
@@ -477,7 +475,7 @@ function handleV2(s,res,route){
    p.fireworkParty=p.fireworkParty!==true;p.cooldown=0;
    reply(res,200,{action:'party',party:p.fireworkParty,serverTime:now});return;
   }
-  const target=codeMatches(s.code,process.env.SHRINE_GARDEN_CODE)?0:codeMatches(s.code,process.env.SHRINE_REBUILD_CODE)?1:codeMatches(s.code,process.env.SHRINE_BACKROOM_CODE)?2:codeMatches(s.code,process.env.SHRINE_FUN_CODE)?3:codeMatches(s.code,process.env.SHRINE_TWILIGHT_CODE)?4:-1;
+  const target=codeMatches(s.code,process.env.SHRINE_GARDEN_CODE)?0:codeMatches(s.code,process.env.SHRINE_REBUILD_CODE)?0:codeMatches(s.code,process.env.SHRINE_BACKROOM_CODE)?2:codeMatches(s.code,process.env.SHRINE_FUN_CODE)?3:codeMatches(s.code,process.env.SHRINE_TWILIGHT_CODE)?4:-1;
   if(target<0){reply(res,403,{error:'code rejected'});return;}
   const result=adminMove(p,s,target,now);
   if(!result){reply(res,400,{error:'invalid target'});return;}
@@ -499,7 +497,7 @@ function handleV2(s,res,route){
  if(acceptPos){const portal=portalFor(p,s,now);if(portal)beginTravel(p,portal.to,now,portal.arrival,'portal');}
  const all=[...sessionsV2.values()],visible=travelReady(p,now)?all.filter(x=>x!==p&&x.variant===p.variant&&travelReady(x,now)):[];
  const roster=all.filter(x=>x!==p).map(x=>({id:x.id,variant:x.variant,model:x.avatar?.model??0,miko:x.miko===true,moving:!travelReady(x,now)}));
- reply(res,200,{token:id,miko:p.miko===true,players:visible.map(publicV2),count:all.length,roomCount:visible.length+1,roster,world:p.travel,bell:travelReady(p,now)&&p.variant<=1?shrineBells[p.variant]:null,pondFeed:travelReady(p,now)&&p.variant===0?pondFeed:null,party:p.fireworkParty===true,serverTime:now,self:{seat:p.seat,life:p.life||0,deadUntil:p.deadUntil||0,pos:p.pos,throwAt:p.throwAt||0,cooldown:p.cooldown||0,immuneUntil:p.immuneUntil||0},room:travelReady(p,now)&&indoor(p.variant)?withRoom(p.variant,()=>roomSnapshot(now)):null});
+ reply(res,200,{token:id,miko:p.miko===true,players:visible.map(publicV2),count:all.length,roomCount:visible.length+1,roster,world:p.travel,bell:travelReady(p,now)&&p.variant===0?shrineBell:null,pondFeed:travelReady(p,now)&&p.variant===0?pondFeed:null,party:p.fireworkParty===true,serverTime:now,self:{seat:p.seat,life:p.life||0,deadUntil:p.deadUntil||0,pos:p.pos,throwAt:p.throwAt||0,cooldown:p.cooldown||0,immuneUntil:p.immuneUntil||0},room:travelReady(p,now)&&indoor(p.variant)?withRoom(p.variant,()=>roomSnapshot(now)):null});
 }
 const server=http.createServer((req,res)=>{
  const route=(req.url||'/').split('?')[0];
