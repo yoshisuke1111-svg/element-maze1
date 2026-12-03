@@ -7,8 +7,8 @@ const MAP_PORTALS=[
  {id:'garden-twilight',from:0,to:4,x:16,z:39,arrival:[0,1.65,82.5],label:'黄昏の一本道',style:'torii'},
  {id:'twilight-garden',from:4,to:0,x:0,z:86,arrival:[16,1.65,36.5],label:'神社へ',style:'forest'},
  {id:'backrooms-garden',from:2,to:0,x:-3.5,z:-5.4,arrival:[0,1.65,64],label:'非常口',style:'exit'},
- {id:'backrooms-fun',from:2,to:3,x:38.5,z:38.5,arrival:[-3.5,1.65,-2],label:'Fun!',style:'party'},
- {id:'fun-backrooms',from:3,to:2,x:-3.5,z:-5.4,arrival:[38.5,1.65,40.8],label:'EXIT',style:'exit'}
+ {id:'backrooms-fun',from:2,to:3,x:45.5,z:42,arrival:[-3.5,1.65,-2],label:'Fun!',style:'party'},
+ {id:'fun-backrooms',from:3,to:2,x:-3.5,z:-5.4,arrival:[45.5,1.65,39.4],label:'EXIT',style:'exit'}
 ];
 // One concealed floor panel per JST calendar day, shared by all players.
 // Candidate panels are actual floor tiles in the three sanctuary rooms.
@@ -142,25 +142,17 @@ function backroomLayout(backboneOnly=false){
 
 // A real painted door, not a radius-only portal. The frame and weighted
 // decoration stands are also part of the shared static collision geometry.
-const FUN_ENTRY={x:38.5,z:38.5,postX:1.14,postW:.20,postD:.28,postH:2.40,standX:2.48,standZ:.34,standW:.28,triggerX:.78,triggerZ:.48};
-function funEntryColliders(){
- const a=FUN_ENTRY,out=[];
- for(const sign of [-1,1]){
-  out.push({x:a.x+sign*a.postX,z:a.z,hx:a.postW/2,hz:a.postD/2,top:a.postH});
-  out.push({x:a.x+sign*a.standX,z:a.z+a.standZ,hx:a.standW/2,hz:a.standW/2,top:2.82});
- }
- return out;
-}
-function funEntryContains(p,q,pad=0){
- return Math.abs(p[0]-q.x)<=FUN_ENTRY.triggerX+pad&&Math.abs(p[2]-q.z)<=FUN_ENTRY.triggerZ+pad;
-}
-
+// Recessed door on an existing wall; its threshold is on the front side.
+// Retain the original wall as a portal boundary for physics.
+const FUN_ENTRY={x:45.5,z:42,halfWidth:.88,height:2.24,triggerX:.61,triggerZ:.64};
+function isFunEntryWall(x,z,w,d){return Math.abs(x-FUN_ENTRY.x)<1e-6&&Math.abs(z-FUN_ENTRY.z)<1e-6&&w>6&&d<.3;}
+function funEntryContains(p,q,pad=0){const z=p[2]-q.z;return Math.abs(p[0]-q.x)<=FUN_ENTRY.triggerX+pad&&z>=-FUN_ENTRY.triggerZ-pad&&z<=-.12+pad;}
 function brStaticRects(){
  const grid=backroomLayout(),n=BR_SIZE,c=BR_CELL,h=BR_HALF,rects=[];
  function wall(x,z,w,d){rects.push({x,z,hx:w/2,hz:d/2,top:BR_CEILING});}
  for(let z=0;z<n;z++)for(let x=0;x<n;x++){const i=z*n+x,xx=x*c-h,zz=z*c-h;if(x===0)wall(xx,zz+c/2,.19,c+.19);if(z===0)wall(xx+c/2,zz,c+.19,.19);if(grid[i].east)wall(xx+c,zz+c/2,.19,c+.19);if(grid[i].south)wall(xx+c/2,zz+c,c+.19,.19);}
  for(const [x,z] of [[-39.5,-39.5],[-32.5,-39.5],[32,-31],[38,-24],[-27,24],[29,33],[36,33]])wall(x,z,.43,.43);
- return rects.concat(funEntryColliders());
+ return rects;
 }
 function brFeatureDefs(){
  const out=[],base=brStaticRects(),n=BR_SIZE;
