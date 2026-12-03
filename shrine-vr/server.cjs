@@ -237,6 +237,13 @@ const BR_STATIC=brStaticRects(),BR_FEATURES=brFeatureDefs(),FUN_LAYOUT=funLayout
 let shiftAt=BR_FEATURES.map(()=>0);let roomShiftCount=0,passageShiftCount=0;
 let roomBits=BR_FEATURES.map(()=>0),roomRevision=0,roomEvents=[],fireworks=[],nextShift=0,shiftCursor=0,gameSeq=0,lastGameTick=0;
 const MAX_FIREWORKS=96;
+const ROCKET_COUNT=9,ROCKET_EMERGE=1000;
+const ROCKET_LAYOUT=[[-.83,.38,.05],[-1.01,.09,.26],[-.68,.65,.02],[-.37,.78,-.25],[0,.83,-.38],[.37,.78,-.25],[.68,.65,.02],[.83,.38,.05],[1.01,.09,.26]];
+function rocketSlots(p){return Array.isArray(p.rocketSlots)?p.rocketSlots:[];}
+function rocketPosition(p,i,now){
+ const [x,y,z]=ROCKET_LAYOUT[i],a=p.yaw||0,c=Math.cos(a),s=Math.sin(a),bob=.037*Math.sin(now*.003+i*1.7);
+ return [p.pos[0]+c*x-s*z,Math.min(BR_CEILING-.28,p.pos[1]+y+bob),p.pos[2]-s*x-c*z];
+}
 function fireworkCapacity(){let pending=0;for(const p of sessionsV2.values())if(p.variant===world.variant&&p.ready)pending+=(p.pendingThrows||[]).length+(p.releaseAt?1:0);return Math.max(0,MAX_FIREWORKS-fireworks.length-pending);}
 function brRects(variant=world.variant){return variant===3?FUN_STATIC:BR_STATIC.concat(BR_FEATURES.map((f,i)=>f.positions[roomBits[i]]));}
 function roomActive(now){return indoor(world.variant)&&now>=world.startsAt+world.duration;}
@@ -333,9 +340,9 @@ function withRoom(v,fn){
  try{return fn();}finally{roomStates.set(v,captureRoom());loadRoom(old);world=previous;}
 }
 function roomSnapshot(now){
- return {enemies:world.variant===3?partygoers.map(e=>({id:e.id,pos:e.pos,yaw:e.yaw,moving:e.moving,chase:e.chase,stunned:e.stun>now})):[],variant:world.variant,revision:roomRevision,bits:roomBits.join(''),shifts:roomShiftCount,passageShifts:passageShiftCount,shots:fireworks.map(q=>({id:q.id,owner:q.owner,pos:q.pos,vel:q.vel,at:q.at,explodeAt:q.explodeAt,bounces:q.bounces||0,bouncePos:q.bouncePos||null,bounceAt:q.bounceAt||0})),events:roomEvents.filter(e=>now-e.at<18000)};
+ return {enemies:world.variant===3?partygoers.map(e=>({id:e.id,pos:e.pos,yaw:e.yaw,moving:e.moving,chase:e.chase,stunned:e.stun>now})):[],variant:world.variant,revision:roomRevision,bits:roomBits.join(''),shifts:roomShiftCount,passageShifts:passageShiftCount,shots:fireworks.map(q=>({id:q.id,owner:q.owner,pos:q.pos,vel:q.vel,at:q.at,explodeAt:q.explodeAt,bounces:q.bounces||0,bouncePos:q.bouncePos||null,bounceAt:q.bounceAt||0,rocket:q.rocket===true})),events:roomEvents.filter(e=>now-e.at<18000)};
 }
-function killInRoom(p,now){p.deadUntil=now+2600;p.throwAt=0;p.releaseAt=0;p.pendingThrows=[];p.running=false;p.walking=false;return {id:p.id,pos:[p.pos[0],Math.max(.05,p.pos[1]-1.65),p.pos[2]]};}
+function killInRoom(p,now){p.deadUntil=now+2600;p.throwAt=0;p.releaseAt=0;p.pendingThrows=[];if(rocketSlots(p).length)p.rocketSlots=Array.from({length:ROCKET_COUNT},(_,i)=>now+2600+ROCKET_EMERGE+i*115);p.running=false;p.walking=false;return {id:p.id,pos:[p.pos[0],Math.max(.05,p.pos[1]-1.65),p.pos[2]]};}
 function explodeRoom(q,now,people,rects,hit){
  if(world.variant===3)for(const e of partygoers)if(Math.hypot(e.pos[0]-q.pos[0],e.pos[2]-q.pos[2])<2.8&&brClear(q.pos,[e.pos[0],1,e.pos[2]],rects)){e.stun=now+6000;e.chase=false;e.path=[];e.next=0;}
  const victims=[];for(const p of people){
@@ -352,6 +359,13 @@ function launchRoom(p,now,aim){
  fireworks.push({id:++gameSeq,owner:p.id,at:now,explodeAt:now+1750,pos:start,bounces:0,bouncePos:null,bounceAt:0,vel:[fx*6.6*Math.cos(pitch),2+Math.sin(pitch)*4.8,fz*6.6*Math.cos(pitch)]});
 }
 
+function launchRocket(p,now,aim,i){
+ const a=aim.yaw,b=aim.pitch,dir=[-Math.sin(a)*Math.cos(b),Math.sin(b),-Math.cos(a)*Math.cos(b)];
+ let start=rocketPosition(p,i,now),rects=brRects();
+ if(!brClear(p.pos,start,rects,.075))start=p.pos.slice();
+ const target=p.pos.map((v,k)=>v+dir[k]*30),v=target.map((v,k)=>v-start[k]),len=Math.hypot(...v)||1;
+ fireworks.push({id:++gameSeq,owner:p.id,at:now,explodeAt:now+2700,pos:start,vel:v.map(x=>x/len*16),rocket:true,bounces:0});
+}
 function brWallImpact(a,d,r,pad=.075){
  let enter=-Infinity,exit=Infinity,normal=null;
  for(const k of [0,1,2]){
@@ -412,6 +426,18 @@ function shotTouchesPlayer(path,p){
  return false;
 }
 
+function advanceRocket(q,dt,rects,people,now){
+ const a=q.pos.slice(),d=q.vel.map(v=>v*dt);let best=1,impact=false,victim=null;
+ const consider=(t,p=null)=>{if(t!==null&&t>=0&&t<=best){best=t;impact=true;victim=p;}};
+ for(const r of rects){const hit=brWallImpact(a,d,r,.055);if(hit)consider(hit.t);}
+ if(d[1]<0&&a[1]+d[1]<.08)consider((.08-a[1])/d[1]);
+ if(d[1]>0&&a[1]+d[1]>BR_CEILING-.08)consider((BR_CEILING-.08-a[1])/d[1]);
+ function actor(pos,half,hit){const r={x:pos[0],z:pos[2],hx:half,hz:half,top:pos[1]+.22};const v=brWallImpact(a,d,r,.055);if(v)consider(v.t,hit);}
+ for(const p of people)if(!p.deadUntil&&p.id!==q.owner)actor(p.pos,.30,p.immuneUntil<=now?p:null);
+ if(world.variant===3)for(const e of partygoers)actor([e.pos[0],1.95,e.pos[2]],.37,null);
+ q.pos=a.map((v,k)=>v+d[k]*best);
+ if(impact||now>=q.explodeAt){explodeRoom(q,now,people,rects,victim);return false;}return true;
+}
 function tickBackrooms(now=Date.now()){
  const dt=Math.min(.1,Math.max(0,(now-(lastGameTick||now))/1000));lastGameTick=now;
  if(!roomActive(now))return;
@@ -424,6 +450,7 @@ function tickBackrooms(now=Date.now()){
  shiftRooms(now,people);tickPartygoers(now,dt,people);
  const rects=brRects(),live=[];
  for(const q of fireworks){
+  if(q.rocket){if(advanceRocket(q,dt,rects,people,now))live.push(q);continue;}
   const path=advanceFirework(q,dt,rects,now);
   const hit=people.find(p=>!p.deadUntil&&p.immuneUntil<=now&&(p.id!==q.owner||now-q.at>350)&&shotTouchesPlayer(path,p));
   if(hit||now>=q.explodeAt)explodeRoom(q,now,people,rects,hit);else live.push(q);
@@ -433,9 +460,18 @@ function tickBackrooms(now=Date.now()){
 function validAim(a){return a&&Number.isFinite(a.yaw)&&Math.abs(a.yaw)<=Math.PI+.001&&Number.isFinite(a.pitch)&&Math.abs(a.pitch)<=Math.PI/2+.001;}
 function roomCommand(p,s,res,now){
  if(!roomActive(now)||!travelReady(p,now)||p.variant!==world.variant||!brPositionOK(p.pos)||p.deadUntil){reply(res,409,{error:'not available'});return;}
- const aims=Array.isArray(s.aims)?s.aims.slice(0,8):[s];
+ if(s.rocket===true){
+  const slots=rocketSlots(p),aim=s.aim;
+  if(!slots.length||!validAim(aim)){reply(res,403,{error:'rocket mode required'});return;}
+  const ready=slots.map((t,i)=>({t,i})).filter(o=>o.t<=now).map(o=>o.i);
+  if((p.rocketLast||0)>now-350||ready.length<2||fireworkCapacity()<2){reply(res,429,{error:'reloading'});return;}
+  const count=Math.min(ready.length,fireworkCapacity(),2+(Math.random()<.5?1:0));p.rocketLast=now;
+  for(let j=0;j<count;j++){const i=ready[j];launchRocket(p,now,aim,i);slots[i]=now+ROCKET_EMERGE+280+j*135;}
+  reply(res,200,{rocketSlots:slots,accepted:count,serverTime:now});return;
+ }
+ const aims=Array.isArray(s.aims)?s.aims.slice(0,1):[s];
  if(!aims.length||!aims.every(validAim)){reply(res,400,{error:'invalid aim'});return;}
- const fireworkParty=p.fireworkParty===true;
+ const fireworkParty=false;
  if(!fireworkParty&&((p.cooldown||0)>now||p.releaseAt)){reply(res,429,{error:'cooldown'});return;}
  const count=Math.min(aims.length,fireworkCapacity(),fireworkParty?8:1);
  if(!count){reply(res,429,{error:'room effect capacity'});return;}
@@ -494,7 +530,7 @@ function voiceCommand(p,s,res,now){
  reply(res,200,{self:p.id,peers:near.map(q=>({id:q.id,mic:q.voiceMic===true,pos:q.pos})),signals:p.voiceInbox.slice(0,24)});
 }
 
-function publicV2(p){return {id:p.id,pos:p.pos,yaw:p.yaw,pitch:p.pitch,walking:p.walking,fly:p.fly,avatar:{...p.avatar,miko:p.miko===true},variant:p.variant,seat:Number.isInteger(p.seat)?p.seat:null,dead:!!p.deadUntil,running:p.running===true,throwAt:p.throwAt||0,fireworkParty:p.fireworkParty===true};}
+function publicV2(p){return {id:p.id,pos:p.pos,yaw:p.yaw,pitch:p.pitch,walking:p.walking,fly:p.fly,avatar:{...p.avatar,miko:p.miko===true},variant:p.variant,seat:Number.isInteger(p.seat)?p.seat:null,dead:!!p.deadUntil,running:p.running===true,throwAt:p.throwAt||0,fireworkParty:false,rocketSlots:rocketSlots(p)};}
 function handleV2(s,res,route){
  const now=Date.now();prune(now);
  const token=typeof s.token==='string'?s.token:'';
@@ -513,10 +549,10 @@ function handleV2(s,res,route){
    if(!p.miko&&Array.from(sessionsV2.values()).some(other=>other!==p&&other.miko)){reply(res,409,{error:'avatar in use'});return;}
    p.miko=!p.miko;reply(res,200,{action:'avatar',miko:p.miko,serverTime:now});return;
   }
-  if(codeMatches(s.code,process.env.SHRINE_PARTY_CODE)){
-   p.fireworkParty=p.fireworkParty!==true;p.cooldown=0;
-   reply(res,200,{action:'party',party:p.fireworkParty,serverTime:now});return;
-  }
+  if(typeof s.code==='string'&&s.code.normalize('NFKC')==='ロケ花121'){
+    p.rocketSlots=rocketSlots(p).length?[]:Array.from({length:ROCKET_COUNT},(_,i)=>now+ROCKET_EMERGE+i*115);
+    p.rocketLast=0;reply(res,200,{action:'rocket',rocketSlots:p.rocketSlots,serverTime:now});return;
+   }
   const target=codeMatches(s.code,process.env.SHRINE_GARDEN_CODE)?0:codeMatches(s.code,process.env.SHRINE_REBUILD_CODE)?0:codeMatches(s.code,process.env.SHRINE_BACKROOM_CODE)?2:codeMatches(s.code,process.env.SHRINE_FUN_CODE)?3:codeMatches(s.code,process.env.SHRINE_TWILIGHT_CODE)?4:-1;
   if(target<0){reply(res,403,{error:'code rejected'});return;}
   const result=adminMove(p,s,target,now);
@@ -539,7 +575,7 @@ function handleV2(s,res,route){
  if(!processFloorFall(p,s,now,acceptPos)&&acceptPos){const portal=portalFor(p,s,now);if(portal)beginTravel(p,portal.to,now,portal.arrival,'portal');}
  const all=[...sessionsV2.values()],visible=travelReady(p,now)?all.filter(x=>x!==p&&x.variant===p.variant&&travelReady(x,now)):[];
  const roster=all.filter(x=>x!==p).map(x=>({id:x.id,variant:x.variant,model:x.avatar?.model??0,miko:x.miko===true,moving:!travelReady(x,now)}));
- reply(res,200,{token:id,miko:p.miko===true,players:visible.map(publicV2),count:all.length,roomCount:visible.length+1,roster,world:p.travel,noclipFloor:p.variant===0?{day:floorDay(now),id:dailyFloor(now).id}:null,bell:travelReady(p,now)&&p.variant===0?shrineBell:null,pondFeed:travelReady(p,now)&&p.variant===0?pondFeed:null,party:p.fireworkParty===true,serverTime:now,self:{seat:p.seat,floorFall:p.floorFall||null,life:p.life||0,deadUntil:p.deadUntil||0,pos:p.pos,throwAt:p.throwAt||0,cooldown:p.cooldown||0,immuneUntil:p.immuneUntil||0},room:travelReady(p,now)&&indoor(p.variant)?withRoom(p.variant,()=>roomSnapshot(now)):null});
+ reply(res,200,{token:id,miko:p.miko===true,players:visible.map(publicV2),count:all.length,roomCount:visible.length+1,roster,world:p.travel,noclipFloor:p.variant===0?{day:floorDay(now),id:dailyFloor(now).id}:null,bell:travelReady(p,now)&&p.variant===0?shrineBell:null,pondFeed:travelReady(p,now)&&p.variant===0?pondFeed:null,party:false,serverTime:now,self:{rocketSlots:rocketSlots(p),seat:p.seat,floorFall:p.floorFall||null,life:p.life||0,deadUntil:p.deadUntil||0,pos:p.pos,throwAt:p.throwAt||0,cooldown:p.cooldown||0,immuneUntil:p.immuneUntil||0},room:travelReady(p,now)&&indoor(p.variant)?withRoom(p.variant,()=>roomSnapshot(now)):null});
 }
 const server=http.createServer((req,res)=>{
  const route=(req.url||'/').split('?')[0];
