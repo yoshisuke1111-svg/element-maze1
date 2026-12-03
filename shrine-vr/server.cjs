@@ -4,7 +4,7 @@ const sessions=new Map(),sessionsV2=new Map(),TTL=12000,MAX=32,MAX_V2=12,PORT=Nu
 // Each session owns its map and transition. Portals are fixed world-space
 // entrances; the existing map codes authorize explicit admin moves.
 const MAP_PORTALS=[
- {id:'garden-twilight',from:0,to:4,x:16,z:39,arrival:[0,1.65,82.5],label:'黄昏の一本道',style:'torii'},
+ {id:'garden-twilight',from:0,to:4,x:16,z:39,arrival:[0,1.65,82.5],label:'通路',style:'torii'},
  {id:'twilight-garden',from:4,to:0,x:0,z:86,arrival:[16,1.65,36.5],label:'神社へ',style:'forest'},
  {id:'backrooms-garden',from:2,to:0,x:-3.5,z:-5.4,arrival:[0,1.65,64],label:'非常口',style:'exit'},
  {id:'backrooms-fun',from:2,to:3,x:45.5,z:42,arrival:[-3.5,1.65,-2],label:'Fun!',style:'party'},
@@ -485,18 +485,27 @@ function teleportInside(v,x,z){
  if(v===4)return z>33.2&&z<=88&&Math.abs(x)<17||z>=30&&z<=35&&Math.abs(x)<6.8||z>=7.2&&z<=33.5&&Math.abs(x)<2.12||Math.hypot(x,z+4)<12.32||z>=-20.6&&z<=-14.6&&Math.abs(x)<2.15||z>=-36.5&&z<=-20&&Math.abs(x)<5.65||z>=-56.8&&z<=-35.6&&Math.abs(x)<2.12||z>=-185&&z<=-56&&Math.abs(x)<17.5;
  return false;
 }
-function teleportDestination(p,aim){
- const v=p.variant,rects=brRects(v),a=p.pos,dx=-Math.sin(aim.yaw),dz=-Math.cos(aim.yaw),cos=Math.cos(aim.pitch),dy=Math.sin(aim.pitch);
- // Ground target under the reticle if looking down, otherwise a bounded forward step.
- // Sample the sight line and stop in front of solid geometry rather than crossing walls.
- let limit=12;
- if(dy<-.045)limit=Math.min(limit,Math.max(.65,(a[1]-rocketGround(a[0],a[2],v))/(-dy)));
- const end=[a[0]+dx*cos*limit,a[1]+dy*limit,a[2]+dz*cos*limit];
- for(const r of rects){const t=brRayRect(a,end,r,.055);if(t!==null&&t>.002)limit=Math.min(limit,Math.max(0,t*Math.hypot(end[0]-a[0],end[1]-a[1],end[2]-a[2])-.32));}
- const maxDist=limit*Math.max(0,cos);if(maxDist<.45)return null;
- for(let dist=maxDist;dist>=.45;dist-=.18){
-  const x=a[0]+dx*dist,z=a[2]+dz*dist,foot=rocketGround(x,z,v);
-  if(!teleportInside(v,x,z))continue;
+function teleportDestination(p,aim,sight){
+ const v=p.variant,rects=brRects(v),a=p.pos;
+ const pointOK=q=>Array.isArray(q)&&q.length===3&&q.every(Number.isFinite);
+ if(!sight||!pointOK(sight.origin)||!pointOK(sight.direction)||!pointOK(sight.point))return null;
+ const origin=sight.origin,dir=sight.direction,target=sight.point;
+ const n=Math.hypot(...dir),d=target.map((x,i)=>x-origin[i]),len=Math.hypot(...d);
+ // The 205m camera clipping plane is a rendering limit, not a fixed warp length.
+ if(Math.abs(n-1)>.02||len<.12||len>205.5||brDistance(origin,a)>6||d.reduce((sum,x,i)=>sum+x*dir[i],0)<len*.9995)return null;
+ let end=target.slice();
+ // Never accept a target behind the first intervening wall. The ray from the
+ // actual camera is checked against the server's map-specific collision boxes.
+ let first=1;
+ for(const r of rects){const t=brRayRect(origin,target,r,.025);if(t!==null&&t>.002&&t<first)first=t;}
+ if(first<1)end=origin.map((x,i)=>x+d[i]*first);
+ const horizontal=Math.hypot(dir[0],dir[2]);
+ const ux=horizontal>1e-5?dir[0]/horizontal:0,uz=horizontal>1e-5?dir[2]/horizontal:0;
+ // A floor hit lands at the looked-at coordinates. If a wall or another
+ // player occupies them, search only a small distance back from that hit.
+ for(let back=0;back<=3.001;back+=.12){
+  const x=end[0]-ux*back,z=end[2]-uz*back,foot=rocketGround(x,z,v);
+  if(!teleportInside(v,x,z)||Math.hypot(x-a[0],z-a[2])<.12)continue;
   if(rects.some(r=>foot<r.top-.035&&foot+1.65>(r.bottom||0)&&Math.abs(x-r.x)<r.hx+.26&&Math.abs(z-r.z)<r.hz+.26))continue;
   if([...sessionsV2.values()].some(q=>q!==p&&q.variant===v&&q.ready&&!q.deadUntil&&Math.hypot(x-q.pos[0],z-q.pos[2])<.6))continue;
   return [x,foot+1.65,z];
@@ -604,7 +613,7 @@ function handleV2(s,res,route){
   if(shortcut==='warp'){
    if(!p.teleportEnabled){reply(res,403,{error:'teleport disabled'});return;}
    if(!travelReady(p,now)||p.deadUntil||p.floorFall||!validAim(s.aim)||!effectPositionOK(p.pos,p.variant)){reply(res,409,{error:'warp unavailable'});return;}
-   const target=withRoom(p.variant,()=>teleportDestination(p,s.aim));
+   const target=withRoom(p.variant,()=>teleportDestination(p,s.aim,s.sight));
    if(!target){reply(res,409,{error:'no safe destination'});return;}
    p.pos=target;p.seat=null;p.life=(p.life||0)+1;p.walking=false;p.running=false;p.fly=false;p.portalLock=now+500;
    reply(res,200,{action:'warp',pos:target,life:p.life,readyAt:now+1200,serverTime:now});return;
