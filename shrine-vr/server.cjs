@@ -14,12 +14,13 @@ const MAP_PORTALS=[
  {id:'fun-backrooms',from:3,to:2,x:-3.5,z:-5.4,arrival:[38.5,1.65,40.8],label:'EXIT',style:'exit'}
 ];
 let travelSeq=0;
-function mapSpawn(v){return v===4?[0,1.65,83]:v===2||v===3?[-3.5,1.65,-3.5]:[0,1.65,24];}
+function mapSpawn(v){return v===4?[0,1.65,83]:v===2||v===3?[-3.5,1.65,-3.5]:[0,1.65,64];}
 function travelReady(p,now){return !!p?.ready&&!!p.travel&&now>=p.travel.startsAt+p.travel.duration;}
 function initializeTravel(p){p.variant=0;p.pos=mapSpawn(0);p.yaw=0;p.pitch=0;p.ready=false;p.travel={variant:0,fromVariant:0,revision:++travelSeq,startsAt:0,duration:0,arrival:p.pos.slice(),reason:'join'};}
 function beginTravel(p,target,now,arrival=mapSpawn(target),reason='admin'){
  if(![0,1,2,3,4].includes(target)||p.variant===target||p.travel?.startsAt>0&&now<p.travel.startsAt+p.travel.duration)return false;
- const from=p.variant,portal=reason==='portal',startsAt=now+450,duration=portal?3600:8400;
+ // Walk-through entrances switch directly. Only code-directed travel fractures the world.
+ const from=p.variant,portal=reason==='portal',startsAt=portal?now:now+450,duration=portal?0:8400;
  p.travel={variant:target,fromVariant:from,revision:++travelSeq,startsAt,duration,arrival:arrival.slice(),reason};
  p.variant=target;p.pos=arrival.slice();p.ready=false;p.portalLock=startsAt+duration+1600;
  Object.assign(p,{seat:null,deadUntil:0,throwAt:0,releaseAt:0,pendingThrows:[],normalAim:null,cooldown:0,immuneUntil:startsAt+duration+3200,running:false,walking:false,fly:false,lastSpawn:null,voiceUntil:0,voiceMic:false,voiceInbox:[],voiceSeen:new Map()});
