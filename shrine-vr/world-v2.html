@@ -8,11 +8,12 @@
 
 #shrineActions{position:absolute;inset:0;pointer-events:none}.shrineInteract{position:absolute;bottom:120px;left:50%;transform:translateX(-50%);pointer-events:auto;min-width:152px;min-height:48px;border-radius:24px;background:#faf5e9ed;color:#533d29;border:1px solid #ab906b;box-shadow:0 3px 12px #0003;font-weight:600}.shrineInteract[data-eye="1"]{display:none}.stereo .shrineInteract[data-eye="0"]{left:25%;bottom:88px;min-width:105px;font-size:12px}.stereo .shrineInteract[data-eye="1"]{display:block;left:75%;bottom:88px;min-width:105px;font-size:12px}.backrooms #shrineActions{display:none}.fortuneSlip{border:1px solid #bcab83;background:#fffcf1;padding:18px 16px;text-align:center;margin:12px 0;color:#514431}.fortuneRank{font-size:34px;font-family:serif;font-weight:700;letter-spacing:.15em;color:#9e3e35}.fortuneEntry{border-top:1px solid #d8d6c7;padding:10px 0;text-align:left}.fortuneEntry time{font-size:11px;color:#6b7867}.fortuneEntry strong{font-size:18px;font-family:serif;color:#a04335;display:block}.fortuneEntry p{margin:4px 0;white-space:pre-line}#fortuneHistory{max-height:45vh;overflow:auto;overscroll-behavior:contain}
 #sensorPrompt{position:absolute;top:84px;left:50%;transform:translateX(-50%);width:min(86%,300px);text-align:center;pointer-events:none;background:#f5f3e9ed;border:1px solid #c2cbb7;border-radius:12px;padding:10px;box-shadow:0 3px 14px #24372d33}#sensorPrompt button{pointer-events:auto;width:100%;background:#405b48;color:#fff;border:0;font-weight:600}#sensorPrompt small{display:block;font-size:11px;line-height:1.5;margin-top:6px;color:#3c5243}.stereo #sensorPrompt{top:54px;width:min(44%,280px);padding:6px}.stereo #sensorPrompt button{font-size:12px;padding:8px}.stereo #sensorPrompt small{font-size:10px}
+#voiceHud{position:absolute;right:max(10px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 45px);display:flex;align-items:center;gap:5px;pointer-events:auto}#voiceHud button{font-size:11px;padding:7px 9px;background:#fbf9eeed;border:0;box-shadow:0 1px 5px #0002}#voiceHud button.voiceOn{background:#405b48;color:white}#voiceHud button.micLive{background:#a84335;color:white}#voiceHudStatus{font-size:11px;color:white;background:#23382cb8;padding:4px 7px;border-radius:5px;max-width:140px;text-align:center}#voiceSettings{margin:12px 0;border-top:1px solid #d2d7c8;padding-top:12px}#voiceSettings .row button{font-size:12px;padding:9px 7px}#voiceList{max-height:180px;overflow:auto}#voiceList .voicePerson{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid #d5d8c9;padding:7px 0;font-size:12px}#voiceList .voicePerson button{font-size:11px;padding:5px 8px;flex:none}#voiceList .voicePerson small{display:block;color:#667667;margin-top:3px}.fortuneSlip #fortuneText{text-align:left;font-size:13px;line-height:1.85}.stereo #voiceHudStatus{display:none}@media(max-width:700px) and (orientation:portrait){#voiceHud{top:calc(max(10px,env(safe-area-inset-top)) + 40px)}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/","@pixiv/three-vrm":"https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.5.5/lib/three-vrm.module.min.js"}}</script></head>
 <body><canvas id="scene" aria-label="神社の3D世界"></canvas>
-<div id="hud"><div id="top"><div id="brand">VR試験<small id="status">準備中</small></div><div id="topButtons"><button id="avatarOpen">アバター</button><button id="viewBtn">視点</button><button id="settingsOpen">設定</button></div></div><div id="cross"></div><div id="transition" hidden></div><div id="hint">スマホを動かして見回す / 長押しで歩く</div><div id="sensorPrompt"><button id="sensorStart">センサーを有効化</button><small id="sensorNote">スマホの向きで視点を操作します</small></div><div id="walkControls"><button class="walkButton" data-eye="0">歩く</button><button class="walkButton" data-eye="1">歩く</button></div><div id="shrineActions"><button class="shrineInteract" data-eye="0" hidden></button><button class="shrineInteract" data-eye="1" hidden></button></div><div id="roomActions"><button class="roomAction runAction" data-eye="0">走る</button><button class="roomAction fireAction" data-eye="0">花火</button><button class="roomAction runAction" data-eye="1">走る</button><button class="roomAction fireAction" data-eye="1">花火</button></div></div><div id="deathScreen" hidden><div><strong>DEAD</strong><small id="deathCountdown">リスポーン準備中</small></div></div>
-<div id="settings" class="modal" hidden><div class="card"><h1>設定</h1><div class="row"><button id="third">三人称</button><button id="first">一人称</button><button id="vr">ゴーグルVR</button></div><p>視点はスマホの向きで操作します。画面ドラッグ・方向キーでの視点移動は無効です。VRは座って短時間でお試しください。</p><div class="row"><button id="sensor">センサーを有効化</button><button id="resetPos">入口に戻る</button></div><label class="line">視野角<input id="fov" type="range" min="55" max="95" value="70"></label><label class="line">目の間隔<input id="ipd" type="range" min="50" max="75" value="64"></label><label class="line">描画品質<select id="quality"><option value="low">軽量（30m・3人）</option><option value="medium" selected>標準（60m・5人）</option><option value="high">高品質（100m・9人）</option></select></label><p>距離が離れても髪型・服装・体格を残した軽量表示になります。近距離では元のモデルを表示します。端末が重い場合は軽量を選んでください。</p><form id="codeForm"><label for="code" style="font-size:13px">コード入力</label><div class="row" style="margin:6px 0"><input id="code" type="text" maxlength="80" autocomplete="off" spellcheck="false" placeholder="コード"><button type="submit">入力</button></div></form><p id="settingsStatus" class="message"></p><p id="mazeStatus" class="message" hidden></p><div class="row"><button id="fortuneResults">おみくじ結果</button></div><div class="row"><button id="settingsClose" class="primary">戻る</button><a href="./" style="font-size:12px;text-align:center">旧版へ</a></div><p class="credits">Prototype 32 / 作成者：鈾</p></div></div>
+<div id="hud"><div id="top"><div id="brand">VR試験<small id="status">準備中</small></div><div id="topButtons"><button id="avatarOpen">アバター</button><button id="viewBtn">視点</button><button id="settingsOpen">設定</button></div></div><div id="voiceHud"><span id="voiceHudStatus" hidden></span><button id="voiceBtn" aria-pressed="false">VC OFF</button><button id="voiceMicBtn" aria-pressed="false" hidden>マイク OFF</button></div><div id="cross"></div><div id="transition" hidden></div><div id="hint">スマホを動かして見回す / 長押しで歩く</div><div id="sensorPrompt"><button id="sensorStart">センサーを有効化</button><small id="sensorNote">スマホの向きで視点を操作します</small></div><div id="walkControls"><button class="walkButton" data-eye="0">歩く</button><button class="walkButton" data-eye="1">歩く</button></div><div id="shrineActions"><button class="shrineInteract" data-eye="0" hidden></button><button class="shrineInteract" data-eye="1" hidden></button></div><div id="roomActions"><button class="roomAction runAction" data-eye="0">走る</button><button class="roomAction fireAction" data-eye="0">花火</button><button class="roomAction runAction" data-eye="1">走る</button><button class="roomAction fireAction" data-eye="1">花火</button></div></div><div id="deathScreen" hidden><div><strong>DEAD</strong><small id="deathCountdown">リスポーン準備中</small></div></div>
+<div id="settings" class="modal" hidden><div class="card"><h1>設定</h1><div class="row"><button id="third">三人称</button><button id="first">一人称</button><button id="vr">ゴーグルVR</button></div><p>視点はスマホの向きで操作します。画面ドラッグ・方向キーでの視点移動は無効です。VRは座って短時間でお試しください。</p><div class="row"><button id="sensor">センサーを有効化</button><button id="resetPos">入口に戻る</button></div><label class="line">視野角<input id="fov" type="range" min="55" max="95" value="70"></label><label class="line">目の間隔<input id="ipd" type="range" min="50" max="75" value="64"></label><label class="line">描画品質<select id="quality"><option value="low">軽量（30m・3人）</option><option value="medium" selected>標準（60m・5人）</option><option value="high">高品質（100m・9人）</option></select></label><p>距離が離れても髪型・服装・体格を残した軽量表示になります。近距離では元のモデルを表示します。端末が重い場合は軽量を選んでください。</p><form id="codeForm"><label for="code" style="font-size:13px">コード入力</label><div class="row" style="margin:6px 0"><input id="code" type="text" maxlength="80" autocomplete="off" spellcheck="false" placeholder="コード"><button type="submit">入力</button></div></form><p id="settingsStatus" class="message"></p><section id="voiceSettings"><h2>ボイス会話</h2><div class="row"><button id="voiceJoin">VCに参加</button><button id="voiceMic" disabled>マイク ON</button><button id="voiceResume" disabled>音声再開</button></div><label class="line">相手の声<input id="voiceVolume" type="range" min="0" max="100" value="80"></label><p id="voiceStatus" class="message" aria-live="polite">ボイス会話 OFF</p><div id="voiceList"></div><p class="credits">近く（約20m以内）のVC参加者にだけ声が届く設定です。マイクは初期OFF。VC退出・画面非表示で停止します。音声はブラウザ間で直接送信し、ゲーム側では録音・保存しません。接続相手に通信先IPが伝わる場合があります。個人情報を話さないようご注意ください。イヤホン推奨。</p></section><p id="mazeStatus" class="message" hidden></p><div class="row"><button id="fortuneResults">おみくじ結果</button></div><div class="row"><button id="settingsClose" class="primary">戻る</button><a href="./" style="font-size:12px;text-align:center">旧版へ</a></div><p class="credits">Prototype 32 / 作成者：鈾</p></div></div>
 <div id="fortuneModal" class="modal" hidden><div class="card"><h1 id="fortuneTitle">おみくじ</h1><div id="fortuneLatest" class="fortuneSlip" hidden><div class="fortuneRank" id="fortuneRank"></div><p id="fortuneText" style="white-space:pre-line"></p></div><div id="fortuneHistory" hidden></div><p id="fortuneNotice" class="credits"></p><div class="row"><button class="primary" id="fortuneClose">閉じる</button></div></div></div><div id="editor" hidden><div id="previewSlot"><div id="previewNote">ドラッグで回転・顔アップ切替</div></div><div id="editPanel"><div id="editHeader"><h1>アバター編集</h1><button id="random">おまかせ</button></div><p>完成した顔・髪型・衣装から素体を選び、色と身長を調整できます。</p><label class="line">素体<select id="preset"><option value="0">千駄ヶ谷 渋</option><option value="1">千駄ヶ谷 篠</option><option value="2">桜田 史利矢</option><option value="3">Vivi</option><option value="4">Vita</option><option value="5">Victoria Rubin</option><option value="6">女性・髪型サンプル</option><option value="7">男性・髪型サンプル</option></select></label><p id="modelStatus" class="message">モデル準備中</p><p id="specialStatus" class="message" hidden></p><div class="row"><button id="front">正面</button><button id="closeup">顔アップ</button><button id="fullbody">全身</button></div>
 <h2>見た目</h2><div class="colorrow"><label for="hair">髪</label><input id="hair" type="color" value="#ffffff"><button data-default="hair">元の色</button></div><div class="colorrow"><label for="eyes">瞳</label><input id="eyes" type="color" value="#ffffff"><button data-default="eyes">元の色</button></div><div class="colorrow"><label for="outfit">衣装</label><input id="outfit" type="color" value="#ffffff"><button data-default="outfit">元の色</button></div><div class="colorrow"><label for="skin">肌</label><input id="skin" type="color" value="#ffffff"><button data-default="skin">元の色</button></div><p id="colorStatus" class="credits">素材に対応した項目だけ反映されます。色は元のテクスチャに重ねます。</p><label class="line">身長 <output id="heightLabel">100%</output><input id="height" type="range" min="85" max="115" value="100" style="grid-column:1/-1"></label><label class="line">表情<select id="expression"><option value="neutral">通常</option><option value="happy">笑顔</option><option value="surprised">驚き</option><option value="sad">悲しい</option><option value="angry">怒り</option></select></label><label class="line">手の形<select id="handPose"><option value="relaxed">自然な手</option><option value="open">パー</option><option value="fist">軽く握る</option><option value="peace">ピース（右手）</option></select></label>
 <h2>保存枠</h2><div id="slots"><button data-save="1">保存 1</button><button data-save="2">保存 2</button><button data-save="3">保存 3</button><button data-load="1">読込 1</button><button data-load="2">読込 2</button><button data-load="3">読込 3</button></div><p class="credits">端末内に保存。適用すると同じ設定がオンラインの参加者にも共有されます。</p><p class="credits">VRoid 旧ベータCC0モデル（pixiv Inc.） / <a href="https://vroid.pixiv.help/hc/ja/articles/4402614652569" target="_blank" rel="noopener">利用条件</a> / <a href="https://github.com/madjin/vrm-samples" target="_blank" rel="noopener">配布元</a>。Three.js / @pixiv/three-vrm（MIT）。衣装・顔パーツの自由な交換は次段階です。</p><div class="apply"><button id="cancel">取消</button><button id="apply" class="primary">適用して戻る</button></div></div></div>
@@ -1314,7 +1315,250 @@ function openEditor(){if(!local)return;stop();closeSettings();editing=true;draft
 function endEditor(save){if(save){config=cleanConfig(draft);config.miko=false;if(!store('shrine.v2.avatar',config))say('この端末では保存できません');else say('アバターを適用しました');}editing=false;$('editor').hidden=true;document.body.classList.remove('editing');setEntityConfig(local,effective(config));stop();}
 function syncForm(){$('preset').value=String(draft.model);$('preset').disabled=mikoEnabled;$('random').disabled=mikoEnabled;$('outfit').disabled=mikoEnabled;document.querySelector('[data-default="outfit"]').disabled=mikoEnabled;$('specialStatus').hidden=!mikoEnabled;$('specialStatus').textContent=mikoEnabled?'専用衣装を適用中（コードで解除）':'';$('handPose').value=draft.handPose;$('height').value=String(draft.height);$('heightLabel').value=draft.height+'%';$('expression').value=draft.expression;for(const k of COLORS){$(k).value=draft[k]==='default'?'#ffffff':draft[k];$(k).title=draft[k]==='default'?'元の色':draft[k];}for(const b of document.querySelectorAll('[data-load]'))b.disabled=!readSave('shrine.v2.slot'+b.dataset.load);}
 function applyDraft(){draft=cleanConfig(draft);draft.miko=false;setEntityConfig(local,effective(draft));syncForm();}
+
+// Optional, audio-only proximity voice. No microphone request before the
+// dedicated microphone button is pressed. The presence token authenticates
+// signaling; private audio stays between the peers.
+const VC_AUDIBLE=20,VC_LINK_RANGE=24,VC_MAX_QUEUE=384;
+let voiceEnabled=false,voiceStarting=false,voiceMicBusy=false,voiceMicEpoch=0,voiceGeneration=0,voiceTimer=0,voiceAudio=null,voiceMaster=null,voiceMicStream=null,voiceMicTrack=null;
+let voiceSelf='',voiceToken='',voiceAck=0,voiceOut=[],voiceLastOk=0,voiceError='',voiceVolume=.80,voiceListSignature='';
+const voiceLinks=new Map(),voiceNearby=new Map(),voiceMuted=new Set(),voiceRetry=new Map();
+function voiceId(){return globalThis.crypto?.randomUUID?.()||('vc-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)+'-'+Math.random().toString(36).slice(2));}
+function voiceGain(distance,volume,muted=false){
+ if(muted||!Number.isFinite(distance)||distance>=VC_AUDIBLE)return 0;
+ const x=Math.max(0,Math.min(1,(distance-2)/(VC_AUDIBLE-2)));
+ return Math.max(0,Math.min(1,volume))*(1-x)*(1-x);
+}
+function voiceDistance(p,q){return Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2]);}
+function voiceConnected(link){return !!link&&(link.pc.connectionState==='connected'||['connected','completed'].includes(link.pc.iceConnectionState));}
+function voiceAlive(link){return voiceEnabled&&voiceLinks.get(link.id)===link;}
+function voiceSend(link,kind,data=null){
+ if(!voiceAlive(link)||voiceOut.length>=VC_MAX_QUEUE)return;
+ voiceOut.push({to:link.id,call:link.call,mid:voiceId(),kind,data});
+}
+function voiceCloseLink(id,notify=false,retry=0){
+ const l=voiceLinks.get(id);if(!l)return;
+ voiceOut=voiceOut.filter(m=>m.to!==id||m.call!==l.call);
+ if(notify&&voiceEnabled)voiceSend(l,'bye');
+ voiceLinks.delete(id);
+ l.pc.onicecandidate=null;l.pc.ontrack=null;l.pc.onconnectionstatechange=null;l.pc.oniceconnectionstatechange=null;
+ try{l.pc.close();}catch{}
+ for(const n of [l.source,l.gain,l.pan])try{n?.disconnect();}catch{}
+ if(l.element){try{l.element.pause();l.element.srcObject=null;l.element.remove();}catch{}}
+ if(retry)voiceRetry.set(id,Date.now()+retry);
+}
+function voiceClearLinks(){
+ for(const id of [...voiceLinks.keys()])voiceCloseLink(id);
+ voiceOut=[];voiceNearby.clear();voiceRetry.clear();
+}
+function voiceStopMic(){
+ voiceMicEpoch++;voiceMicBusy=false;
+ const stream=voiceMicStream,track=voiceMicTrack;voiceMicStream=null;voiceMicTrack=null;
+ if(track){track.onended=null;track.enabled=false;}
+ if(stream)for(const t of stream.getTracks())t.stop();
+ else if(track)track.stop();
+ for(const l of voiceLinks.values())if(l.sender)l.sender.replaceTrack(null).catch(()=>{if(voiceAlive(l))voiceCloseLink(l.id,true,1200);});
+ voiceUI();
+}
+async function voiceResume(){
+ const a=voiceAudio;if(!voiceEnabled||!a)return;
+ try{if(a.state!=='running')await a.resume();if(a===voiceAudio){voiceError='';voiceUI();}}catch{voiceError='音声を再開できません。ブラウザの設定を確認してください。';voiceUI();}
+}
+async function voiceToggleMic(){
+ if(!voiceEnabled||voiceMicBusy)return;
+ if(voiceMicTrack){voiceStopMic();return;}
+ if(!navigator.mediaDevices?.getUserMedia){voiceError='このブラウザではマイクを利用できません。';voiceUI();return;}
+ voiceMicBusy=true;const gen=voiceGeneration,epoch=++voiceMicEpoch;voiceError='';voiceUI();
+ try{
+  const resume=voiceAudio?.resume().catch(()=>{});
+  const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1},video:false});
+  if(!voiceEnabled||voiceGeneration!==gen||voiceMicEpoch!==epoch||document.hidden){for(const t of stream.getTracks())t.stop();return;}
+  const track=stream.getAudioTracks()[0];if(!track){for(const t of stream.getTracks())t.stop();throw Error('no audio track');}
+  voiceMicStream=stream;voiceMicTrack=track;track.enabled=true;track.onended=()=>{if(voiceMicTrack===track){voiceStopMic();voiceError='マイクが停止しました。';voiceUI();}};
+  for(const l of voiceLinks.values())if(l.sender)l.sender.replaceTrack(track).catch(()=>{if(voiceAlive(l))voiceCloseLink(l.id,true,1000);});
+  await resume;voiceAudio?.resume().catch(()=>{});
+ }catch(e){if(voiceGeneration===gen&&voiceMicEpoch===epoch){voiceError=e.name==='NotAllowedError'?'マイクの使用が許可されていません。聞くだけの参加はできます。':'マイクを利用できませんでした。';}}
+ finally{if(voiceGeneration===gen&&voiceMicEpoch===epoch){voiceMicBusy=false;voiceUI();}}
+}
+async function voiceToggle(){
+ if(voiceEnabled||voiceStarting){voiceStop();return;}
+ const AC=window.AudioContext||window.webkitAudioContext;
+ if(!window.isSecureContext||!window.RTCPeerConnection||!AC){voiceError='ボイス非対応です。HTTPSのSafariまたはChromeで開いてください。';voiceUI();return;}
+ voiceStarting=true;const gen=++voiceGeneration;voiceError='';
+ try{
+  const a=new AC(),master=a.createGain(),limiter=a.createDynamicsCompressor();master.gain.value=1;master.connect(limiter);limiter.connect(a.destination);
+  voiceAudio=a;voiceMaster=master;
+  // Resume in this click handler, including on iOS; no media permission yet.
+  const resume=a.resume().catch(()=>{});
+  voiceEnabled=true;voiceStarting=false;voiceLastOk=Date.now();voiceAck=0;voiceSelf='';voiceToken='';voiceMuted.clear();voiceClearLinks();
+  voiceUI();voicePoll(gen);await resume;if(gen===voiceGeneration)voiceUI();
+ }catch(e){if(gen===voiceGeneration){voiceStop();voiceError='音声機能を開始できませんでした。';voiceUI();}}
+}
+function voiceStop(){
+ voiceEnabled=false;voiceStarting=false;voiceGeneration++;clearTimeout(voiceTimer);voiceTimer=0;
+ voiceStopMic();voiceClearLinks();voiceAck=0;voiceSelf='';voiceToken='';voiceError='';
+ const a=voiceAudio;voiceAudio=null;voiceMaster=null;if(a)a.close().catch(()=>{});
+ if(token)post('/api/voice-v2',{token,enabled:false}).catch(()=>{});
+ voiceUI();
+}
+function voiceAttachRemote(l,event){
+ if(!voiceAlive(l)||!voiceAudio||event.track?.kind!=='audio')return;
+ if(l.source)return;
+ const ctx=voiceAudio,stream=new MediaStream([event.track]);
+ try{
+  l.stream=stream;
+  // A muted inline element also activates the incoming stream on iOS.
+  const el=document.createElement('audio');el.autoplay=true;el.playsInline=true;el.setAttribute('playsinline','');el.muted=true;el.style.display='none';el.srcObject=stream;document.body.append(el);l.element=el;el.play().catch(()=>{});
+  const source=ctx.createMediaStreamSource(stream),gain=ctx.createGain();gain.gain.value=0;
+  l.source=source;l.gain=gain;source.connect(gain);
+  if(ctx.createStereoPanner){const pan=ctx.createStereoPanner();gain.connect(pan);pan.connect(voiceMaster);l.pan=pan;}
+  else gain.connect(voiceMaster);
+ }catch(e){voiceError='相手の音声を再生できません。音声再開をお試しください。';voiceUI();}
+}
+function voiceMakeLink(id,call){
+ const pc=new RTCPeerConnection({iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}],bundlePolicy:'max-bundle'});
+ const l={id,call,pc,sender:null,created:Date.now(),disconnectedAt:0,localReady:false,localIce:[],remoteIce:[],source:null,gain:null,pan:null,element:null};
+ voiceLinks.set(id,l);
+ pc.ontrack=e=>voiceAttachRemote(l,e);
+ pc.onicecandidate=e=>{
+  if(!voiceAlive(l)||!e.candidate)return;const d=e.candidate.toJSON?e.candidate.toJSON():{candidate:e.candidate.candidate,sdpMid:e.candidate.sdpMid,sdpMLineIndex:e.candidate.sdpMLineIndex,usernameFragment:e.candidate.usernameFragment};
+  if(l.localReady)voiceSend(l,'ice',d);else if(l.localIce.length<64)l.localIce.push(d);
+ };
+ const state=()=>{if(!voiceAlive(l))return;const s=pc.connectionState||pc.iceConnectionState;if(s==='disconnected')l.disconnectedAt=l.disconnectedAt||Date.now();else if(voiceConnected(l))l.disconnectedAt=0;voiceUI();};
+ pc.onconnectionstatechange=state;pc.oniceconnectionstatechange=state;
+ return l;
+}
+function voiceSendDescription(l){
+ if(!voiceAlive(l)||!l.pc.localDescription)return;
+ const d=l.pc.localDescription;voiceSend(l,d.type,{type:d.type,sdp:d.sdp});
+ l.localReady=true;for(const c of l.localIce)voiceSend(l,'ice',c);l.localIce=[];
+}
+async function voiceRemoteDescription(l,d){
+ await l.pc.setRemoteDescription(d);
+ if(!voiceAlive(l))return;
+ for(const c of l.remoteIce.splice(0))try{await l.pc.addIceCandidate(c);}catch{}
+}
+async function voicePrepareSender(l,tx){
+ if(!tx)throw Error('audio transceiver missing');tx.direction='sendrecv';l.sender=tx.sender;
+ const track=voiceMicTrack;await l.sender.replaceTrack(track||null);
+ // A mic toggle may have happened while replaceTrack was pending.
+ if(voiceAlive(l)&&track!==voiceMicTrack)await l.sender.replaceTrack(voiceMicTrack||null);
+}
+async function voiceOffer(id){
+ if(!voiceEnabled||voiceLinks.has(id)||voiceSelf>=id||!voiceNearby.has(id))return;
+ let l;
+ try{
+  l=voiceMakeLink(id,voiceId());await voicePrepareSender(l,l.pc.addTransceiver('audio',{direction:'sendrecv'}));
+  if(!voiceAlive(l))return;
+  const d=await l.pc.createOffer();if(!voiceAlive(l))return;
+  await l.pc.setLocalDescription(d);voiceSendDescription(l);
+ }catch{if(l&&voiceAlive(l))voiceCloseLink(id,true,2400);}
+}
+async function voiceHandleSignal(m){
+ if(!voiceEnabled||!m||!voiceNearby.has(m.from)||typeof m.call!=='string')return;
+ let l=voiceLinks.get(m.from);
+ try{
+  if(m.kind==='offer'&&m.from<voiceSelf){
+   if(l?.call===m.call)return;
+   if(l)voiceCloseLink(m.from);
+   l=voiceMakeLink(m.from,m.call);
+   await voiceRemoteDescription(l,m.data);if(!voiceAlive(l))return;
+   const tx=l.pc.getTransceivers().find(t=>t.receiver?.track?.kind==='audio');await voicePrepareSender(l,tx);if(!voiceAlive(l))return;
+   const d=await l.pc.createAnswer();if(!voiceAlive(l))return;await l.pc.setLocalDescription(d);voiceSendDescription(l);
+  }else if(l&&l.call===m.call){
+   if(m.kind==='answer'&&voiceSelf<m.from&&l.pc.signalingState==='have-local-offer')await voiceRemoteDescription(l,m.data);
+   else if(m.kind==='ice'&&m.data){if(l.pc.remoteDescription){try{await l.pc.addIceCandidate(m.data);}catch{}}else if(l.remoteIce.length<64)l.remoteIce.push(m.data);}
+   else if(m.kind==='bye')voiceCloseLink(m.from,false,1400);
+  }
+ }catch{if(l&&voiceAlive(l))voiceCloseLink(m.from,true,2400);}
+}
+function voiceBatch(){
+ const out=[];let size=0;
+ for(const m of voiceOut){const n=JSON.stringify(m).length;if(out.length>=12||size+n>115000)break;out.push(m);size+=n;}
+ return out;
+}
+async function voicePoll(gen){
+ if(!voiceEnabled||gen!==voiceGeneration)return;
+ let delay=360;
+ try{
+  if(!token||!online){voiceError='オンライン接続を待っています。';if(Date.now()-voiceLastOk>4500){voiceClearLinks();if(voiceMicTrack)voiceStopMic();}return;}
+  if(voiceToken!==token){voiceClearLinks();voiceSelf='';voiceAck=0;voiceToken=token;}
+  const sentToken=token,batch=voiceBatch();
+  const r=await post('/api/voice-v2',{token:sentToken,enabled:true,mic:!!voiceMicTrack,ack:voiceAck,messages:batch});
+  if(!voiceEnabled||gen!==voiceGeneration||sentToken!==token)return;
+  if(typeof r.self!=='string'||!Array.isArray(r.peers)||!Array.isArray(r.signals))throw Error('voice response');
+  if(voiceSelf&&voiceSelf!==r.self){voiceClearLinks();voiceAck=0;}
+  voiceSelf=r.self;voiceLastOk=Date.now();if(!voiceMicBusy)voiceError='';
+  const sent=new Set(batch.map(m=>m.mid));voiceOut=voiceOut.filter(m=>!sent.has(m.mid));
+  voiceNearby.clear();
+  if(!transitioning&&deadUntil<=Date.now()+clockOffset)for(const p of r.peers.slice(0,11))if(typeof p.id==='string'&&Array.isArray(p.pos)&&p.pos.length===3&&p.pos.every(Number.isFinite)&&voiceDistance(pos,p.pos)<=VC_LINK_RANGE+.8)voiceNearby.set(p.id,p);
+  for(const [id,l] of voiceLinks){
+   if(!voiceNearby.has(id)){voiceCloseLink(id);continue;}
+   if(l.pc.connectionState==='failed'||l.pc.iceConnectionState==='failed'||(!voiceConnected(l)&&Date.now()-l.created>15000)||(l.disconnectedAt&&Date.now()-l.disconnectedAt>4500))voiceCloseLink(id,true,2500);
+  }
+  for(const m of r.signals){
+   if(!voiceEnabled||gen!==voiceGeneration)return;
+   if(!Number.isSafeInteger(m.id)||m.id<=voiceAck)continue;
+   await voiceHandleSignal(m);voiceAck=Math.max(voiceAck,m.id);
+  }
+  for(const id of voiceNearby.keys())if(!voiceLinks.has(id)&&voiceSelf<id&&(voiceRetry.get(id)||0)<=Date.now())voiceOffer(id);
+  for(const id of voiceRetry.keys())if(!voiceNearby.has(id))voiceRetry.delete(id);
+  delay=voiceOut.length?210:360;
+ }catch(e){
+  if(gen===voiceGeneration&&voiceEnabled){
+   voiceError=e.status===404?'サーバーのVC更新を待っています。':e.status===403?'オンラインに再接続中。':'ボイス接続を再試行中。';
+   if(Date.now()-voiceLastOk>4500){voiceClearLinks();if(voiceMicTrack)voiceStopMic();}
+   delay=800;
+  }
+ }finally{if(voiceEnabled&&gen===voiceGeneration){voiceUI();voiceTimer=setTimeout(()=>voicePoll(gen),delay);}}
+}
+function updateVoiceAudio(){
+ if(!voiceEnabled||!voiceAudio)return;
+ // Disconnect rather than merely lower the receive volume when out of the
+ // actual proximity range, dead, or transitioning to another world.
+ if(transitioning||deadUntil>Date.now()+clockOffset||!online||Date.now()-voiceLastOk>4500){
+  if(voiceLinks.size)voiceClearLinks();if(!online&&voiceMicTrack)voiceStopMic();return;
+ }
+ const ctx=voiceAudio,h=heading(),right=[Math.cos(h.yaw),0,-Math.sin(h.yaw)];
+ for(const [id,l] of voiceLinks){
+  const p=peers.get(id),q=voiceNearby.get(id),target=p?.pos||q?.pos;
+  if(!target||p&&(p.variant!==currentVariant||p.dead)||voiceDistance(pos,target)>VC_LINK_RANGE+.8){voiceCloseLink(id);continue;}
+  if(!l.gain)continue;
+  const d=voiceDistance(pos,target),g=voiceGain(d,voiceVolume,voiceMuted.has(id));
+  l.gain.gain.setTargetAtTime(g,ctx.currentTime,.085);
+  if(l.pan){const dx=target[0]-pos[0],dz=target[2]-pos[2],n=Math.hypot(dx,dz)||1;l.pan.pan.setTargetAtTime(Math.max(-.85,Math.min(.85,(dx*right[0]+dz*right[2])/n*.8)),ctx.currentTime,.09);}
+ }
+}
+function voiceUI(){
+ const button=$('voiceBtn'),mic=$('voiceMicBtn');if(!button||!mic)return;
+ const active=voiceEnabled,live=!!voiceMicTrack,n=[...voiceLinks.values()].filter(voiceConnected).length,total=voiceNearby.size;
+ const text=active?'VC ON':'VC OFF';
+ button.textContent=text;button.classList.toggle('voiceOn',active);button.setAttribute('aria-pressed',String(active));
+ mic.hidden=!active;mic.disabled=voiceMicBusy;mic.textContent=voiceMicBusy?'許可待ち':live?'マイク ON':'マイク OFF';mic.classList.toggle('micLive',live);mic.setAttribute('aria-pressed',String(live));
+ $('voiceJoin').textContent=active?'VCから退出':'VCに参加';$('voiceMic').textContent=voiceMicBusy?'許可待ち':live?'マイクを切る':'マイクを入れる';$('voiceMic').disabled=!active||voiceMicBusy;
+ $('voiceResume').disabled=!active;
+ const badge=$('voiceHudStatus');badge.hidden=!active;badge.textContent=active?(voiceAudio?.state!=='running'?'音声停止中':n+'人接続'):'';
+ let status=voiceError||(!active?'ボイス会話 OFF':voiceAudio?.state!=='running'?'音声再開を押してください。':!total?'近くにVC参加者はいません。':n+'/'+total+'人と接続'+(n<total?'（接続試行中）':'')+'。');
+ if(active&&!voiceError&&[...voiceLinks.values()].some(l=>!voiceConnected(l)&&Date.now()-l.created>8000))status+=' 回線によっては接続できないことがあります。';
+ $('voiceStatus').textContent=status;
+ const rows=[...voiceNearby.values()].sort((a,b)=>a.id.localeCompare(b.id)).map(p=>({id:p.id,d:Math.round(voiceDistance(pos,peers.get(p.id)?.pos||p.pos)),live:p.mic===true,connected:voiceConnected(voiceLinks.get(p.id)),muted:voiceMuted.has(p.id)}));
+ const signature=JSON.stringify(rows);if(signature===voiceListSignature)return;voiceListSignature=signature;
+ const list=$('voiceList');list.replaceChildren();
+ for(const p of rows){
+  const row=document.createElement('div'),info=document.createElement('div'),detail=document.createElement('small'),b=document.createElement('button');row.className='voicePerson';
+  info.textContent='参加者 '+p.id.slice(0,5)+'（'+p.d+'m）';detail.textContent=(p.connected?'接続済み':'接続中')+' / '+(p.live?'マイクON':'聞くだけ');info.append(detail);
+  b.textContent=p.muted?'ミュート解除':'ミュート';b.setAttribute('aria-pressed',String(p.muted));b.onclick=()=>{if(voiceMuted.has(p.id))voiceMuted.delete(p.id);else voiceMuted.add(p.id);updateVoiceAudio();voiceUI();};row.append(info,b);list.append(row);
+ }
+}
+function bindVoiceUI(){
+ $('voiceBtn').onclick=voiceToggle;$('voiceJoin').onclick=voiceToggle;$('voiceMicBtn').onclick=voiceToggleMic;$('voiceMic').onclick=voiceToggleMic;$('voiceResume').onclick=voiceResume;
+ $('voiceVolume').oninput=e=>{voiceVolume=Math.max(0,Math.min(1,Number(e.target.value)/100));updateVoiceAudio();};
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&(voiceEnabled||voiceStarting))voiceStop();});
+ window.addEventListener('pagehide',()=>{if(voiceEnabled||voiceStarting)voiceStop();});voiceUI();
+}
+
 function bindUI(){
+ bindVoiceUI();
  $('fortuneResults').onclick=showFortuneHistory;$('fortuneClose').onclick=closeFortune;
  window.addEventListener('pointerdown',unlockShrineAudio,{once:true});
  for(const b of document.querySelectorAll('.shrineInteract'))b.onclick=useShrineAction;
@@ -2461,7 +2705,7 @@ function resize(){const w=Math.max(2,canvas.clientWidth),h=Math.max(2,canvas.cli
 function renderWorld(w,h){const q=orientation(),f=rot(q,[0,0,-1]),right=rot(q,X),stereo=viewMode==='vr',eyes=stereo?2:1;renderer.setScissorTest(false);renderer.setViewport(0,0,w,h);renderer.clear();renderer.setScissorTest(true);for(let i=0;i<eyes;i++){const x=Math.floor(w*i/eyes),ew=Math.floor(w*(i+1)/eyes)-x,off=stereo?(i===0?-1:1)*Number($('ipd').value)/2000:0;renderer.setViewport(x,0,ew,h);renderer.setScissor(x,0,ew,h);let p=add(seatedViewPosition(),scale(right,off));if(viewMode==='third'){const back=norm([f[0],0,f[2]]);p=add(pos,scale(back,-3.5));p[1]+=1.1;if((indoor(currentVariant)||currentVariant===4)&&!noclip){p=pos.slice();for(let d=.2;d<=3.5;d+=.2){const trial=add(pos,scale(back,-d));if(!free(trial[0],trial[2],0))break;p=trial;}p[1]=currentVariant===4?pos[1]+.55:Math.min(BR_CEILING-.18,pos[1]+.75);}camera.position.set(...p);camera.up.set(0,1,0);const target=add(pos,scale(back,1.6));target[1]+=f[1]*2.5-.2;camera.lookAt(...target);}else{camera.position.set(...p);camera.quaternion.set(...q);}
  camera.fov=Number($('fov').value);camera.aspect=ew/h;camera.updateProjectionMatrix();if(stereo){camera.projectionMatrix.elements[8]=-camera.projectionMatrix.elements[0]*off/5;camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();}renderer.render(scene,camera);}renderer.setScissorTest(false);}
 function renderPreview(w,h){const r=$('previewSlot').getBoundingClientRect(),left=Math.max(0,r.left),bottom=Math.max(0,h-r.bottom),ww=Math.max(2,r.width),hh=Math.max(2,r.height);renderer.setScissorTest(false);renderer.setViewport(0,0,w,h);renderer.clear();renderer.setScissorTest(true);renderer.setViewport(left,bottom,ww,hh);renderer.setScissor(left,bottom,ww,hh);const height=1.72*draft.height/100;previewCamera.position.set(0,previewClose?height*.88:height*.51,previewClose?.72:Math.max(2.45,height*1.62));previewCamera.lookAt(0,previewClose?height*.88:height*.50,0);previewCamera.aspect=ww/hh;previewCamera.updateProjectionMatrix();renderer.render(previewScene,previewCamera);renderer.setScissorTest(false);}
-function frame(now){requestAnimationFrame(frame);if(document.hidden){lastFrame=now;return;}const interval=quality==='low'?45:31;if(now-lastPaint<interval)return;const dt=Math.min(.08,Math.max(0,(now-lastFrame)/1000));lastFrame=now;lastPaint=now;try{updateWorld();move(dt);if(currentVariant===4)updateTwilightLighting();updatePeople(dt);updateKoiPond(dt);updatePartygoers(dt);updateRoomEffects(dt);updateShrineObjects();updateLOD(now);const {w,h}=resize();if(editing)renderPreview(w,h);else renderWorld(w,h);$('hint').textContent=!sensor||!raw?'向きセンサーを有効化してください':noclip?'自由移動 / 視線方向へ飛行':indoor(currentVariant)?'走る：長押し / 花火：タップ':'スマホを動かして見回す / 長押しで歩く';}catch(e){console.error('render loop',e);window.shrineFatal(e);throw e;}}
+function frame(now){requestAnimationFrame(frame);if(document.hidden){lastFrame=now;return;}const interval=quality==='low'?45:31;if(now-lastPaint<interval)return;const dt=Math.min(.08,Math.max(0,(now-lastFrame)/1000));lastFrame=now;lastPaint=now;try{updateWorld();move(dt);if(currentVariant===4)updateTwilightLighting();updatePeople(dt);if(voiceEnabled){try{updateVoiceAudio();}catch{}}updateKoiPond(dt);updatePartygoers(dt);updateRoomEffects(dt);updateShrineObjects();updateLOD(now);const {w,h}=resize();if(editing)renderPreview(w,h);else renderWorld(w,h);$('hint').textContent=!sensor||!raw?'向きセンサーを有効化してください':noclip?'自由移動 / 視線方向へ飛行':indoor(currentVariant)?'走る：長押し / 花火：タップ':'スマホを動かして見回す / 長押しで歩く';}catch(e){console.error('render loop',e);window.shrineFatal(e);throw e;}}
 async function init(){try{const t=await import('three');THREE=t;const [gltf,vrm]=await Promise.all([import('three/addons/loaders/GLTFLoader.js'),import('@pixiv/three-vrm')]);VRMUtils=vrm.VRMUtils;loader=new gltf.GLTFLoader();loader.register(p=>new vrm.VRMLoaderPlugin(p));renderer=new THREE.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'low-power'});renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.autoClear=true;renderer.setClearColor(0xd4dfd9,1);scene=new THREE.Scene();scene.background=new THREE.Color(0xb8d1d5);scene.fog=new THREE.Fog(0xb8d1d5,45,125);previewScene=new THREE.Scene();previewScene.background=new THREE.Color(0xe0e7dd);lights(scene);lights(previewScene);camera=new THREE.PerspectiveCamera(70,1,.045,170);previewCamera=new THREE.PerspectiveCamera(36,1,.025,30);worldRoot=new THREE.Group();scene.add(worldRoot);initRoomEffects();$('loadingText').textContent='境内を組み立てています…';buildWorld();local=newEntity(config);local.full=true;bindUI();cameraMode('first');refreshSensorPrompt();if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission!=='function')enableSensor();canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();window.shrineFatal('グラフィックスの描画が中断されました。再読み込みしてください。');});$('loading').hidden=true;$('status').textContent='通信準備中';lastFrame=performance.now();requestAnimationFrame(frame);networkLoop();}catch(e){window.shrineFatal(e);console.error(e);}}
 init();
 </script></body></html>
