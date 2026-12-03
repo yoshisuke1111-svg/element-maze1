@@ -356,10 +356,55 @@ function roomCommand(p,s,res,now){
  reply(res,200,{throwAt:p.throwAt,cooldown:p.cooldown,accepted:count,party:fireworkParty,serverTime:now});
 }
 
+// Voice signaling only: audio travels via WebRTC, never through this server.
+const VOICE_RANGE=24,VOICE_TTL=4500,VOICE_MSG_TTL=20000;
+let voiceSeq=0;
+function voiceActive(p,now){return !!p&&p.voiceUntil>now&&now-p.seen<TTL&&p.variant===world.variant&&now>=world.startsAt+world.duration&&!p.deadUntil&&Array.isArray(p.pos);}
+function voiceNear(a,b,now){return a!==b&&voiceActive(a,now)&&voiceActive(b,now)&&Math.hypot(a.pos[0]-b.pos[0],a.pos[1]-b.pos[1],a.pos[2]-b.pos[2])<=VOICE_RANGE;}
+function cleanVoiceSignal(m){
+ if(!m||typeof m.to!=='string'||m.to.length>80||typeof m.call!=='string'||!/^[a-z0-9-]{8,80}$/i.test(m.call)||typeof m.mid!=='string'||!/^[a-z0-9-]{8,80}$/i.test(m.mid))return null;
+ const {to,call,mid,kind}=m;
+ if(kind==='offer'||kind==='answer'){
+  const s=m.data?.sdp;if(typeof s!=='string'||s.length>24000||!/^v=0\r?\n/.test(s)||!/^m=audio /m.test(s)||/^m=(?!audio )/m.test(s)||m.data.type!==kind)return null;
+  return {to,call,mid,kind,data:{type:kind,sdp:s}};
+ }
+ if(kind==='ice'){
+  const d=m.data;if(!d||typeof d.candidate!=='string'||!d.candidate.startsWith('candidate:')||d.candidate.length>2048)return null;
+  const sdpMid=typeof d.sdpMid==='string'&&d.sdpMid.length<=100?d.sdpMid:null,sdpMLineIndex=Number.isInteger(d.sdpMLineIndex)&&d.sdpMLineIndex===0?0:null;
+  if(sdpMid===null&&sdpMLineIndex===null)return null;
+  return {to,call,mid,kind,data:{candidate:d.candidate,sdpMid,sdpMLineIndex,usernameFragment:typeof d.usernameFragment==='string'&&d.usernameFragment.length<=256?d.usernameFragment:null}};
+ }
+ if(kind==='bye')return {to,call,mid,kind,data:null};
+ return null;
+}
+function voiceCommand(p,s,res,now){
+ if(s.enabled!==true){p.voiceUntil=0;p.voiceMic=false;p.voiceInbox=[];p.voiceSeen=new Map();reply(res,200,{self:p.id,peers:[],signals:[]});return;}
+ if(now-(p.lastVoice||0)<120){reply(res,429,{error:'voice rate limit'});return;}p.lastVoice=now;
+ if(!p.voiceUntil||p.voiceUntil<=now){p.voiceInbox=[];p.voiceSeen=new Map();}
+ p.voiceUntil=now+VOICE_TTL;p.voiceMic=s.mic===true;
+ const near=[...sessionsV2.values()].filter(q=>voiceNear(p,q,now)),byId=new Map(near.map(q=>[q.id,q]));
+ p.voiceSeen=p.voiceSeen||new Map();
+ for(const [k,at] of p.voiceSeen)if(now-at>VOICE_MSG_TTL)p.voiceSeen.delete(k);
+ for(const raw of (Array.isArray(s.messages)?s.messages.slice(0,12):[])){
+  const m=cleanVoiceSignal(raw);if(!m||p.voiceSeen.has(m.mid))continue;
+  const q=byId.get(m.to);if(!q)continue;
+  // One deterministic offerer per pair prevents simultaneous offers.
+  if((m.kind==='offer'&&p.id>=q.id)||(m.kind==='answer'&&p.id<=q.id))continue;
+  p.voiceSeen.set(m.mid,now);
+  const box=q.voiceInbox=(q.voiceInbox||[]).filter(v=>now-v.at<VOICE_MSG_TTL);
+  box.push({id:++voiceSeq,from:p.id,call:m.call,kind:m.kind,data:m.data,at:now});
+  if(box.length>96)box.splice(0,box.length-96);
+ }
+ const ack=Number.isSafeInteger(s.ack)?Math.max(0,Math.min(s.ack,voiceSeq)):0;
+ p.voiceInbox=(p.voiceInbox||[]).filter(v=>v.id>ack&&now-v.at<VOICE_MSG_TTL&&byId.has(v.from));
+ reply(res,200,{self:p.id,peers:near.map(q=>({id:q.id,mic:q.voiceMic===true,pos:q.pos})),signals:p.voiceInbox.slice(0,24)});
+}
+
 function publicV2(p){return {id:p.id,pos:p.pos,yaw:p.yaw,pitch:p.pitch,walking:p.walking,fly:p.fly,avatar:{...p.avatar,miko:p.miko===true},variant:p.variant,seat:Number.isInteger(p.seat)?p.seat:null,dead:!!p.deadUntil,running:p.running===true,throwAt:p.throwAt||0};}
 function handleV2(s,res,route){
  const now=Date.now();prune(now);
  const token=typeof s.token==='string'?s.token:'';
+ if(route==='/api/voice-v2'){const p=sessionsV2.get(token);if(!p){reply(res,403,{error:'join first'});return;}voiceCommand(p,s,res,now);return;}
  if(route==='/api/firework-v2'){const p=sessionsV2.get(token);if(!p){reply(res,403,{error:'join first'});return;}roomCommand(p,s,res,now);return;}
  if(route==='/api/bell-v2'){
   const p=sessionsV2.get(token);if(!p){reply(res,403,{error:'join first'});return;}
@@ -404,11 +449,11 @@ const server=http.createServer((req,res)=>{
  if(req.method==='GET'&&(route==='/'||route==='/index.html')){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});const stream=fs.createReadStream(PAGE);stream.on('error',()=>res.destroy());stream.pipe(res);return;}
  if(req.method==='GET'&&['/world-v2.html','/avatar-lab.html'].includes(route)){const filename=path.join(__dirname,route.slice(1));if(!fs.existsSync(filename)){reply(res,404,{error:'not found'});return;}res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});const stream=fs.createReadStream(filename);stream.on('error',()=>res.destroy());stream.pipe(res);return;}
  if(req.method==='GET'&&route==='/healthz'){reply(res,200,{ok:true});return;}
- if(!['/api/presence','/api/presence-v2','/api/rebuild-v2','/api/firework-v2','/api/bell-v2'].includes(route)){reply(res,404,{error:'not found'});return;}
+ if(!['/api/presence','/api/presence-v2','/api/rebuild-v2','/api/firework-v2','/api/bell-v2','/api/voice-v2'].includes(route)){reply(res,404,{error:'not found'});return;}
  if(!cors(req,res)){reply(res,403,{error:'origin not allowed'});return;}
  if(req.method==='OPTIONS'){res.writeHead(204);res.end();return;}
  if(req.method!=='POST'){reply(res,405,{error:'method not allowed'});return;}
- let body='',tooLarge=false;req.setEncoding('utf8');req.on('data',c=>{if(tooLarge)return;body+=c;if(body.length>2048){tooLarge=true;reply(res,413,{error:'too large'});req.destroy();}});
+ let body='',tooLarge=false;req.setEncoding('utf8');req.on('data',c=>{if(tooLarge)return;body+=c;if(body.length>(route==='/api/voice-v2'?160000:2048)){tooLarge=true;reply(res,413,{error:'too large'});req.destroy();}});
  req.on('error',()=>{if(!res.headersSent)reply(res,400,{error:'request error'});});
  req.on('end',()=>{if(tooLarge||res.headersSent)return;try{
   const s=JSON.parse(body);if(route!=='/api/presence'){handleV2(s,res,route);return;}if(!validState(s)){reply(res,400,{error:'invalid state'});return;}
