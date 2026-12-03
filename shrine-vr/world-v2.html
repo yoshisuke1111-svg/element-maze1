@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#2b3d34"><title>VR試験 0.31</title>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#2b3d34"><title>VR試験 0.32</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#b9d0d1;color:#27372e;font-family:system-ui,sans-serif;overscroll-behavior:none}button,input,select{font:inherit}button{border:1px solid #bdc7b5;background:#fcfaf1;color:#304337;border-radius:7px;padding:10px 14px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}button:active{background:#d2ddc8}button:disabled{opacity:.5;cursor:default}button.primary{background:#405b48;color:#fff;border-color:#405b48}button.danger{color:#963f35}button,canvas,#walkControls{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}button[hidden],[hidden]{display:none!important}#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}#hud{position:fixed;inset:0;pointer-events:none}#top{position:absolute;top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));display:flex;align-items:flex-start;justify-content:space-between;gap:8px}#brand{color:white;text-shadow:0 1px 5px #23332e;letter-spacing:.08em;font-family:serif;font-size:17px}#status{display:block;font-family:system-ui;font-size:11px;letter-spacing:0;margin-top:3px}#topButtons{display:flex;gap:5px;pointer-events:auto}#topButtons button{background:#fbf9eeeb;border:none;box-shadow:0 1px 6px #1b2c2628;font-size:12px;padding:9px 11px}#walkControls{position:absolute;inset:0;pointer-events:none}.walkButton{position:absolute;bottom:max(22px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);pointer-events:auto;touch-action:none;min-width:116px;min-height:54px;border-radius:30px;background:#243a31d9;color:white;border:1px solid #f8f1d9b3;font-weight:600;box-shadow:0 2px 12px #0003}.walkButton.active{background:#a96648}.walkButton[data-eye="1"]{display:none}.stereo .walkButton[data-eye="0"]{left:25%}.stereo .walkButton[data-eye="1"]{display:block;left:75%}.stereo .walkButton{min-width:90px;min-height:45px;font-size:12px}.stereo #brand{display:none}.stereo #top{justify-content:flex-end}.stereo #avatarOpen,.stereo #viewBtn{display:none}#cross{position:absolute;top:50%;left:50%;width:6px;height:6px;border:1px solid #fff;box-shadow:0 0 3px #22352f;border-radius:50%;transform:translate(-50%,-50%);display:none}.first #cross{display:block}.stereo #cross{left:25%}.stereo #cross:after{content:"";position:fixed;left:75vw;top:50vh;width:6px;height:6px;border:1px solid #fff;border-radius:50%;transform:translate(-50%,-50%)}#hint{position:absolute;bottom:86px;left:0;right:0;text-align:center;color:white;font-size:12px;text-shadow:0 1px 4px #283a30}.stereo #hint{display:none}#transition{position:absolute;top:16%;left:0;right:0;color:white;text-align:center;font-family:serif;font-size:19px;text-shadow:0 2px 7px #162a25}.modal{position:fixed;inset:0;background:#20382f77;display:grid;place-items:center;padding:12px;overflow:auto;z-index:5}.card{width:min(100%,480px);max-height:94vh;overflow:auto;background:#f6f4e9;border:1px solid #b9c4b2;border-radius:10px;padding:18px;box-shadow:0 12px 35px #182c2538}h1,h2{font-family:serif;font-weight:600;margin:0 0 8px}h1{font-size:23px}h2{font-size:16px}p{font-size:13px;line-height:1.6;margin:8px 0;color:#516052}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1;min-width:0}.line{display:grid;grid-template-columns:96px 1fr;gap:9px;align-items:center;margin:10px 0;font-size:13px}input[type=range]{width:100%;accent-color:#4e6d54}input[type=text],select{width:100%;min-width:0;background:#fff;border:1px solid #bdc7b5;border-radius:6px;padding:9px;color:#26382d}input[type=color]{width:100%;height:37px;border:1px solid #bdc7b5;border-radius:5px;background:#fff;padding:2px}.message{color:#53644c;font-size:12px;overflow-wrap:anywhere;min-height:18px}#editor{position:fixed;inset:0;z-index:6;display:grid;grid-template-columns:1fr minmax(280px,390px);background:transparent}#previewSlot{position:relative;touch-action:none;min-width:0;min-height:0;cursor:grab}#previewNote{position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#405646;font-size:12px;pointer-events:none}#editPanel{background:#f5f3e9;overflow:auto;padding:max(14px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));border-left:1px solid #c3cbb9}#editHeader{display:flex;align-items:center;justify-content:space-between;gap:8px}#editHeader button{font-size:12px}#editPanel h2{border-top:1px solid #d6d8ca;padding-top:12px;margin-top:15px}#editPanel select{font-size:13px}.colorrow{display:grid;grid-template-columns:60px 1fr 62px;gap:7px;align-items:center;font-size:13px;margin:9px 0}.colorrow button{padding:7px;font-size:11px}#slots{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}#slots button{padding:8px 4px;font-size:11px}.apply{position:sticky;bottom:0;background:#f5f3e9;padding:10px 0 2px;display:grid;grid-template-columns:1fr 1fr;gap:8px;border-top:1px solid #d6d8ca}.credits{font-size:11px;color:#6b7867}a{color:#48664d}#loading{position:fixed;inset:0;display:grid;place-items:center;text-align:center;background:#e3e9dd;z-index:10;padding:20px}#loading div{max-width:360px}#loading p{overflow-wrap:anywhere}#loading h1{font-size:26px;letter-spacing:.12em}#loading button{margin-top:10px}#toast{position:fixed;z-index:9;top:62px;left:50%;transform:translateX(-50%);max-width:90%;background:#273c30e6;color:white;border-radius:5px;padding:8px 12px;font-size:12px;pointer-events:none}.editing #hud{display:none}@media(max-width:700px) and (orientation:portrait){#editor{grid-template-columns:1fr;grid-template-rows:42% 58%}#editPanel{border-left:0;border-top:1px solid #c3cbb9;padding:10px 14px max(14px,env(safe-area-inset-bottom))}#previewNote{bottom:5px;font-size:11px}#brand{font-size:15px}#topButtons button{padding:8px;font-size:11px}#top{gap:4px}}@media(max-height:440px) and (orientation:landscape){#editor{grid-template-columns:1fr minmax(275px,42%)}.card{padding:12px;max-height:96vh}#editPanel{padding:9px 12px}#editPanel h2{margin-top:8px;padding-top:8px}.line{margin:7px 0}}
 
@@ -12,7 +12,7 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/","@pixiv/three-vrm":"https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.5.5/lib/three-vrm.module.min.js"}}</script></head>
 <body><canvas id="scene" aria-label="神社の3D世界"></canvas>
 <div id="hud"><div id="top"><div id="brand">VR試験<small id="status">準備中</small></div><div id="topButtons"><button id="avatarOpen">アバター</button><button id="viewBtn">視点</button><button id="settingsOpen">設定</button></div></div><div id="cross"></div><div id="transition" hidden></div><div id="hint">スマホを動かして見回す / 長押しで歩く</div><div id="sensorPrompt"><button id="sensorStart">センサーを有効化</button><small id="sensorNote">スマホの向きで視点を操作します</small></div><div id="walkControls"><button class="walkButton" data-eye="0">歩く</button><button class="walkButton" data-eye="1">歩く</button></div><div id="shrineActions"><button class="shrineInteract" data-eye="0" hidden></button><button class="shrineInteract" data-eye="1" hidden></button></div><div id="roomActions"><button class="roomAction runAction" data-eye="0">走る</button><button class="roomAction fireAction" data-eye="0">花火</button><button class="roomAction runAction" data-eye="1">走る</button><button class="roomAction fireAction" data-eye="1">花火</button></div></div><div id="deathScreen" hidden><div><strong>DEAD</strong><small id="deathCountdown">リスポーン準備中</small></div></div>
-<div id="settings" class="modal" hidden><div class="card"><h1>設定</h1><div class="row"><button id="third">三人称</button><button id="first">一人称</button><button id="vr">ゴーグルVR</button></div><p>視点はスマホの向きで操作します。画面ドラッグ・方向キーでの視点移動は無効です。VRは座って短時間でお試しください。</p><div class="row"><button id="sensor">センサーを有効化</button><button id="resetPos">入口に戻る</button></div><label class="line">視野角<input id="fov" type="range" min="55" max="95" value="70"></label><label class="line">目の間隔<input id="ipd" type="range" min="50" max="75" value="64"></label><label class="line">描画品質<select id="quality"><option value="low">軽量（30m・3人）</option><option value="medium" selected>標準（60m・5人）</option><option value="high">高品質（100m・9人）</option></select></label><p>距離が離れても髪型・服装・体格を残した軽量表示になります。近距離では元のモデルを表示します。端末が重い場合は軽量を選んでください。</p><form id="codeForm"><label for="code" style="font-size:13px">コード入力</label><div class="row" style="margin:6px 0"><input id="code" type="text" maxlength="80" autocomplete="off" spellcheck="false" placeholder="コード"><button type="submit">入力</button></div></form><p id="settingsStatus" class="message"></p><p id="mazeStatus" class="message" hidden></p><div class="row"><button id="fortuneResults">おみくじ結果</button></div><div class="row"><button id="settingsClose" class="primary">戻る</button><a href="./" style="font-size:12px;text-align:center">旧版へ</a></div><p class="credits">Prototype 31 / 作成者：鈾</p></div></div>
+<div id="settings" class="modal" hidden><div class="card"><h1>設定</h1><div class="row"><button id="third">三人称</button><button id="first">一人称</button><button id="vr">ゴーグルVR</button></div><p>視点はスマホの向きで操作します。画面ドラッグ・方向キーでの視点移動は無効です。VRは座って短時間でお試しください。</p><div class="row"><button id="sensor">センサーを有効化</button><button id="resetPos">入口に戻る</button></div><label class="line">視野角<input id="fov" type="range" min="55" max="95" value="70"></label><label class="line">目の間隔<input id="ipd" type="range" min="50" max="75" value="64"></label><label class="line">描画品質<select id="quality"><option value="low">軽量（30m・3人）</option><option value="medium" selected>標準（60m・5人）</option><option value="high">高品質（100m・9人）</option></select></label><p>距離が離れても髪型・服装・体格を残した軽量表示になります。近距離では元のモデルを表示します。端末が重い場合は軽量を選んでください。</p><form id="codeForm"><label for="code" style="font-size:13px">コード入力</label><div class="row" style="margin:6px 0"><input id="code" type="text" maxlength="80" autocomplete="off" spellcheck="false" placeholder="コード"><button type="submit">入力</button></div></form><p id="settingsStatus" class="message"></p><p id="mazeStatus" class="message" hidden></p><div class="row"><button id="fortuneResults">おみくじ結果</button></div><div class="row"><button id="settingsClose" class="primary">戻る</button><a href="./" style="font-size:12px;text-align:center">旧版へ</a></div><p class="credits">Prototype 32 / 作成者：鈾</p></div></div>
 <div id="fortuneModal" class="modal" hidden><div class="card"><h1 id="fortuneTitle">おみくじ</h1><div id="fortuneLatest" class="fortuneSlip" hidden><div class="fortuneRank" id="fortuneRank"></div><p id="fortuneText" style="white-space:pre-line"></p></div><div id="fortuneHistory" hidden></div><p id="fortuneNotice" class="credits"></p><div class="row"><button class="primary" id="fortuneClose">閉じる</button></div></div></div><div id="editor" hidden><div id="previewSlot"><div id="previewNote">ドラッグで回転・顔アップ切替</div></div><div id="editPanel"><div id="editHeader"><h1>アバター編集</h1><button id="random">おまかせ</button></div><p>完成した顔・髪型・衣装から素体を選び、色と身長を調整できます。</p><label class="line">素体<select id="preset"><option value="0">千駄ヶ谷 渋</option><option value="1">千駄ヶ谷 篠</option><option value="2">桜田 史利矢</option><option value="3">Vivi</option><option value="4">Vita</option><option value="5">Victoria Rubin</option><option value="6">女性・髪型サンプル</option><option value="7">男性・髪型サンプル</option></select></label><p id="modelStatus" class="message">モデル準備中</p><p id="specialStatus" class="message" hidden></p><div class="row"><button id="front">正面</button><button id="closeup">顔アップ</button><button id="fullbody">全身</button></div>
 <h2>見た目</h2><div class="colorrow"><label for="hair">髪</label><input id="hair" type="color" value="#ffffff"><button data-default="hair">元の色</button></div><div class="colorrow"><label for="eyes">瞳</label><input id="eyes" type="color" value="#ffffff"><button data-default="eyes">元の色</button></div><div class="colorrow"><label for="outfit">衣装</label><input id="outfit" type="color" value="#ffffff"><button data-default="outfit">元の色</button></div><div class="colorrow"><label for="skin">肌</label><input id="skin" type="color" value="#ffffff"><button data-default="skin">元の色</button></div><p id="colorStatus" class="credits">素材に対応した項目だけ反映されます。色は元のテクスチャに重ねます。</p><label class="line">身長 <output id="heightLabel">100%</output><input id="height" type="range" min="85" max="115" value="100" style="grid-column:1/-1"></label><label class="line">表情<select id="expression"><option value="neutral">通常</option><option value="happy">笑顔</option><option value="surprised">驚き</option><option value="sad">悲しい</option><option value="angry">怒り</option></select></label><label class="line">手の形<select id="handPose"><option value="relaxed">自然な手</option><option value="open">パー</option><option value="fist">軽く握る</option><option value="peace">ピース（右手）</option></select></label>
 <h2>保存枠</h2><div id="slots"><button data-save="1">保存 1</button><button data-save="2">保存 2</button><button data-save="3">保存 3</button><button data-load="1">読込 1</button><button data-load="2">読込 2</button><button data-load="3">読込 3</button></div><p class="credits">端末内に保存。適用すると同じ設定がオンラインの参加者にも共有されます。</p><p class="credits">VRoid 旧ベータCC0モデル（pixiv Inc.） / <a href="https://vroid.pixiv.help/hc/ja/articles/4402614652569" target="_blank" rel="noopener">利用条件</a> / <a href="https://github.com/madjin/vrm-samples" target="_blank" rel="noopener">配布元</a>。Three.js / @pixiv/three-vrm（MIT）。衣装・顔パーツの自由な交換は次段階です。</p><div class="apply"><button id="cancel">取消</button><button id="apply" class="primary">適用して戻る</button></div></div></div>
@@ -52,22 +52,98 @@ let localSeat=null,seatEpoch=0,feedNonce=0,feedYaw=0,feedLast=0,pondFeedKey='',p
 const BELL_SPOT=[0,-7.65],FORTUNE_SPOT=[6.3,-1.6],FORTUNE_KEY='shrine.v2.fortunes';
 let fortuneStick=null,fortuneAt=0,fortuneDrawBusy=false,fortuneOpen=false,shrineAction='';
 let bellPivot=null,bellAt=0,bellSeen=0,bellPending=false,bellLastLocal=0,shrineAudio=null;
+// The rank odds are unchanged. Each category draws from its own pool,
+// allowing different slips even when the rank is the same.
+const FORTUNE_FIELDS=[['wish','願事'],['money','金運'],['study','学問'],['health','健康運'],['love','恋愛'],['work','仕事'],['relations','対人運'],['travel','旅行'],['lost','失物']];
 const FORTUNES=[
- ['大吉',12,'春の光、道をひらく','急がずとも叶う。','小さな積み重ねが実る。','新しい景色に恵まれる。'],
- ['中吉',18,'風穏やかに、花ほころぶ','人の助けを得て進む。','基礎を固めればよい。','慣れぬ道にも幸あり。'],
- ['小吉',20,'雨上がりの石畳','時を待てば近づく。','焦らず順を追うこと。','足元に気をつけよ。'],
- ['吉',24,'静かな山に福が宿る','誠実な心に福が来る。','続けることに利あり。','寄り道に小さな発見。'],
- ['末吉',16,'遠くに灯がともる','今は準備の時。','見直しに幸あり。','余裕を持って出かけよ。'],
- ['凶',8,'雲間に光を待つ','無理をせず足場を固めよ。','間違いから学べ。','慌てずに帰り道を確かめよ。'],
- ['大凶',2,'深い夜にも朝は来る','立ち止まり、機を待て。','一度にすべてを求めぬこと。','今日は静かに過ごすがよい。']
+ ['大吉',12,['春の光、道をひらく','満ちる月、願いを照らす','朝露に光る新芽','追い風に帆を上げよ','花咲く枝に福来たる'],[
+  ['急がずとも叶う。','思いがけぬ助けあり。志を貫け。','願いは近し。誠を尽くせば道開く。'],
+  ['思わぬ実りあり。貯えを大切に。','日々の節約が大きな福を呼ぶ。','新しい収入の機会あり。よく考えて選べ。'],
+  ['小さな積み重ねが実る。','苦手な事にも光が差す。復習に励め。','工夫した学び方が力になる。'],
+  ['心身ともに穏やか。睡眠を大切に。','よく歩き、よく休めば活力満ちる。','無理な夜更かしを避ければなお吉。'],
+  ['素直な言葉が心に届く。','嬉しい縁あり。相手の心を尊べ。','穏やかな時間を共に過ごせ。'],
+  ['新しい試みに利あり。','積み重ねた努力が認められる。','協力すれば大きなことも成る。'],
+  ['良き友に恵まれる。感謝を伝えよ。','久しき人との再会に福あり。','人を助ければ己にも幸が巡る。'],
+  ['新しい景色に恵まれる。','計画を立てて出かけると楽しみ多し。','朝の旅立ちに小さな発見あり。'],
+  ['見つかる。いつもの場所を見よ。','人の助けで手元へ戻る。','忘れた頃に近くより出る。']
+ ]],
+ ['中吉',18,['風穏やかに、花ほころぶ','木漏れ日に道を見つける','実りは静かに近づく','水面の月を眺めよ','雲の切れ間に明日を見る'],[
+  ['人の助けを得て進む。','一歩ずつ進めば願いに近づく。','準備を整えれば好機あり。'],
+  ['収支を整えると福あり。','必要なものを選べば貯えが増す。','小さな出費を見直すとよい。'],
+  ['基礎を固めればよい。','得意を伸ばし、苦手を一つずつ克服せよ。','友と教え合うことに利あり。'],
+  ['生活のリズムを整えよ。','休息を取れば気力が戻る。','軽い運動が気分を晴らす。'],
+  ['急がぬ縁に幸あり。','気遣いが距離を縮める。','言葉よりも日々の行いを大切に。'],
+  ['丁寧な仕事に評価あり。','予定を立てて取り組め。','相談して進めると良い結果を得る。'],
+  ['挨拶が良い縁を呼ぶ。','聞くことを大切にせよ。','小さな親切が心に残る。'],
+  ['慣れぬ道にも幸あり。','行き先をよく調べて出かけよ。','少し遠くまで足を延ばすと吉。'],
+  ['落ち着いて探せば出る。','机や鞄の奥を見よ。','最後に使った時を思い出せ。']
+ ]],
+ ['小吉',20,['雨上がりの石畳','小さき芽にも春は来る','川の流れに耳を澄ます','夕暮れに灯がともる','一歩の先に道が続く'],[
+  ['時を待てば近づく。','欲張らず、一つの願いから。','焦りを捨てれば少しずつ進む。'],
+  ['買う前に一度考えよ。','小銭も積もれば宝となる。','今は貯めることに利あり。'],
+  ['焦らず順を追うこと。','間違えた問題を解き直せ。','短い時間でも毎日続けよ。'],
+  ['疲れを感じたら休め。','冷えと寝不足に気を配れ。','食事を忘れず穏やかに過ごせ。'],
+  ['少しずつ心を通わせよ。','急な決断より会話が吉。','相手の時間を尊重すること。'],
+  ['小さな目標から始めよ。','慣れたことにも工夫を加えよ。','丁寧な確認が助けになる。'],
+  ['言葉を選べば争いを避けられる。','遠慮しすぎず気持ちを伝えよ。','一人の時間も大切に。'],
+  ['足元に気をつけよ。','近場に良い景色あり。','忘れ物を確かめて出発せよ。'],
+  ['探す順を決めるとよい。','普段と違う場所にあるかもしれぬ。','人に尋ねると手掛かりあり。']
+ ]],
+ ['吉',24,['静かな山に福が宿る','雪解けの水、石を巡る','竹の葉に風が通る','ゆるやかな道に福を見つける','澄む空に心を映す','灯籠の光が足元を照らす'],[
+  ['誠実な心に福が来る。','迷いながらでも一歩踏み出せ。','身近な願いから叶えてゆけ。','待つより準備することに利あり。'],
+  ['堅実な使い方に福あり。','無駄を省けば思わぬ余裕が生まれる。','急な買い物は一晩考えよ。','小さな貯金から始めるとよい。'],
+  ['続けることに利あり。','昨日の自分と比べよ。','分からぬ所は早めに尋ねよ。','ノートを見直すと思わぬ理解あり。'],
+  ['規則正しい日々を心がけよ。','水分と休息を忘れずに。','頑張った後には休む時間を。','気が向いたら散歩に出よ。'],
+  ['穏やかな縁を大切に。','自然な会話から心が近づく。','飾らぬ言葉がよい。','焦らず相手を知ること。'],
+  ['今日の仕事を丁寧に。','順序を決めれば迷いが減る。','小さな改善が後に役立つ。','人と知恵を出し合うとよい。'],
+  ['誠意ある言葉に福あり。','気まずさは早めの会話でほどける。','友の話を最後まで聞け。','新しい付き合いにも良き縁あり。'],
+  ['寄り道に小さな発見。','歩き慣れた道にも新しい景色あり。','時間にゆとりを持て。','静かな場所に心安らぐ。'],
+  ['身の回りを片付けてみよ。','衣服のポケットを確かめよ。','思い込みを捨てて探せ。','最後に立ち寄った場所に手掛かりあり。']
+ ]],
+ ['末吉',16,['遠くに灯がともる','種は土の中で育つ','夜明けを静かに待つ','流れが変わるまで休め','霧の向こうに道がある'],[
+  ['今は準備の時。','遅れても諦めぬこと。','願いを小さく分けて進め。'],
+  ['大きな出費はよく考えよ。','まず生活に必要な物を優先せよ。','今は収支を記すとよい。'],
+  ['見直しに幸あり。','難題よりも基本に戻ること。','計画を細かく立て直せ。'],
+  ['忙しさの中にも休息を。','早寝を心がけるとよい。','疲れが続くなら相談せよ。'],
+  ['今は心を整える時。','思いを急いで押しつけぬこと。','穏やかな距離を保て。'],
+  ['準備不足を補うこと。','慌てず確認してから進め。','やり直しを恐れるな。'],
+  ['誤解は静かに解くがよい。','無理に皆に合わせぬこと。','頼れる人に話してみよ。'],
+  ['余裕を持って出かけよ。','天気と道順を確認せよ。','疲れた時は予定を減らせ。'],
+  ['すぐには出ぬ。日を改めて探せ。','置き場所を記憶からたどれ。','必要なら人に手伝いを頼め。']
+ ]],
+ ['凶',8,['雲間に光を待つ','風の強き日には根を張れ','石につまずけば足元を見よ','雨の日には雨の歩みを','水が澄むまで待て'],[
+  ['無理をせず足場を固めよ。','今のやり方を見直す時。','焦るほど遠ざかる。休んで考えよ。'],
+  ['衝動買いを控えよ。','大きな約束や出費は慎重に。','必要な支払いを先に確かめよ。'],
+  ['間違いから学べ。','一人で抱えず、教えを求めよ。','難しければ一段戻ってみよ。'],
+  ['無理を重ねぬこと。','休養を優先せよ。','気になる不調は早めに相談せよ。'],
+  ['感情のまま言葉を放たぬこと。','結論を急がず心を休めよ。','すれ違いには静かな会話を。'],
+  ['確認不足に気をつけよ。','余裕のない計画は立て直せ。','助けを求めることをためらうな。'],
+  ['短気は誤解を招く。','噂より確かな事を大切に。','争いからは少し離れてよい。'],
+  ['慌てずに帰り道を確かめよ。','無理な予定は避けること。','出発前に持ち物を点検せよ。'],
+  ['思わぬ場所に手掛かりあり。','慌てて探し物を増やさぬこと。','大切な物なら早めに届け出よ。']
+ ]],
+ ['大凶',2,['深い夜にも朝は来る','嵐の後にも芽は育つ','道なき時は立ち止まれ','暗い空にも星はある','冬を越えて春を待つ'],[
+  ['立ち止まり、機を待て。','今は休み、願いを見直すがよい。','助けを借りて道を探せ。'],
+  ['無理な買い物や賭け事を避けよ。','急な出費に備えよ。','まず必要なものを守ること。'],
+  ['一度にすべてを求めぬこと。','基本からやり直せば道は開く。','休息を取り、明日また学べ。'],
+  ['疲れを放っておかぬこと。','心身を休め、気になることは相談せよ。','無理な我慢をせず自分を大切に。'],
+  ['今は心を休めること。','傷つく言葉から距離を取れ。','自分と相手の気持ちを尊重せよ。'],
+  ['大きな決断は急がぬこと。','小さな課題から片付けよ。','一人で背負わず相談せよ。'],
+  ['苦しい時は信頼できる人に頼れ。','争いを避け、心を守れ。','沈黙よりも穏やかな相談を。'],
+  ['今日は静かに過ごすがよい。','危うい道は避け、予定を見直せ。','安全な帰路を先に確かめよ。'],
+  ['まず落ち着け。必要なら届け出を。','探すのが難しければ人を頼れ。','大事な物は次から場所を決めよ。']
+ ]]
 ];
 function drawFortune(random=Math.random,now=Date.now()){
  let t=random()*100,row=FORTUNES.at(-1);for(const f of FORTUNES){t-=f[1];if(t<0){row=f;break;}}
- const [rank,weight,word,wish,study,travel]=row;return {at:now,rank,word,wish,study,travel};
+ const [rank,weight,words,fields]=row,pick=a=>a[Math.min(a.length-1,Math.max(0,Math.floor(random()*a.length)))];
+ const out={at:now,rank,word:pick(words)};
+ for(let i=0;i<FORTUNE_FIELDS.length;i++)out[FORTUNE_FIELDS[i][0]]=pick(fields[i]);
+ return out;
 }
 function fortuneHistory(){const a=readSave(FORTUNE_KEY);return Array.isArray(a)?a.filter(x=>x&&Number.isFinite(x.at)&&FORTUNES.some(f=>f[0]===x.rank)&&['word','wish','study','travel'].every(k=>typeof x[k]==='string')).slice(0,100):[];}
 function appendFortune(f){return store(FORTUNE_KEY,[f,...fortuneHistory()].slice(0,100));}
-function fortuneText(f){return f.word+'\n\n願事：'+f.wish+'\n学問：'+f.study+'\n旅：'+f.travel;}
+function fortuneText(f){return f.word+'\n\n'+FORTUNE_FIELDS.filter(([key])=>typeof f[key]==='string').map(([key,label])=>label+'：'+f[key]).join('\n');}
 function nearbySeat(p,variant){
  let best=null,d=2.0;for(let id=0;id<SHRINE_BENCHES.length*2;id++){
   const q=shrineSeat(id,variant);if(!q||[...peers.values()].some(e=>e.variant===variant&&e.seat===id))continue;
