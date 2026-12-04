@@ -256,15 +256,20 @@ function boundedRocketCount(v,fallback){return Number.isInteger(v)?Math.max(0,Ma
 function rocketOrbitCount(p){return boundedRocketCount(p.rocketOrbitCount,ROCKET_COUNT);}
 function rocketVolleyCount(p){return boundedRocketCount(p.rocketVolleyCount,8);}
 function rocketConfigured(p){return Number.isInteger(p.rocketVolleyCount);}
-function rocketConfigState(p){return {rocketOrbitCount:rocketOrbitCount(p),rocketVolleyCount:rocketVolleyCount(p),rocketVolleyConfigured:rocketConfigured(p)};}
+const ROCKET_REFILL_FACTORS=Object.freeze({fast:.5,normal:1,slow:2});
+function rocketRefillMode(v){return typeof v==='string'&&Object.hasOwn(ROCKET_REFILL_FACTORS,v)?v:'normal';}
+function rocketRefillFactor(v){return ROCKET_REFILL_FACTORS[rocketRefillMode(v)];}
+function rocketReadyAt(p,now,i,count,spacing,extra=0){return now+Math.round((ROCKET_EMERGE+extra+rocketFillDelay(i,count,spacing))*rocketRefillFactor(p.rocketRefill));}
+function manualRocketSpeed(random=Math.random){return 13.5+5*random();}
+function rocketConfigState(p){return {rocketOrbitCount:rocketOrbitCount(p),rocketVolleyCount:rocketVolleyCount(p),rocketVolleyConfigured:rocketConfigured(p),rocketRefill:rocketRefillMode(p.rocketRefill)};}
 function rocketFillDelay(i,count,spacing){return Math.round(i*Math.min(spacing,1900/Math.max(1,count-1)));}
-function newRocketSlots(p,now){const count=rocketOrbitCount(p);return Array.from({length:count},(_,i)=>now+ROCKET_EMERGE+rocketFillDelay(i,count,65));}
+function newRocketSlots(p,now){const count=rocketOrbitCount(p);return Array.from({length:count},(_,i)=>rocketReadyAt(p,now,i,count,65));}
 function rocketSlots(p){
  if(!Array.isArray(p.rocketSlots)||!p.rocketSlots.length)return [];
  const count=rocketOrbitCount(p);
  if(p.rocketSlots.length!==count){
   const now=Date.now(),previous=p.rocketSlots;
-  p.rocketSlots=Array.from({length:count},(_,i)=>Number.isFinite(previous[i])?previous[i]:now+ROCKET_EMERGE+rocketFillDelay(i-previous.length,count,65));
+  p.rocketSlots=Array.from({length:count},(_,i)=>Number.isFinite(previous[i])?previous[i]:rocketReadyAt(p,now,i-previous.length,count,65));
  }
  return p.rocketSlots;
 }
@@ -438,7 +443,8 @@ function launchRocket(p,now,aim,i,distance,rects=brRects()){
  let start=rocketPosition(p,i,now);
  if(!brClear(p.pos,start,rects,.075))start=p.pos.slice();
  const target=rocketSpreadTarget(p.pos,aim,distance??rocketAimDistance(p,aim,rects)),v=target.map((x,k)=>x-start[k]),len=Math.hypot(...v)||1;
- fireworks.push({id:++gameSeq,owner:p.id,at:now,explodeAt:now+2700,pos:start,vel:v.map(x=>x/len*16),rocket:true,bounces:0});
+ const speed=manualRocketSpeed();
+ fireworks.push({id:++gameSeq,owner:p.id,at:now,explodeAt:now+Math.round(43200/speed),pos:start,vel:v.map(x=>x/len*speed),rocket:true,bounces:0});
 }
 function steerRocket(q,dt,rects,people,enemies,now){
  if(dt<=0||q.deflectedUntil>now)return;
@@ -493,7 +499,7 @@ function tickAutoRockets(p,people,rects,now){
   const len=Math.hypot(...delta);
   if(len<.05)continue;
   fireworks.push({id:++gameSeq,owner:p.id,at:now,explodeAt:now+2700,pos:start,vel:delta.map(v=>v/len*16),rocket:true,bounces:0,autoKey:target.key,homingKey:target.key});
-  slots[i]=now+ROCKET_EMERGE+280+rocketFillDelay(launched,count,90);launched++;
+  slots[i]=rocketReadyAt(p,now,launched,count,90,280);launched++;
  }
  if(launched)p.rocketAutoNext=now+ROCKET_AUTO_INTERVAL;
  return launched;
@@ -655,7 +661,7 @@ function roomCommand(p,s,res,now){
   if((p.rocketLast||0)>now-350||count<1){reply(res,429,{error:'reloading'});return;}p.rocketLast=now;
   for(let j=ready.length-1;j>0;j--){const k=Math.floor(Math.random()*(j+1));[ready[j],ready[k]]=[ready[k],ready[j]];}
   const rects=brRects(),distance=rocketAimDistance(p,aim,rects);
-  for(let j=0;j<count;j++){const i=ready[j];launchRocket(p,now,aim,i,distance,rects);slots[i]=now+ROCKET_EMERGE+280+rocketFillDelay(j,count,90);}
+  for(let j=0;j<count;j++){const i=ready[j];launchRocket(p,now,aim,i,distance,rects);slots[i]=rocketReadyAt(p,now,j,count,90,280);}
   reply(res,200,{rocketSlots:slots,rocketAuto:p.rocketAuto===true,rocketAutoVisible:p.rocketAutoVisible===true,accepted:count,serverTime:now});return;
  }
  if(!indoor(p.variant)){reply(res,409,{error:'normal firework indoor only'});return;}
@@ -731,7 +737,7 @@ function snapshotProfile(p){
  const v=[0,2,3,4].includes(p.variant)?p.variant:0,stable=p.lastStable,point=stable?.variant===v&&safeProfilePosition(v,stable.pos)?stable.pos:mapSpawn(v);
  return {version:1,avatar:validAvatar(p.avatar)?cleanAvatar(p.avatar):null,variant:v,pos:point.slice(),
   permissions:{map:p.mapEnabled===true,fly:p.flyEnabled===true,timeStop:p.timeStopEnabled===true,invincible:p.invincible===true,speed:p.speedMultiplier===3?3:p.speedMultiplier===2?2:1,teleport:p.teleportEnabled===true,rocket:!!rocketSlots(p).length,autoDisplay:p.rocketAutoVisible===true,miko:p.miko===true},
-  rocketConfig:{orbit:rocketOrbitCount(p),volley:rocketConfigured(p)?rocketVolleyCount(p):null},inventory:jsonObject(p.inventory),abilities:jsonObject(p.abilities),achievements:jsonObject(p.achievements),
+  rocketConfig:{orbit:rocketOrbitCount(p),volley:rocketConfigured(p)?rocketVolleyCount(p):null,refill:rocketRefillMode(p.rocketRefill)},inventory:jsonObject(p.inventory),abilities:jsonObject(p.abilities),achievements:jsonObject(p.achievements),
   visited:[...new Set((p.visited||[v]).filter(x=>[0,2,3,4].includes(x)))],
   stats:{deaths:Math.max(0,p.deaths||0),playMs:Math.max(0,Math.floor(p.playMs||0))}};
 }
@@ -764,7 +770,7 @@ function restoreAccount(row,token,now){
  p.avatar=validAvatar(data.avatar)?cleanAvatar(data.avatar):null;
  p.mapEnabled=perm.map===true;p.flyEnabled=perm.fly===true;p.timeStopEnabled=perm.timeStop===true;p.invincible=perm.invincible===true;p.speedMultiplier=perm.speed===3?3:perm.speed===2?2:1;p.teleportEnabled=perm.teleport===true;
  const rocketConfig=jsonObject(data.rocketConfig);
- p.rocketOrbitCount=boundedRocketCount(rocketConfig.orbit,ROCKET_COUNT);
+ p.rocketOrbitCount=boundedRocketCount(rocketConfig.orbit,ROCKET_COUNT);p.rocketRefill=rocketRefillMode(rocketConfig.refill);
  if(Number.isInteger(rocketConfig.volley))p.rocketVolleyCount=boundedRocketCount(rocketConfig.volley,8);
  p.rocketSlots=perm.rocket===true?newRocketSlots(p,now):[];
  p.rocketAutoVisible=perm.autoDisplay===true;p.rocketAuto=false;
@@ -902,27 +908,30 @@ function rocketConfigCommand(p,s,now){
  let command=s;
  if(typeof s.code==='string'&&s.code.normalize('NFKC').trim().startsWith('ロケ花設定')){
   const input=s.code.normalize('NFKC').trim();
-  const m=input.match(/^ロケ花設定\s+対象=(.+?)\s+浮遊=(-?\d+)\s+発射=(-?\d+)$/)||input.match(/^ロケ花設定\s+(.+?)\s+(-?\d+)\s+(-?\d+)$/);
+  const m=input.match(/^ロケ花設定\s+対象=(.+?)\s+浮遊=(-?\d+)\s+発射=(-?\d+)(?:\s+補充=(速い|早い|普通|遅い|fast|normal|slow))?$/)||input.match(/^ロケ花設定\s+(.+?)\s+(-?\d+)\s+(-?\d+)(?:\s+(速い|早い|普通|遅い|fast|normal|slow))?$/);
   if(!m)return {status:400,error:'invalid rocket config'};
   const who=m[1].trim();let scope='one',target='';
   if(who==='自分')scope='self';
   else if(who==='全員')scope='all';
   else{const found=[...sessionsV2.values()].filter(q=>q.id===who||q.name===who);if(found.length!==1)return {status:400,error:'invalid target'};target=found[0].id;}
-  command={...s,scope,target,orbit:Number(m[2]),volley:Number(m[3])};
+  const refill=m[4]&&({'速い':'fast','早い':'fast','普通':'normal','遅い':'slow'}[m[4]]||m[4]);
+  command={...s,scope,target,orbit:Number(m[2]),volley:Number(m[3]),...(refill?{refill}:{})};
  }
- if(!Number.isSafeInteger(command.orbit)||!Number.isSafeInteger(command.volley))return {status:400,error:'invalid rocket config'};
+ if(!Number.isSafeInteger(command.orbit)||!Number.isSafeInteger(command.volley)||(command.refill!==undefined&&!Object.hasOwn(ROCKET_REFILL_FACTORS,command.refill)))return {status:400,error:'invalid rocket config'};
  const selection=operationTargets(p,command);if(!selection)return {status:400,error:'invalid target'};
  const orbit=boundedRocketCount(command.orbit,ROCKET_COUNT),volley=boundedRocketCount(command.volley,8);let affected=0,skipped=0;
  for(const q of selection.people){
   if(stopFor(q.variant)){skipped++;continue;}
-  const previous=rocketSlots(q).slice();q.rocketOrbitCount=orbit;q.rocketVolleyCount=volley;
-  q.rocketSlots=Array.from({length:orbit},(_,i)=>Number.isFinite(previous[i])?previous[i]:now+ROCKET_EMERGE+rocketFillDelay(i-previous.length,orbit,65));
+  const previous=rocketSlots(q).slice(),oldFactor=rocketRefillFactor(q.rocketRefill),base=Math.max(now,q.deadUntil||0);
+  q.rocketOrbitCount=orbit;q.rocketVolleyCount=volley;if(command.refill!==undefined)q.rocketRefill=command.refill;
+  const ratio=rocketRefillFactor(q.rocketRefill)/oldFactor;
+  q.rocketSlots=Array.from({length:orbit},(_,i)=>Number.isFinite(previous[i])?(previous[i]<=base?previous[i]:base+Math.round((previous[i]-base)*ratio)):rocketReadyAt(q,base,i-previous.length,orbit,65));
   if(!orbit||!volley){q.rocketAuto=false;q.rocketAutoNext=0;}
   affected++;queueProfile(q,true);
  }
- return {status:200,body:{action:'rocketConfig',orbit,volley,affected,skipped,scope:selection.scope,self:abilitySnapshot(p),roster:rosterFor(p,now),serverTime:now}};
+ return {status:200,body:{action:'rocketConfig',orbit,volley,refill:command.refill,affected,skipped,scope:selection.scope,self:abilitySnapshot(p),roster:rosterFor(p,now),serverTime:now}};
 }
-function publicV2(p){return {id:p.id,name:p.name||'',pos:p.pos,yaw:p.yaw,pitch:p.pitch,walking:p.walking,fly:p.fly,avatar:{...p.avatar,miko:p.miko===true},variant:p.variant,seat:Number.isInteger(p.seat)?p.seat:null,dead:!!p.deadUntil,running:p.running===true,speedMultiplier:p.speedMultiplier===3?3:p.speedMultiplier===2?2:1,throwAt:p.throwAt||0,fireworkParty:false,rocketSlots:rocketSlots(p)};}
+function publicV2(p){return {id:p.id,name:p.name||'',pos:p.pos,yaw:p.yaw,pitch:p.pitch,walking:p.walking,fly:p.fly,avatar:{...p.avatar,miko:p.miko===true},variant:p.variant,seat:Number.isInteger(p.seat)?p.seat:null,dead:!!p.deadUntil,running:p.running===true,speedMultiplier:p.speedMultiplier===3?3:p.speedMultiplier===2?2:1,throwAt:p.throwAt||0,fireworkParty:false,rocketSlots:rocketSlots(p),rocketRefill:rocketRefillMode(p.rocketRefill)};}
 
 
 function shiftTimer(o,key,delta){if(Number.isFinite(o[key])&&o[key]>0)o[key]+=delta;}
