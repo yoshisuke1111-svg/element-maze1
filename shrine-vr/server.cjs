@@ -244,7 +244,7 @@ const BR_STATIC=brStaticRects(),BR_FEATURES=brFeatureDefs(),FUN_LAYOUT=funLayout
 let shiftAt=BR_FEATURES.map(()=>0);let roomShiftCount=0,passageShiftCount=0;
 let roomBits=BR_FEATURES.map(()=>0),roomRevision=0,roomEvents=[],fireworks=[],nextShift=0,shiftCursor=0,gameSeq=0,lastGameTick=0;
 const MAX_FIREWORKS=144;
-const ROCKET_COUNT=30,ROCKET_EMERGE=1000,ROCKET_MIN_VOLLEY=7,ROCKET_MAX_VOLLEY=9,ROCKET_AUTO_RESERVE=9,ROCKET_AUTO_ATTACK_RESERVE=20,ROCKET_AUTO_RANGE=12,ROCKET_AUTO_INTERVAL=160;
+const ROCKET_COUNT=30,ROCKET_MIN_VOLLEY=7,ROCKET_MAX_VOLLEY=9,ROCKET_AUTO_RESERVE=9,ROCKET_AUTO_ATTACK_RESERVE=20,ROCKET_AUTO_RANGE=12,ROCKET_AUTO_INTERVAL=160;
 const ROCKET_LAYOUT=[[-1.05,0.75,0.05],[1.05,0.75,0.05],[-0.82,0.68,0.75],[0.82,0.68,0.75],[-0.44,0.74,1.32],[0.44,0.74,1.32],[-0.45,0.83,-0.82],[0.45,0.83,-0.82],[-0.91,0.65,-0.75],[0.91,0.65,-0.75],[-1.34,0.17,0.02],[1.34,0.17,0.02],[-1.15,0.22,0.85],[1.15,0.22,0.85],[-0.68,0.14,1.44],[0.68,0.14,1.44],[-1.18,0.12,-0.78],[1.18,0.12,-0.78],[-0.55,0.23,-1.24],[0.55,0.23,-1.24],[-0.75,-0.66,0.1],[0.75,-0.66,0.1],[-0.92,-0.39,0.63],[0.92,-0.39,0.63],[-0.76,-0.71,0.91],[0.76,-0.71,0.91],[-0.86,-0.38,-0.65],[0.86,-0.38,-0.65],[-0.69,-0.74,-0.57],[0.69,-0.74,-0.57]];
 const ROCKET_LIMIT=100;
 function rocketLayoutAt(i){
@@ -256,20 +256,25 @@ function boundedRocketCount(v,fallback){return Number.isInteger(v)?Math.max(0,Ma
 function rocketOrbitCount(p){return boundedRocketCount(p.rocketOrbitCount,ROCKET_COUNT);}
 function rocketVolleyCount(p){return boundedRocketCount(p.rocketVolleyCount,8);}
 function rocketConfigured(p){return Number.isInteger(p.rocketVolleyCount);}
-const ROCKET_REFILL_FACTORS=Object.freeze({fast:.5,normal:1,slow:2});
-function rocketRefillMode(v){return typeof v==='string'&&Object.hasOwn(ROCKET_REFILL_FACTORS,v)?v:'normal';}
-function rocketRefillFactor(v){return ROCKET_REFILL_FACTORS[rocketRefillMode(v)];}
-function rocketReadyAt(p,now,i,count,spacing,extra=0){return now+Math.round((ROCKET_EMERGE+extra+rocketFillDelay(i,count,spacing))*rocketRefillFactor(p.rocketRefill));}
+const ROCKET_REFILL_MS=Object.freeze({fast:2000,normal:5000,slow:10000});
+function rocketRefillMode(v){return typeof v==='string'&&Object.hasOwn(ROCKET_REFILL_MS,v)?v:'normal';}
+function rocketRefillDuration(v){return ROCKET_REFILL_MS[rocketRefillMode(v)];}
+function rocketEmergeDuration(v){return Math.round(rocketRefillDuration(v)*.25);}
+// A volley is fully restored at its deadline, regardless of the number of slots used.
+function rocketReadyAt(p,now,i,count){
+ const total=rocketRefillDuration(p.rocketRefill),emerge=rocketEmergeDuration(p.rocketRefill);
+ return now+(count<=1?total:Math.round(emerge+(total-emerge)*i/(count-1)));
+}
+function scheduleRocketRefill(p,slots,indices,now){indices.forEach((slot,i)=>{slots[slot]=rocketReadyAt(p,now,i,indices.length);});}
 function manualRocketSpeed(random=Math.random){return 13.5+5*random();}
 function rocketConfigState(p){return {rocketOrbitCount:rocketOrbitCount(p),rocketVolleyCount:rocketVolleyCount(p),rocketVolleyConfigured:rocketConfigured(p),rocketRefill:rocketRefillMode(p.rocketRefill)};}
-function rocketFillDelay(i,count,spacing){return Math.round(i*Math.min(spacing,1900/Math.max(1,count-1)));}
-function newRocketSlots(p,now){const count=rocketOrbitCount(p);return Array.from({length:count},(_,i)=>rocketReadyAt(p,now,i,count,65));}
+function newRocketSlots(p,now){const count=rocketOrbitCount(p);return Array.from({length:count},(_,i)=>rocketReadyAt(p,now,i,count));}
 function rocketSlots(p){
  if(!Array.isArray(p.rocketSlots)||!p.rocketSlots.length)return [];
  const count=rocketOrbitCount(p);
  if(p.rocketSlots.length!==count){
   const now=Date.now(),previous=p.rocketSlots;
-  p.rocketSlots=Array.from({length:count},(_,i)=>Number.isFinite(previous[i])?previous[i]:rocketReadyAt(p,now,i-previous.length,count,65));
+  p.rocketSlots=Array.from({length:count},(_,i)=>Number.isFinite(previous[i])?previous[i]:rocketReadyAt(p,now,i-previous.length,count-previous.length));
  }
  return p.rocketSlots;
 }
@@ -487,7 +492,7 @@ function tickAutoRockets(p,people,rects,now){
  const targets=autoTargets(p,people,rects,now);if(!targets.length)return 0;
  const defending=targets.some(t=>t.priority===0),reserve=Math.min(Math.max(0,slots.length-1),Math.floor(slots.length*(defending?ROCKET_AUTO_RESERVE:ROCKET_AUTO_ATTACK_RESERVE)/ROCKET_COUNT));
  const count=Math.min(rocketConfigured(p)?rocketVolleyCount(p):Infinity,defending?7:3,ready.length-reserve,fireworkCapacity());if(count<=0)return 0;
- let launched=0;
+ let launched=0;const usedSlots=[];
  for(const target of targets){
   if(launched>=count)break;
   if(defending&&target.priority!==0)continue;
@@ -499,9 +504,9 @@ function tickAutoRockets(p,people,rects,now){
   const len=Math.hypot(...delta);
   if(len<.05)continue;
   fireworks.push({id:++gameSeq,owner:p.id,at:now,explodeAt:now+2700,pos:start,vel:delta.map(v=>v/len*16),rocket:true,bounces:0,autoKey:target.key,homingKey:target.key});
-  slots[i]=rocketReadyAt(p,now,launched,count,90,280);launched++;
+  usedSlots.push(i);launched++;
  }
- if(launched)p.rocketAutoNext=now+ROCKET_AUTO_INTERVAL;
+ if(launched){scheduleRocketRefill(p,slots,usedSlots,now);p.rocketAutoNext=now+ROCKET_AUTO_INTERVAL;}
  return launched;
 }
 function rocketProjectileImpact(a,d,target,dt){
@@ -661,7 +666,8 @@ function roomCommand(p,s,res,now){
   if((p.rocketLast||0)>now-350||count<1){reply(res,429,{error:'reloading'});return;}p.rocketLast=now;
   for(let j=ready.length-1;j>0;j--){const k=Math.floor(Math.random()*(j+1));[ready[j],ready[k]]=[ready[k],ready[j]];}
   const rects=brRects(),distance=rocketAimDistance(p,aim,rects);
-  for(let j=0;j<count;j++){const i=ready[j];launchRocket(p,now,aim,i,distance,rects);slots[i]=rocketReadyAt(p,now,j,count,90,280);}
+  for(let j=0;j<count;j++){launchRocket(p,now,aim,ready[j],distance,rects);}
+  scheduleRocketRefill(p,slots,ready.slice(0,count),now);
   reply(res,200,{rocketSlots:slots,rocketAuto:p.rocketAuto===true,rocketAutoVisible:p.rocketAutoVisible===true,accepted:count,serverTime:now});return;
  }
  if(!indoor(p.variant)){reply(res,409,{error:'normal firework indoor only'});return;}
@@ -917,15 +923,15 @@ function rocketConfigCommand(p,s,now){
   const refill=m[4]&&({'速い':'fast','早い':'fast','普通':'normal','遅い':'slow'}[m[4]]||m[4]);
   command={...s,scope,target,orbit:Number(m[2]),volley:Number(m[3]),...(refill?{refill}:{})};
  }
- if(!Number.isSafeInteger(command.orbit)||!Number.isSafeInteger(command.volley)||(command.refill!==undefined&&!Object.hasOwn(ROCKET_REFILL_FACTORS,command.refill)))return {status:400,error:'invalid rocket config'};
+ if(!Number.isSafeInteger(command.orbit)||!Number.isSafeInteger(command.volley)||(command.refill!==undefined&&!Object.hasOwn(ROCKET_REFILL_MS,command.refill)))return {status:400,error:'invalid rocket config'};
  const selection=operationTargets(p,command);if(!selection)return {status:400,error:'invalid target'};
  const orbit=boundedRocketCount(command.orbit,ROCKET_COUNT),volley=boundedRocketCount(command.volley,8);let affected=0,skipped=0;
  for(const q of selection.people){
   if(stopFor(q.variant)){skipped++;continue;}
-  const previous=rocketSlots(q).slice(),oldFactor=rocketRefillFactor(q.rocketRefill),base=Math.max(now,q.deadUntil||0);
+  const previous=rocketSlots(q).slice(),oldFactor=rocketRefillDuration(q.rocketRefill),base=Math.max(now,q.deadUntil||0);
   q.rocketOrbitCount=orbit;q.rocketVolleyCount=volley;if(command.refill!==undefined)q.rocketRefill=command.refill;
-  const ratio=rocketRefillFactor(q.rocketRefill)/oldFactor;
-  q.rocketSlots=Array.from({length:orbit},(_,i)=>Number.isFinite(previous[i])?(previous[i]<=base?previous[i]:base+Math.round((previous[i]-base)*ratio)):rocketReadyAt(q,base,i-previous.length,orbit,65));
+  const ratio=rocketRefillDuration(q.rocketRefill)/oldFactor;
+  q.rocketSlots=Array.from({length:orbit},(_,i)=>Number.isFinite(previous[i])?(previous[i]<=base?previous[i]:base+Math.round((previous[i]-base)*ratio)):rocketReadyAt(q,base,i-previous.length,orbit-previous.length));
   if(!orbit||!volley){q.rocketAuto=false;q.rocketAutoNext=0;}
   affected++;queueProfile(q,true);
  }
