@@ -357,7 +357,7 @@ function tickPartygoers(now,dt,people){
   if(now>=e.next&&e.goal){e.path=funPath(funCell(e.pos[0],e.pos[2]),funCell(e.goal[0],e.goal[2]));e.next=now+(e.chase?450:2200);}
   let dest=e.path[0];if(target&&funFree(target.pos[0],target.pos[2])&&brClear([e.pos[0],.4,e.pos[2]],[target.pos[0],.4,target.pos[2]],FUN_STATIC,.36))dest=e.goal;
   if(dest){const dx=dest[0]-e.pos[0],dz=dest[2]-e.pos[2],d=Math.hypot(dx,dz),step=Math.min(d,dt*(e.chase?3.65:1.35));if(d<.12){e.path.shift();}else{const x=e.pos[0]+dx/d*step,z=e.pos[2]+dz/d*step;if(funFree(x,z)){e.pos=[x,0,z];e.yaw=Math.atan2(dx,dz);e.moving=true;}else e.next=0;}}
-  for(const p of alive)if(!p.deadUntil&&Math.hypot(e.pos[0]-p.pos[0],e.pos[2]-p.pos[2])<.8&&brClear([e.pos[0],1,e.pos[2]],[p.pos[0],1,p.pos[2]],FUN_STATIC)){killInRoom(p,now);e.stun=now+1200;e.chase=false;e.goal=null;e.path=[];break;}
+  for(const p of alive)if(!p.deadUntil&&Math.hypot(e.pos[0]-p.pos[0],e.pos[2]-p.pos[2])<.8&&brClear([e.pos[0],1,e.pos[2]],[p.pos[0],1,p.pos[2]],FUN_STATIC)){if(killInRoom(p,now)){e.stun=now+1200;e.chase=false;e.goal=null;e.path=[];break;}}
  }
 }
 // Independent physics state for the two indoor worlds. All uses of the
@@ -373,14 +373,14 @@ function withRoom(v,fn){
 function roomSnapshot(now){
  return {enemies:world.variant===3?partygoers.map(e=>({id:e.id,pos:e.pos,yaw:e.yaw,moving:e.moving,chase:e.chase,stunned:e.stun>now})):[],variant:world.variant,revision:roomRevision,bits:roomBits.join(''),shifts:roomShiftCount,passageShifts:passageShiftCount,shots:fireworks.map(q=>({id:q.id,owner:q.owner,pos:q.pos,vel:q.vel,at:q.at,explodeAt:q.explodeAt,bounces:q.bounces||0,bouncePos:q.bouncePos||null,bounceAt:q.bounceAt||0,rocket:q.rocket===true})),events:roomEvents.filter(e=>now-e.at<18000)};
 }
-function killInRoom(p,now){p.flyEnabled=false;p.fly=false;p.deadUntil=now+2600;p.seat=null;p.throwAt=0;p.releaseAt=0;p.pendingThrows=[];if(rocketSlots(p).length)p.rocketSlots=Array.from({length:ROCKET_COUNT},(_,i)=>now+2600+ROCKET_EMERGE+i*65);p.running=false;p.walking=false;return {id:p.id,pos:[p.pos[0],Math.max(.05,p.pos[1]-1.65),p.pos[2]]};}
+function killInRoom(p,now){if(p.invincible===true||p.deadUntil||p.immuneUntil>now)return null;p.flyEnabled=false;p.fly=false;p.deadUntil=now+2600;p.seat=null;p.throwAt=0;p.releaseAt=0;p.pendingThrows=[];if(rocketSlots(p).length)p.rocketSlots=Array.from({length:ROCKET_COUNT},(_,i)=>now+2600+ROCKET_EMERGE+i*65);p.running=false;p.walking=false;return {id:p.id,pos:[p.pos[0],Math.max(.05,p.pos[1]-1.65),p.pos[2]]};}
 function explodeRoom(q,now,people,rects,hit){
  if(q.exploded)return;q.exploded=true;deflectFireworks(q,now,rects);
  if(world.variant===3)for(const e of partygoers)if(Math.hypot(e.pos[0]-q.pos[0],e.pos[2]-q.pos[2])<2.8&&brClear(q.pos,[e.pos[0],1,e.pos[2]],rects)){e.stun=now+6000;e.chase=false;e.path=[];e.next=0;}
  const victims=[];for(const p of people){
-  if(p.deadUntil||p.immuneUntil>now||!effectPositionOK(p.pos,world.variant))continue;
+  if(p.invincible===true||p.deadUntil||p.immuneUntil>now||!effectPositionOK(p.pos,world.variant))continue;
   const center=[p.pos[0],p.pos[1]-.65,p.pos[2]];
-  if(p===hit||(brDistance(center,q.pos)<2.15&&brClear(q.pos,center,rects)))victims.push(killInRoom(p,now));
+  if(p===hit||(brDistance(center,q.pos)<2.15&&brClear(q.pos,center,rects))){const victim=killInRoom(p,now);if(victim)victims.push(victim);}
  }
  roomEvents.push({id:++gameSeq,at:now,pos:q.pos.slice(),victims});
  if(roomEvents.length>48)roomEvents.splice(0,roomEvents.length-48);
@@ -690,7 +690,7 @@ function voiceCommand(p,s,res,now){
 }
 
 function playerAbilities(p){
- return {map:p.mapEnabled===true,fly:p.flyEnabled===true,teleport:p.teleportEnabled===true,rocket:!!rocketSlots(p).length,rocketAutoDisplay:p.rocketAutoVisible===true,avatar:p.miko===true};
+ return {map:p.mapEnabled===true,fly:p.flyEnabled===true,invincible:p.invincible===true,speed2:p.speedMultiplier===2,speed3:p.speedMultiplier===3,teleport:p.teleportEnabled===true,rocket:!!rocketSlots(p).length,rocketAutoDisplay:p.rocketAutoVisible===true,avatar:p.miko===true};
 }
 function abilitySnapshot(p){return {...playerAbilities(p),rocketSlots:rocketSlots(p),rocketAuto:p.rocketAuto===true,rocketAutoVisible:p.rocketAutoVisible===true};}
 function rosterFor(p,now){return [...sessionsV2.values()].filter(q=>q!==p).map(q=>({id:q.id,variant:q.variant,model:q.avatar?.model??0,miko:q.miko===true,moving:!travelReady(q,now),...(p.secretMenu?{abilities:playerAbilities(q)}:{})}));}
@@ -703,6 +703,8 @@ function applyAdminAbility(p,s,ability,now){
   if(playerAbilities(q)[ability]===enabled)continue;
   affected++;
   if(ability==='map')q.mapEnabled=enabled;
+  if(ability==='invincible')q.invincible=enabled;
+  if(ability==='speed2'||ability==='speed3')q.speedMultiplier=enabled?(ability==='speed3'?3:2):1;
   if(ability==='fly'){q.flyEnabled=enabled;if(enabled)q.seat=null;else q.fly=false;}
   if(ability==='teleport')q.teleportEnabled=enabled;
   if(ability==='avatar')q.miko=enabled;
@@ -711,7 +713,7 @@ function applyAdminAbility(p,s,ability,now){
  }
  return {status:200,body:{action:'ability',ability,enabled,affected,scope,self:abilitySnapshot(p),roster:rosterFor(p,now),serverTime:now}};
 }
-function publicV2(p){return {id:p.id,pos:p.pos,yaw:p.yaw,pitch:p.pitch,walking:p.walking,fly:p.fly,avatar:{...p.avatar,miko:p.miko===true},variant:p.variant,seat:Number.isInteger(p.seat)?p.seat:null,dead:!!p.deadUntil,running:p.running===true,throwAt:p.throwAt||0,fireworkParty:false,rocketSlots:rocketSlots(p)};}
+function publicV2(p){return {id:p.id,pos:p.pos,yaw:p.yaw,pitch:p.pitch,walking:p.walking,fly:p.fly,avatar:{...p.avatar,miko:p.miko===true},variant:p.variant,seat:Number.isInteger(p.seat)?p.seat:null,dead:!!p.deadUntil,running:p.running===true,speedMultiplier:p.speedMultiplier===3?3:p.speedMultiplier===2?2:1,throwAt:p.throwAt||0,fireworkParty:false,rocketSlots:rocketSlots(p)};}
 function handleV2(s,res,route){
  const now=Date.now();prune(now);
  const token=typeof s.token==='string'?s.token:'';
@@ -743,7 +745,7 @@ function handleV2(s,res,route){
    reply(res,200,{action:'warp',pos:target,life:p.life,readyAt:now+1200,serverTime:now});return;
   }
   const directCode=typeof s.code==='string'?s.code.normalize('NFKC'):'';
-  const ability=['map','fly','teleport','rocket','rocketAutoDisplay','avatar'].includes(shortcut)?shortcut:codeMatches(s.code,process.env.SHRINE_MIKO_CODE)?'avatar':directCode==='ロケ花121'?'rocket':directCode==='2512639104マップ'?'map':directCode==='2512639104'?'fly':null;
+  const ability=['map','fly','invincible','speed2','speed3','teleport','rocket','rocketAutoDisplay','avatar'].includes(shortcut)?shortcut:codeMatches(s.code,process.env.SHRINE_MIKO_CODE)?'avatar':directCode==='ロケ花121'?'rocket':directCode==='2512639104マップ'?'map':directCode==='2512639104'?'fly':null;
   if(ability){
    // Legacy capability codes remain personal unless the menu was separately unlocked.
    const command=p.secretMenu?s:{...s,scope:'self',target:''},r=applyAdminAbility(p,command,ability,now);
