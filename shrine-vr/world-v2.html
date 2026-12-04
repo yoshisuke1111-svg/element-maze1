@@ -3788,13 +3788,13 @@ const ROCKET_LAYOUT=[[-1.05,0.75,0.05],[1.05,0.75,0.05],[-0.82,0.68,0.75],[0.82,
 const ROCKET_LIMIT=100;
 // Three independently rotating tilted orbital rings. Positions and tangents are identical on server/client.
 const SUPER_GUARD_COUNT=300;
-const GUARD_RINGS=[[120,2.10,.20,.38,0,3],[96,2.75,-.25,-.31,Math.PI/3,2],[84,3.20,.30,.26,-Math.PI/3,2]];
+const GUARD_RINGS=[[120,1.10,.20,.38,0,3],[96,1.43,-.25,-.31,Math.PI/3,2],[84,1.78,.30,.26,-Math.PI/3,2]];
 function guardRing(i){return i<120?0:i<216?1:2;}
 function guardPose(pos,variant,i,now){
  const k=guardRing(i),[count,radius,tilt,speed,axis,rows]=GUARD_RINGS[k],j=i-[0,120,216][k];
  const row=j%rows,perRow=count/rows,index=Math.floor(j/rows),inside=indoor(variant);
- const spacing=rows===3?.18:.24;
- const r=(radius+(row-(rows-1)/2)*spacing)*(inside?.82:1);
+ const spacing=rows===3?.12:.18;
+ const r=(radius+(row-(rows-1)/2)*spacing)*(inside?.72:1);
  const a=2*Math.PI*(index+row/rows)/perRow+(now*.001*speed)%(2*Math.PI)+k*.7;
  const ca=Math.cos(a),sa=Math.sin(a),c=Math.cos(axis),s=Math.sin(axis);
  const cy=inside?Math.min(BR_CEILING-.30,Math.max(.30,pos[1]-.38)):pos[1]-.38;
@@ -3858,7 +3858,7 @@ function updateRocketFX(e,now){
   const dir=fx.dir.copy(target).sub(center).normalize(),u=clamp(age/duration,0,1),out=reloadEase(0,.46,u),travel=reloadEase(.32,1,u);
   fx.pose.position.copy(center).addScaledVector(dir,.36*out).lerp(target,travel);
   fx.facing.copy(dir).lerp(fx.front,reloadEase(.45,1,u)).normalize();
-  fx.pose.scale.setScalar(guard?(indoor(currentVariant)?.40:.55):1);
+  fx.pose.scale.setScalar(guard?(indoor(currentVariant)?.31:.43):1);
   fx.pose.quaternion.setFromUnitVectors(up,fx.facing);fx.pose.updateMatrix();
   fx.rockets.setMatrixAt(count++,fx.pose.matrix);
  }
