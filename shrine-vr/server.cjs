@@ -249,19 +249,25 @@ const ROCKET_LAYOUT=[[-1.05,0.75,0.05],[1.05,0.75,0.05],[-0.82,0.68,0.75],[0.82,
 const ROCKET_LIMIT=100;
 // Three independently rotating tilted orbital rings. Positions and tangents are identical on server/client.
 const SUPER_GUARD_COUNT=300;
-const GUARD_RINGS=[[120,1.10,.20,.38,0,3],[96,1.43,-.25,-.31,Math.PI/3,2],[84,1.78,.30,.26,-Math.PI/3,2]];
+// Each group has its own in-plane spin, continuous 3D tumble and slow axis precession.
+const GUARD_RINGS=[[120,1.10,.20,.38,0,3,.34,.045],[96,1.43,-.25,-.31,Math.PI/3,2,-.27,-.034],[84,1.78,.30,.26,-Math.PI/3,2,.22,.025]];
 function guardRing(i){return i<120?0:i<216?1:2;}
 function guardPose(pos,variant,i,now){
- const k=guardRing(i),[count,radius,tilt,speed,axis,rows]=GUARD_RINGS[k],j=i-[0,120,216][k];
+ const k=guardRing(i),[count,radius,tilt,speed,axis,rows,tumble,precession]=GUARD_RINGS[k],j=i-[0,120,216][k];
  const row=j%rows,perRow=count/rows,index=Math.floor(j/rows),inside=indoor(variant);
- const spacing=rows===3?.12:.18;
- const r=(radius+(row-(rows-1)/2)*spacing)*(inside?.72:1);
- const a=2*Math.PI*(index+row/rows)/perRow+(now*.001*speed)%(2*Math.PI)+k*.7;
- const ca=Math.cos(a),sa=Math.sin(a),c=Math.cos(axis),s=Math.sin(axis);
+ const spacing=rows===3?.12:.18,scale=inside?.72:1,t=now*.001,tau=2*Math.PI;
+ const r=(radius+(row-(rows-1)/2)*spacing)*scale;
+ const a=tau*(index+row/rows)/perRow+(t*speed)%tau+k*.7;
+ const beta=tilt+(t*tumble)%tau+k*.71,azimuth=axis+(t*precession)%tau;
+ const ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(beta),sb=Math.sin(beta),c=Math.cos(azimuth),s=Math.sin(azimuth);
  const cy=inside?Math.min(BR_CEILING-.30,Math.max(.30,pos[1]-.38)):pos[1]-.38;
- const amp=Math.sign(tilt)*Math.max(0,Math.min(Math.abs(r*Math.sin(tilt)),.92,inside?Math.min(cy-.18,BR_CEILING-.18-cy):.92));
- const u=r*ca,v=r*Math.cos(tilt)*sa,du=-r*sa,dv=r*Math.cos(tilt)*ca,sign=Math.sign(speed);
- return [pos[0]+c*u-s*v,cy+amp*sa,pos[2]+s*u+c*v,sign*(c*du-s*dv),sign*amp*ca,sign*(s*du+c*dv)];
+ // A shared vertical compression keeps the entire formation clear of floor/ceiling
+ // while allowing continuous horizontal-to-vertical rotation, rather than clipping individual rows.
+ const maxRadius=1.87*scale;
+ const yScale=inside?Math.max(.06,Math.min(1,(cy-.18)/maxRadius,(BR_CEILING-.18-cy)/maxRadius)):Math.min(1,1.12/maxRadius);
+ const u=r*ca,v=r*cb*sa,y=r*sb*sa*yScale;
+ const du=-r*sa,dv=r*cb*ca,dy=r*sb*ca*yScale,sign=Math.sign(speed);
+ return [pos[0]+c*u-s*v,cy+y,pos[2]+s*u+c*v,sign*(c*du-s*dv),sign*dy,sign*(s*du+c*dv)];
 }
 
 function rocketLayoutAt(i){
