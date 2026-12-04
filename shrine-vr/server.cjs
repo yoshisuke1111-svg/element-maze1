@@ -249,7 +249,7 @@ const ROCKET_LAYOUT=[[-1.05,0.75,0.05],[1.05,0.75,0.05],[-0.82,0.68,0.75],[0.82,
 const ROCKET_LIMIT=100;
 // Three independently rotating tilted orbital rings. Positions and tangents are identical on server/client.
 const SUPER_GUARD_COUNT=300;
-const GUARD_RINGS=[[120,1.65,.20,.38,0,3],[96,2.20,-.25,-.31,Math.PI/3,2],[84,2.75,.30,.26,-Math.PI/3,2]];
+const GUARD_RINGS=[[120,2.10,.20,.38,0,3],[96,2.75,-.25,-.31,Math.PI/3,2],[84,3.20,.30,.26,-Math.PI/3,2]];
 function guardRing(i){return i<120?0:i<216?1:2;}
 function guardPose(pos,variant,i,now){
  const k=guardRing(i),[count,radius,tilt,speed,axis,rows]=GUARD_RINGS[k],j=i-[0,120,216][k];
