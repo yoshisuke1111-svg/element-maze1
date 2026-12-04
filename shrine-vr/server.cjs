@@ -39,7 +39,7 @@ function beginTravel(p,target,now,arrival=mapSpawn(target),reason='admin'){
  const from=p.variant,instant=reason!=='admin',startsAt=instant?now:now+450,duration=instant?0:8400;
  p.travel={variant:target,fromVariant:from,revision:++travelSeq,startsAt,duration,arrival:arrival.slice(),reason};
  p.variant=target;p.pos=arrival.slice();p.ready=false;p.portalLock=startsAt+duration+1600;
- Object.assign(p,{seat:null,floorFall:null,deadUntil:0,throwAt:0,releaseAt:0,pendingThrows:[],normalAim:null,cooldown:0,immuneUntil:startsAt+duration+3200,running:false,walking:false,fly:false,lastSpawn:null,voiceUntil:0,voiceMic:false,voiceInbox:[],voiceSeen:new Map()});
+ Object.assign(p,{seat:null,flyEnabled:false,floorFall:null,deadUntil:0,throwAt:0,releaseAt:0,pendingThrows:[],normalAim:null,cooldown:0,immuneUntil:startsAt+duration+3200,running:false,walking:false,fly:false,lastSpawn:null,voiceUntil:0,voiceMic:false,voiceInbox:[],voiceSeen:new Map()});
  return true;
 }
 function processFloorFall(p,s,now,acceptPos){
@@ -70,11 +70,15 @@ function acceptTravelState(p,s,now){
  if(now<w.startsAt+w.duration||s.variant!==w.variant||s.travelRevision!==w.revision)return false;
  p.ready=true;return true;
 }
-function adminMove(p,s,target,now){
+function operationTargets(p,s){
  const scope=s.scope===undefined?'self':s.scope;
  if(!['self','one','all'].includes(scope))return null;
  const people=scope==='self'?[p]:scope==='all'?[...sessionsV2.values()]:[...sessionsV2.values()].filter(q=>q.id===s.target);
- if(!people.length)return null;
+ return people.length?{scope,people}:null;
+}
+function adminMove(p,s,target,now){
+ const selection=operationTargets(p,s);if(!selection)return null;
+ const {scope,people}=selection;
  let moved=0,unchanged=0,busy=0;
  for(const q of people){if(q.variant===target){unchanged++;continue;}if(beginTravel(q,target,now))moved++;else busy++;}
  return {moved,unchanged,busy,scope,world:p.travel};
@@ -369,7 +373,7 @@ function withRoom(v,fn){
 function roomSnapshot(now){
  return {enemies:world.variant===3?partygoers.map(e=>({id:e.id,pos:e.pos,yaw:e.yaw,moving:e.moving,chase:e.chase,stunned:e.stun>now})):[],variant:world.variant,revision:roomRevision,bits:roomBits.join(''),shifts:roomShiftCount,passageShifts:passageShiftCount,shots:fireworks.map(q=>({id:q.id,owner:q.owner,pos:q.pos,vel:q.vel,at:q.at,explodeAt:q.explodeAt,bounces:q.bounces||0,bouncePos:q.bouncePos||null,bounceAt:q.bounceAt||0,rocket:q.rocket===true})),events:roomEvents.filter(e=>now-e.at<18000)};
 }
-function killInRoom(p,now){p.deadUntil=now+2600;p.seat=null;p.throwAt=0;p.releaseAt=0;p.pendingThrows=[];if(rocketSlots(p).length)p.rocketSlots=Array.from({length:ROCKET_COUNT},(_,i)=>now+2600+ROCKET_EMERGE+i*65);p.running=false;p.walking=false;return {id:p.id,pos:[p.pos[0],Math.max(.05,p.pos[1]-1.65),p.pos[2]]};}
+function killInRoom(p,now){p.flyEnabled=false;p.fly=false;p.deadUntil=now+2600;p.seat=null;p.throwAt=0;p.releaseAt=0;p.pendingThrows=[];if(rocketSlots(p).length)p.rocketSlots=Array.from({length:ROCKET_COUNT},(_,i)=>now+2600+ROCKET_EMERGE+i*65);p.running=false;p.walking=false;return {id:p.id,pos:[p.pos[0],Math.max(.05,p.pos[1]-1.65),p.pos[2]]};}
 function explodeRoom(q,now,people,rects,hit){
  if(q.exploded)return;q.exploded=true;deflectFireworks(q,now,rects);
  if(world.variant===3)for(const e of partygoers)if(Math.hypot(e.pos[0]-q.pos[0],e.pos[2]-q.pos[2])<2.8&&brClear(q.pos,[e.pos[0],1,e.pos[2]],rects)){e.stun=now+6000;e.chase=false;e.path=[];e.next=0;}
@@ -685,6 +689,28 @@ function voiceCommand(p,s,res,now){
  reply(res,200,{self:p.id,peers:near.map(q=>({id:q.id,mic:q.voiceMic===true,pos:q.pos})),signals:p.voiceInbox.slice(0,24)});
 }
 
+function playerAbilities(p){
+ return {map:p.mapEnabled===true,fly:p.flyEnabled===true,teleport:p.teleportEnabled===true,rocket:!!rocketSlots(p).length,rocketAutoDisplay:p.rocketAutoVisible===true,avatar:p.miko===true};
+}
+function abilitySnapshot(p){return {...playerAbilities(p),rocketSlots:rocketSlots(p),rocketAuto:p.rocketAuto===true,rocketAutoVisible:p.rocketAutoVisible===true};}
+function rosterFor(p,now){return [...sessionsV2.values()].filter(q=>q!==p).map(q=>({id:q.id,variant:q.variant,model:q.avatar?.model??0,miko:q.miko===true,moving:!travelReady(q,now),...(p.secretMenu?{abilities:playerAbilities(q)}:{})}));}
+function applyAdminAbility(p,s,ability,now){
+ const selection=operationTargets(p,s);if(!selection)return {status:400,error:'invalid target'};
+ const {people,scope}=selection,enabled=!people.every(q=>playerAbilities(q)[ability]);
+ if(ability==='avatar'&&enabled&&(people.length!==1||[...sessionsV2.values()].some(q=>q!==people[0]&&q.miko)))return {status:409,error:'avatar in use / single player only'};
+ let affected=0;
+ for(const q of people){
+  if(playerAbilities(q)[ability]===enabled)continue;
+  affected++;
+  if(ability==='map')q.mapEnabled=enabled;
+  if(ability==='fly'){q.flyEnabled=enabled;if(enabled)q.seat=null;else q.fly=false;}
+  if(ability==='teleport')q.teleportEnabled=enabled;
+  if(ability==='avatar')q.miko=enabled;
+  if(ability==='rocketAutoDisplay'){q.rocketAutoVisible=enabled;q.rocketAuto=false;q.rocketAutoNext=0;}
+  if(ability==='rocket'){q.rocketSlots=enabled?Array.from({length:ROCKET_COUNT},(_,i)=>now+ROCKET_EMERGE+i*65):[];q.rocketLast=0;q.rocketAuto=false;q.rocketAutoNext=0;}
+ }
+ return {status:200,body:{action:'ability',ability,enabled,affected,scope,self:abilitySnapshot(p),roster:rosterFor(p,now),serverTime:now}};
+}
 function publicV2(p){return {id:p.id,pos:p.pos,yaw:p.yaw,pitch:p.pitch,walking:p.walking,fly:p.fly,avatar:{...p.avatar,miko:p.miko===true},variant:p.variant,seat:Number.isInteger(p.seat)?p.seat:null,dead:!!p.deadUntil,running:p.running===true,throwAt:p.throwAt||0,fireworkParty:false,rocketSlots:rocketSlots(p)};}
 function handleV2(s,res,route){
  const now=Date.now();prune(now);
@@ -700,36 +726,29 @@ function handleV2(s,res,route){
  if(route==='/api/rebuild-v2'){
   const p=sessionsV2.get(token);if(!p){reply(res,403,{error:'join first'});return;}
   if(now-(p.lastCode||0)<1200){reply(res,429,{error:'try again later'});return;}p.lastCode=now;
-  if(codeMatches(s.code,process.env.SHRINE_MENU_CODE||'2512639104121')){p.secretMenu=!p.secretMenu;if(!p.secretMenu)p.teleportEnabled=false;reply(res,200,{action:'menu',open:p.secretMenu,serverTime:now});return;}
+  if(codeMatches(s.code,process.env.SHRINE_MENU_CODE||'2512639104121')){p.secretMenu=!p.secretMenu;reply(res,200,{action:'menu',open:p.secretMenu,serverTime:now});return;}
   const shortcut=typeof s.menuAction==='string'?s.menuAction:'';
-  if(shortcut&&!p.secretMenu){reply(res,403,{error:'menu locked'});return;}
-  if(shortcut==='lock'){p.secretMenu=false;p.teleportEnabled=false;reply(res,200,{action:'menu',open:false,serverTime:now});return;}
+  if(shortcut&&shortcut!=='warp'&&!p.secretMenu){reply(res,403,{error:'menu locked'});return;}
+  if(shortcut==='lock'){p.secretMenu=false;reply(res,200,{action:'menu',open:false,serverTime:now});return;}
   if(shortcut==='fusuma'){
    if(!fusumaClosed&&[...sessionsV2.values()].some(q=>q.variant===0&&q.ready&&!q.deadUntil&&q.pos&&Math.abs(q.pos[0])<FUSUMA.hx+.28&&Math.abs(q.pos[2]-FUSUMA.z)<.38)){reply(res,409,{error:'doorway occupied'});return;}
    fusumaClosed=!fusumaClosed;reply(res,200,{action:'fusuma',fusuma:{closed:fusumaClosed},serverTime:now});return;
   }
-  if(shortcut==='teleport'){p.teleportEnabled=!p.teleportEnabled;reply(res,200,{action:'teleport',enabled:p.teleportEnabled,serverTime:now});return;}
   if(shortcut==='warp'){
    if(!p.teleportEnabled){reply(res,403,{error:'teleport disabled'});return;}
    if(!travelReady(p,now)||p.deadUntil||p.floorFall||!validAim(s.aim)||!effectPositionOK(p.pos,p.variant)){reply(res,409,{error:'warp unavailable'});return;}
    const target=withRoom(p.variant,()=>teleportDestination(p,s.aim,s.sight));
    if(!target){reply(res,409,{error:'no safe destination'});return;}
-   p.pos=target;p.seat=null;p.life=(p.life||0)+1;p.walking=false;p.running=false;p.fly=false;p.portalLock=now+500;
+   p.pos=target;p.seat=null;p.life=(p.life||0)+1;p.walking=false;p.running=false;p.fly=false;p.flyEnabled=false;p.portalLock=now+500;
    reply(res,200,{action:'warp',pos:target,life:p.life,readyAt:now+1200,serverTime:now});return;
   }
-  if(shortcut==='avatar'||codeMatches(s.code,process.env.SHRINE_MIKO_CODE)){
-   if(!p.miko&&Array.from(sessionsV2.values()).some(other=>other!==p&&other.miko)){reply(res,409,{error:'avatar in use'});return;}
-   p.miko=!p.miko;reply(res,200,{action:'avatar',miko:p.miko,serverTime:now});return;
+  const directCode=typeof s.code==='string'?s.code.normalize('NFKC'):'';
+  const ability=['map','fly','teleport','rocket','rocketAutoDisplay','avatar'].includes(shortcut)?shortcut:codeMatches(s.code,process.env.SHRINE_MIKO_CODE)?'avatar':directCode==='ロケ花121'?'rocket':directCode==='2512639104マップ'?'map':directCode==='2512639104'?'fly':null;
+  if(ability){
+   // Legacy capability codes remain personal unless the menu was separately unlocked.
+   const command=p.secretMenu?s:{...s,scope:'self',target:''},r=applyAdminAbility(p,command,ability,now);
+   reply(res,r.status,r.body||{error:r.error});return;
   }
-  if(shortcut==='rocketAutoDisplay'){
-   p.rocketAutoVisible=!p.rocketAutoVisible;
-   p.rocketAuto=false;p.rocketAutoNext=0;
-   reply(res,200,{action:'rocketAutoDisplay',rocketSlots:rocketSlots(p),rocketAuto:false,rocketAutoVisible:p.rocketAutoVisible,serverTime:now});return;
-  }
-  if(shortcut==='rocket'||(typeof s.code==='string'&&s.code.normalize('NFKC')==='ロケ花121')){
-    p.rocketSlots=rocketSlots(p).length?[]:Array.from({length:ROCKET_COUNT},(_,i)=>now+ROCKET_EMERGE+i*65);
-    p.rocketLast=0;p.rocketAuto=false;p.rocketAutoNext=0;reply(res,200,{action:'rocket',rocketSlots:p.rocketSlots,rocketAuto:false,rocketAutoVisible:p.rocketAutoVisible===true,serverTime:now});return;
-   }
   const shortcuts={garden:0,backrooms:2,fun:3,twilight:4};const target=Object.hasOwn(shortcuts,shortcut)?shortcuts[shortcut]:codeMatches(s.code,process.env.SHRINE_GARDEN_CODE)?0:codeMatches(s.code,process.env.SHRINE_REBUILD_CODE)?0:codeMatches(s.code,process.env.SHRINE_BACKROOM_CODE)?2:codeMatches(s.code,process.env.SHRINE_FUN_CODE)?3:codeMatches(s.code,process.env.SHRINE_TWILIGHT_CODE)?4:-1;
   if(target<0){reply(res,403,{error:'code rejected'});return;}
   const result=adminMove(p,s,target,now);
@@ -742,17 +761,17 @@ function handleV2(s,res,route){
  if(now-p.last<75){reply(res,429,{error:'rate limit'});return;}
  const ready=acceptTravelState(p,s,now),variant=p.variant;
  const acceptPos=ready&&!p.deadUntil&&(s.life===undefined||s.life===p.life||!p.pos);
- if(acceptPos){const blocked=fusumaClosed&&variant===0&&!s.fly&&brRayRect(p.pos,s.pos,FUSUMA,.24)!==null;if(!blocked)p.pos=s.pos;p.yaw=s.yaw;p.pitch=s.pitch;}
+ if(acceptPos){const blocked=fusumaClosed&&variant===0&&!(p.flyEnabled&&s.fly)&&brRayRect(p.pos,s.pos,FUSUMA,.24)!==null;if(!blocked)p.pos=s.pos;p.yaw=s.yaw;p.pitch=s.pitch;}
  if(ready){
   p.seat=acceptShrineSeat(p,s,variant,variant);
   if(p.seat!==null){const q=shrineSeat(p.seat,variant);p.pos=[q.x,q.eye,q.z];}
   if(acceptPos)acceptPondFeed(p,s,variant,variant,now);
  }else p.seat=null;
- Object.assign(p,{walking:ready&&!p.deadUntil&&s.walking,fly:ready&&!p.deadUntil&&s.fly,running:ready&&indoor(variant)&&!p.deadUntil&&s.running===true,viewMode:s.viewMode==='third'?'third':s.viewMode==='first'||s.viewMode==='vr'?s.viewMode:'third',avatar:cleanAvatar(s.avatar),rocketAutoPaused:s.rocketAutoPaused===true,seen:now,last:now});
+ Object.assign(p,{walking:ready&&!p.deadUntil&&s.walking,fly:ready&&!p.deadUntil&&p.flyEnabled===true&&s.fly,running:ready&&indoor(variant)&&!p.deadUntil&&s.running===true,viewMode:s.viewMode==='third'?'third':s.viewMode==='first'||s.viewMode==='vr'?s.viewMode:'third',avatar:cleanAvatar(s.avatar),rocketAutoPaused:s.rocketAutoPaused===true,seen:now,last:now});
  if(!processFloorFall(p,s,now,acceptPos)&&acceptPos){const portal=portalFor(p,s,now);if(portal)beginTravel(p,portal.to,now,portal.arrival,'portal');}
  const all=[...sessionsV2.values()],visible=travelReady(p,now)?all.filter(x=>x!==p&&x.variant===p.variant&&travelReady(x,now)):[];
- const roster=all.filter(x=>x!==p).map(x=>({id:x.id,variant:x.variant,model:x.avatar?.model??0,miko:x.miko===true,moving:!travelReady(x,now)}));
- reply(res,200,{token:id,miko:p.miko===true,players:visible.map(publicV2),count:all.length,roomCount:visible.length+1,roster,world:p.travel,fusuma:{closed:fusumaClosed},noclipFloor:p.variant===0?{day:floorDay(now),id:dailyFloor(now).id}:null,bell:travelReady(p,now)&&p.variant===0?shrineBell:null,pondFeed:travelReady(p,now)&&p.variant===0?pondFeed:null,party:false,serverTime:now,self:{rocketSlots:rocketSlots(p),rocketAuto:p.rocketAuto===true,rocketAutoVisible:p.rocketAutoVisible===true,seat:p.seat,floorFall:p.floorFall||null,life:p.life||0,deadUntil:p.deadUntil||0,pos:p.pos,throwAt:p.throwAt||0,cooldown:p.cooldown||0,immuneUntil:p.immuneUntil||0},room:travelReady(p,now)&&[0,2,3,4].includes(p.variant)?withRoom(p.variant,()=>roomSnapshot(now)):null});
+ const roster=rosterFor(p,now);
+ reply(res,200,{token:id,miko:p.miko===true,players:visible.map(publicV2),count:all.length,roomCount:visible.length+1,roster,world:p.travel,fusuma:{closed:fusumaClosed},noclipFloor:p.variant===0?{day:floorDay(now),id:dailyFloor(now).id}:null,bell:travelReady(p,now)&&p.variant===0?shrineBell:null,pondFeed:travelReady(p,now)&&p.variant===0?pondFeed:null,party:false,serverTime:now,self:{...abilitySnapshot(p),seat:p.seat,floorFall:p.floorFall||null,life:p.life||0,deadUntil:p.deadUntil||0,pos:p.pos,throwAt:p.throwAt||0,cooldown:p.cooldown||0,immuneUntil:p.immuneUntil||0},room:travelReady(p,now)&&[0,2,3,4].includes(p.variant)?withRoom(p.variant,()=>roomSnapshot(now)):null});
 }
 const server=http.createServer((req,res)=>{
  const route=(req.url||'/').split('?')[0];
