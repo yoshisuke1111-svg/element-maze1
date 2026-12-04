@@ -247,6 +247,20 @@ const MAX_FIREWORKS=144;
 const ROCKET_COUNT=30,ROCKET_MIN_VOLLEY=7,ROCKET_MAX_VOLLEY=9,ROCKET_AUTO_RESERVE=9,ROCKET_AUTO_ATTACK_RESERVE=20,ROCKET_AUTO_RANGE=12,ROCKET_AUTO_INTERVAL=160;
 const ROCKET_LAYOUT=[[-1.05,0.75,0.05],[1.05,0.75,0.05],[-0.82,0.68,0.75],[0.82,0.68,0.75],[-0.44,0.74,1.32],[0.44,0.74,1.32],[-0.45,0.83,-0.82],[0.45,0.83,-0.82],[-0.91,0.65,-0.75],[0.91,0.65,-0.75],[-1.34,0.17,0.02],[1.34,0.17,0.02],[-1.15,0.22,0.85],[1.15,0.22,0.85],[-0.68,0.14,1.44],[0.68,0.14,1.44],[-1.18,0.12,-0.78],[1.18,0.12,-0.78],[-0.55,0.23,-1.24],[0.55,0.23,-1.24],[-0.75,-0.66,0.1],[0.75,-0.66,0.1],[-0.92,-0.39,0.63],[0.92,-0.39,0.63],[-0.76,-0.71,0.91],[0.76,-0.71,0.91],[-0.86,-0.38,-0.65],[0.86,-0.38,-0.65],[-0.69,-0.74,-0.57],[0.69,-0.74,-0.57]];
 const ROCKET_LIMIT=100;
+// Three independently rotating tilted orbital rings. Positions and tangents are identical on server/client.
+const SUPER_GUARD_COUNT=300;
+const GUARD_RINGS=[[120,3.9,.18,.38,0],[96,4.65,-.20,-.31,Math.PI/3],[84,5.4,.23,.26,-Math.PI/3]];
+function guardRing(i){return i<120?0:i<216?1:2;}
+function guardPose(pos,variant,i,now){
+ const k=guardRing(i),[count,radius,tilt,speed,axis]=GUARD_RINGS[k],j=i-[0,120,216][k];
+ const inside=indoor(variant),r=radius*(inside?.72:1),a=2*Math.PI*j/count+(now*.001*speed)%(2*Math.PI)+k*.7;
+ const ca=Math.cos(a),sa=Math.sin(a),c=Math.cos(axis),s=Math.sin(axis);
+ const cy=inside?Math.min(BR_CEILING-.30,Math.max(.30,pos[1]-.38)):pos[1]-.38;
+ const amp=Math.sign(tilt)*Math.max(0,Math.min(Math.abs(r*Math.sin(tilt)),.92,inside?Math.min(cy-.18,BR_CEILING-.18-cy):.92));
+ const u=r*ca,v=r*Math.cos(tilt)*sa,du=-r*sa,dv=r*Math.cos(tilt)*ca,sign=Math.sign(speed);
+ return [pos[0]+c*u-s*v,cy+amp*sa,pos[2]+s*u+c*v,sign*(c*du-s*dv),sign*amp*ca,sign*(s*du+c*dv)];
+}
+
 function rocketLayoutAt(i){
  if(i<ROCKET_LAYOUT.length)return ROCKET_LAYOUT[i];
  const n=i-ROCKET_LAYOUT.length,ring=Math.floor(n/24),j=n%24,angle=(Math.floor(j/2)+.5)*Math.PI/12*(j%2?-1:1),r=1.65+ring*.32;
@@ -254,6 +268,8 @@ function rocketLayoutAt(i){
 }
 function boundedRocketCount(v,fallback){return Number.isInteger(v)?Math.max(0,Math.min(ROCKET_LIMIT,v)):fallback;}
 function rocketOrbitCount(p){return boundedRocketCount(p.rocketOrbitCount,ROCKET_COUNT);}
+function activeRocketOrbitCount(p){return p.superGuard===true?SUPER_GUARD_COUNT:rocketOrbitCount(p);}
+function normalRocketEnabled(p){return p.superGuard===true?p.rocketNormalEnabled===true:!!rocketSlots(p).length;}
 function rocketVolleyCount(p){return boundedRocketCount(p.rocketVolleyCount,8);}
 function rocketConfigured(p){return Number.isInteger(p.rocketVolleyCount);}
 const ROCKET_REFILL_MS=Object.freeze({fast:2000,normal:5000,slow:10000});
@@ -275,7 +291,7 @@ const ROCKET_AUTO_SPEED=12,ROCKET_FLIGHT_MS=6000,ROCKET_AIM_RANGE=72;
 function manualRocketSpeed(random=Math.random){return 8+8*random();}
 function rocketConfigState(p){return {rocketOrbitCount:rocketOrbitCount(p),rocketVolleyCount:rocketVolleyCount(p),rocketVolleyConfigured:rocketConfigured(p),rocketRefill:rocketRefillMode(p.rocketRefill)};}
 function newRocketSlots(p,now){
- const count=rocketOrbitCount(p),slots=Array.from({length:count},(_,i)=>rocketReadyAt(p,now,i,count));
+ const count=activeRocketOrbitCount(p),slots=Array.from({length:count},(_,i)=>rocketReadyAt(p,now,i,count));
  p.rocketStarts=slots.map(ready=>rocketStartAt(p,now,ready,count));return slots;
 }
 function rocketStarts(p){
@@ -286,7 +302,7 @@ function rocketStarts(p){
 }
 function rocketSlots(p){
  if(!Array.isArray(p.rocketSlots)||!p.rocketSlots.length){p.rocketStarts=[];return [];}
- const count=rocketOrbitCount(p);
+ const count=activeRocketOrbitCount(p);
  if(p.rocketSlots.length!==count){
   const now=Date.now(),previous=p.rocketSlots;
   const starts=Array.isArray(p.rocketStarts)?p.rocketStarts:[],added=count-previous.length;
@@ -296,8 +312,15 @@ function rocketSlots(p){
  return p.rocketSlots;
 }
 function rocketPosition(p,i,now){
+ if(p.superGuard===true)return guardPose(p.pos,p.variant,i,now).slice(0,3);
  const [x,y,baseZ]=rocketLayoutAt(i),z=baseZ+.05*Math.sin(now*.0017+i*1.27),a=p.yaw||0,c=Math.cos(a),s=Math.sin(a),bob=.037*Math.sin(now*.003+i*1.7);
  return [p.pos[0]+c*x-s*z,(indoor(p.variant)?Math.min(BR_CEILING-.28,p.pos[1]+y+bob):p.pos[1]+y+bob),p.pos[2]-s*x-c*z];
+}
+function guardReadyOrder(p,ready,target,now){
+ if(p.superGuard!==true)return ready;
+ const distance=i=>{const a=rocketPosition(p,i,now);return (a[0]-target[0])**2+(a[1]-target[1])**2+(a[2]-target[2])**2;};
+ const distances=new Map(ready.map(i=>[i,distance(i)]));
+ return ready.sort((a,b)=>guardRing(a)-guardRing(b)||distances.get(a)-distances.get(b));
 }
 function fireworkCapacity(){let pending=0;for(const p of sessionsV2.values())if(p.variant===world.variant&&p.ready)pending+=(p.pendingThrows||[]).length+(p.releaseAt?1:0);return Math.max(0,MAX_FIREWORKS-fireworks.length-pending);}
 // Derived from the current client map generators; same solid bounding boxes.
@@ -524,7 +547,8 @@ function tickAutoRockets(p,people,rects,now){
  for(const target of targets){
   if(launched>=count)break;
   if(defending&&target.priority!==0)continue;
-  const k=Math.floor(Math.random()*ready.length),i=ready.splice(k,1)[0];
+  if(p.superGuard===true)guardReadyOrder(p,ready,target.point,now);
+  const k=p.superGuard===true?0:Math.floor(Math.random()*ready.length),i=ready.splice(k,1)[0];
   let start=rocketPosition(p,i,now);if(!brClear(p.pos,start,rects,.075))start=p.pos.slice();
   const threat=target.priority===0?fireworks.find(q=>'s:'+q.id===target.key):null;
   const delta=target.point.map((x,j)=>x-start[j]);
@@ -699,8 +723,9 @@ function roomCommand(p,s,res,now){
   const requested=rocketConfigured(p)?rocketVolleyCount(p):ROCKET_MIN_VOLLEY+Math.floor(Math.random()*(ROCKET_MAX_VOLLEY-ROCKET_MIN_VOLLEY+1));
   const count=Math.min(ready.length,fireworkCapacity(),requested);
   if((p.rocketLast||0)>now-350||count<1){reply(res,429,{error:'reloading'});return;}p.rocketLast=now;
-  for(let j=ready.length-1;j>0;j--){const k=Math.floor(Math.random()*(j+1));[ready[j],ready[k]]=[ready[k],ready[j]];}
   const rects=brRects(),distance=rocketAimDistance(p,aim,rects);
+  if(p.superGuard===true){const c=Math.cos(aim.pitch);guardReadyOrder(p,ready,[p.pos[0]-Math.sin(aim.yaw)*c*distance,p.pos[1]+Math.sin(aim.pitch)*distance,p.pos[2]-Math.cos(aim.yaw)*c*distance],now);}
+  else for(let j=ready.length-1;j>0;j--){const k=Math.floor(Math.random()*(j+1));[ready[j],ready[k]]=[ready[k],ready[j]];}
   for(let j=0;j<count;j++){launchRocket(p,now,aim,ready[j],distance,rects);}
   scheduleRocketRefill(p,slots,ready.slice(0,count),now);
   reply(res,200,{rocketSlots:slots,rocketStarts:rocketStarts(p),rocketAuto:p.rocketAuto===true,rocketAutoVisible:p.rocketAutoVisible===true,accepted:count,serverTime:now});return;
@@ -777,7 +802,7 @@ function decodeProfile(row){try{return jsonObject(JSON.parse(row.profile_json));
 function snapshotProfile(p){
  const v=[0,2,3,4].includes(p.variant)?p.variant:0,stable=p.lastStable,point=stable?.variant===v&&safeProfilePosition(v,stable.pos)?stable.pos:mapSpawn(v);
  return {version:1,avatar:validAvatar(p.avatar)?cleanAvatar(p.avatar):null,variant:v,pos:point.slice(),
-  permissions:{map:p.mapEnabled===true,fly:p.flyEnabled===true,timeStop:p.timeStopEnabled===true,invincible:p.invincible===true,speed:p.speedMultiplier===3?3:p.speedMultiplier===2?2:1,teleport:p.teleportEnabled===true,rocket:!!rocketSlots(p).length,autoDisplay:p.rocketAutoVisible===true,miko:p.miko===true},
+  permissions:{map:p.mapEnabled===true,fly:p.flyEnabled===true,timeStop:p.timeStopEnabled===true,invincible:p.invincible===true,speed:p.speedMultiplier===3?3:p.speedMultiplier===2?2:1,teleport:p.teleportEnabled===true,rocket:normalRocketEnabled(p),superGuard:p.superGuard===true,autoDisplay:p.rocketAutoVisible===true,miko:p.miko===true},
   rocketConfig:{orbit:rocketOrbitCount(p),volley:rocketConfigured(p)?rocketVolleyCount(p):null,refill:rocketRefillMode(p.rocketRefill)},inventory:jsonObject(p.inventory),abilities:jsonObject(p.abilities),achievements:jsonObject(p.achievements),
   visited:[...new Set((p.visited||[v]).filter(x=>[0,2,3,4].includes(x)))],
   stats:{deaths:Math.max(0,p.deaths||0),playMs:Math.max(0,Math.floor(p.playMs||0))}};
@@ -813,7 +838,8 @@ function restoreAccount(row,token,now){
  const rocketConfig=jsonObject(data.rocketConfig);
  p.rocketOrbitCount=boundedRocketCount(rocketConfig.orbit,ROCKET_COUNT);p.rocketRefill=rocketRefillMode(rocketConfig.refill);
  if(Number.isInteger(rocketConfig.volley))p.rocketVolleyCount=boundedRocketCount(rocketConfig.volley,8);
- p.rocketSlots=perm.rocket===true?newRocketSlots(p,now):[];
+ p.superGuard=perm.superGuard===true;p.rocketNormalEnabled=perm.rocket===true;
+ p.rocketSlots=p.superGuard||perm.rocket===true?newRocketSlots(p,now):[];
  p.rocketAutoVisible=perm.autoDisplay===true;p.rocketAuto=false;
  p.miko=perm.miko===true&&![...sessionsV2.values()].some(q=>q.accountId!==p.accountId&&q.miko);
  p.inventory=jsonObject(data.inventory);p.abilities=jsonObject(data.abilities);p.achievements=jsonObject(data.achievements);
@@ -919,7 +945,7 @@ async function handleAccount(s,res){
 }
 
 function playerAbilities(p){
- return {map:p.mapEnabled===true,fly:p.flyEnabled===true,timeStop:p.timeStopEnabled===true,invincible:p.invincible===true,speed2:p.speedMultiplier===2,speed3:p.speedMultiplier===3,teleport:p.teleportEnabled===true,rocket:!!rocketSlots(p).length,rocketAutoDisplay:p.rocketAutoVisible===true,avatar:p.miko===true,...rocketConfigState(p)};
+ return {map:p.mapEnabled===true,fly:p.flyEnabled===true,timeStop:p.timeStopEnabled===true,invincible:p.invincible===true,speed2:p.speedMultiplier===2,speed3:p.speedMultiplier===3,teleport:p.teleportEnabled===true,rocket:normalRocketEnabled(p),superGuard:p.superGuard===true,rocketAutoDisplay:p.rocketAutoVisible===true,avatar:p.miko===true,...rocketConfigState(p)};
 }
 function abilitySnapshot(p){return {...playerAbilities(p),timeReadyAt:timeCooldowns.get(p.id)||0,rocketSlots:rocketSlots(p),rocketStarts:rocketStarts(p),rocketAuto:p.rocketAuto===true,rocketAutoVisible:p.rocketAutoVisible===true};}
 function rosterFor(p,now){return [...sessionsV2.values()].filter(q=>q!==p).map(q=>({id:q.id,name:q.name||'',variant:q.variant,model:q.avatar?.model??0,miko:q.miko===true,moving:!travelReady(q,now),...(p.secretMenu?{abilities:playerAbilities(q)}:{})}));}
@@ -939,7 +965,17 @@ function applyAdminAbility(p,s,ability,now){
   if(ability==='teleport')q.teleportEnabled=enabled;
   if(ability==='avatar')q.miko=enabled;
   if(ability==='rocketAutoDisplay'){q.rocketAutoVisible=enabled;q.rocketAuto=false;q.rocketAutoNext=0;}
-  if(ability==='rocket'){if(enabled&&rocketOrbitCount(q)===0)q.rocketOrbitCount=ROCKET_COUNT;q.rocketSlots=enabled?newRocketSlots(q,now):[];q.rocketLast=0;q.rocketAuto=false;q.rocketAutoNext=0;}
+  if(ability==='rocket'){
+   if(enabled&&rocketOrbitCount(q)===0)q.rocketOrbitCount=ROCKET_COUNT;
+   q.rocketNormalEnabled=enabled;
+   if(!q.superGuard){q.rocketSlots=enabled?newRocketSlots(q,now):[];q.rocketStarts=enabled?q.rocketStarts:[];q.rocketLast=0;q.rocketAuto=false;q.rocketAutoNext=0;}
+  }
+  if(ability==='superGuard'){
+   const wasNormal=normalRocketEnabled(q);q.rocketNormalEnabled=wasNormal;q.superGuard=enabled;
+   q.rocketSlots=enabled||wasNormal?newRocketSlots(q,Math.max(now,q.deadUntil||0)):[];
+   if(!q.rocketSlots.length){q.rocketStarts=[];q.rocketAuto=false;}
+   q.rocketLast=0;q.rocketAutoNext=0;
+  }
   queueProfile(q,true);
  }
  return {status:200,body:{action:'ability',ability,enabled,affected,scope,self:abilitySnapshot(p),roster:rosterFor(p,now),serverTime:now}};
@@ -966,14 +1002,15 @@ function rocketConfigCommand(p,s,now){
   const previous=rocketSlots(q).slice(),previousStarts=rocketStarts(q).slice(),oldFactor=rocketRefillDuration(q.rocketRefill),base=Math.max(now,q.deadUntil||0);
   q.rocketOrbitCount=orbit;q.rocketVolleyCount=volley;if(command.refill!==undefined)q.rocketRefill=command.refill;
   const ratio=rocketRefillDuration(q.rocketRefill)/oldFactor;
-  q.rocketSlots=Array.from({length:orbit},(_,i)=>Number.isFinite(previous[i])?(previous[i]<=base?previous[i]:base+Math.round((previous[i]-base)*ratio)):rocketReadyAt(q,base,i-previous.length,orbit-previous.length));
-  q.rocketStarts=q.rocketSlots.map((ready,i)=>Number.isFinite(previous[i])?(previous[i]<=base?Math.min(ready,previousStarts[i]):Math.min(ready,base+Math.round((previousStarts[i]-base)*ratio))):rocketStartAt(q,base,ready,orbit-previous.length));
-  if(!orbit||!volley){q.rocketAuto=false;q.rocketAutoNext=0;}
+  q.rocketNormalEnabled=orbit>0;const activeOrbit=activeRocketOrbitCount(q);
+  q.rocketSlots=Array.from({length:activeOrbit},(_,i)=>Number.isFinite(previous[i])?(previous[i]<=base?previous[i]:base+Math.round((previous[i]-base)*ratio)):rocketReadyAt(q,base,i-previous.length,activeOrbit-previous.length));
+  q.rocketStarts=q.rocketSlots.map((ready,i)=>Number.isFinite(previous[i])?(previous[i]<=base?Math.min(ready,previousStarts[i]):Math.min(ready,base+Math.round((previousStarts[i]-base)*ratio))):rocketStartAt(q,base,ready,activeOrbit-previous.length));
+  if(!activeOrbit||!volley){q.rocketAuto=false;q.rocketAutoNext=0;}
   affected++;queueProfile(q,true);
  }
  return {status:200,body:{action:'rocketConfig',orbit,volley,refill:command.refill,affected,skipped,scope:selection.scope,self:abilitySnapshot(p),roster:rosterFor(p,now),serverTime:now}};
 }
-function publicV2(p){return {id:p.id,name:p.name||'',pos:p.pos,yaw:p.yaw,pitch:p.pitch,walking:p.walking,fly:p.fly,avatar:{...p.avatar,miko:p.miko===true},variant:p.variant,seat:Number.isInteger(p.seat)?p.seat:null,dead:!!p.deadUntil,running:p.running===true,speedMultiplier:p.speedMultiplier===3?3:p.speedMultiplier===2?2:1,throwAt:p.throwAt||0,fireworkParty:false,rocketSlots:rocketSlots(p),rocketStarts:rocketStarts(p),rocketRefill:rocketRefillMode(p.rocketRefill)};}
+function publicV2(p){return {id:p.id,name:p.name||'',pos:p.pos,yaw:p.yaw,pitch:p.pitch,walking:p.walking,fly:p.fly,avatar:{...p.avatar,miko:p.miko===true},variant:p.variant,seat:Number.isInteger(p.seat)?p.seat:null,dead:!!p.deadUntil,running:p.running===true,speedMultiplier:p.speedMultiplier===3?3:p.speedMultiplier===2?2:1,throwAt:p.throwAt||0,fireworkParty:false,superGuard:p.superGuard===true,rocketSlots:rocketSlots(p),rocketStarts:rocketStarts(p),rocketRefill:rocketRefillMode(p.rocketRefill)};}
 
 
 function shiftTimer(o,key,delta){if(Number.isFinite(o[key])&&o[key]>0)o[key]+=delta;}
@@ -1081,7 +1118,7 @@ function handleV2(s,res,route){
   }
   const directCode=typeof s.code==='string'?s.code.normalize('NFKC'):'';
    if(shortcut==='rocketConfig'||directCode.trim().startsWith('ロケ花設定')){const r=rocketConfigCommand(p,s,now);reply(res,r.status,r.body||{error:r.error});return;}
-  const ability=['map','fly','invincible','speed2','speed3','teleport','rocket','rocketAutoDisplay','avatar','timeStop'].includes(shortcut)?shortcut:codeMatches(s.code,process.env.SHRINE_MIKO_CODE)?'avatar':directCode==='ロケ花121'?'rocket':directCode==='2512639104マップ'?'map':directCode==='2512639104'?'fly':null;
+  const ability=['map','fly','invincible','speed2','speed3','teleport','rocket','superGuard','rocketAutoDisplay','avatar','timeStop'].includes(shortcut)?shortcut:codeMatches(s.code,process.env.SHRINE_MIKO_CODE)?'avatar':directCode==='ロケ花121'?'rocket':directCode==='2512639104マップ'?'map':directCode==='2512639104'?'fly':null;
   if(ability){
    // Legacy capability codes remain personal unless the menu was separately unlocked.
    const command=p.secretMenu?s:{...s,scope:'self',target:''},r=applyAdminAbility(p,command,ability,now);
