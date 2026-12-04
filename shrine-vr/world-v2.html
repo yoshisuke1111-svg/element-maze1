@@ -2494,7 +2494,7 @@ function refreshRocketConfigMenu(scope,target,chosen){
  const valid=chosen.length>0&&chosen.every(a=>Number.isInteger(a.rocketOrbitCount)&&Number.isInteger(a.rocketVolleyCount));
  const first=chosen[0]||{},same=valid&&chosen.every(a=>a.rocketOrbitCount===first.rocketOrbitCount&&a.rocketVolleyCount===first.rocketVolleyCount&&a.rocketVolleyConfigured===first.rocketVolleyConfigured&&rocketRefillMode(a.rocketRefill)===rocketRefillMode(first.rocketRefill));
  const guardActive=chosen.some(a=>a.superGuard===true);
- const label=(guardActive?'超ガード中：浮遊300 / 通常設定：':'')+(valid?(same?'現在：浮遊 '+first.rocketOrbitCount+' / 発射 '+(first.rocketVolleyConfigured===false?'7〜9（初期値）':first.rocketVolleyCount)+' / 補充 '+rocketRefillLabel(first.rocketRefill):'現在：参加者ごとに異なる設定'):'現在の設定を取得中');
+ const label=(guardActive?'超ガード中：浮遊300・自動迎撃 / 通常設定：':'')+(valid?(same?'現在：浮遊 '+first.rocketOrbitCount+' / 発射 '+(first.rocketVolleyConfigured===false?'7〜9（初期値）':first.rocketVolleyCount)+' / 補充 '+rocketRefillLabel(first.rocketRefill):'現在：参加者ごとに異なる設定'):'現在の設定を取得中');
  if(summary.textContent!==label)summary.textContent=label;
  apply.disabled=scope==='one'&&!target;
  const key=scope+':'+target;
@@ -3788,11 +3788,13 @@ const ROCKET_LAYOUT=[[-1.05,0.75,0.05],[1.05,0.75,0.05],[-0.82,0.68,0.75],[0.82,
 const ROCKET_LIMIT=100;
 // Three independently rotating tilted orbital rings. Positions and tangents are identical on server/client.
 const SUPER_GUARD_COUNT=300;
-const GUARD_RINGS=[[120,3.9,.18,.38,0],[96,4.65,-.20,-.31,Math.PI/3],[84,5.4,.23,.26,-Math.PI/3]];
+const GUARD_RINGS=[[120,1.65,.20,.38,0],[96,2.20,-.25,-.31,Math.PI/3],[84,2.75,.30,.26,-Math.PI/3]];
 function guardRing(i){return i<120?0:i<216?1:2;}
 function guardPose(pos,variant,i,now){
  const k=guardRing(i),[count,radius,tilt,speed,axis]=GUARD_RINGS[k],j=i-[0,120,216][k];
- const inside=indoor(variant),r=radius*(inside?.72:1),a=2*Math.PI*j/count+(now*.001*speed)%(2*Math.PI)+k*.7;
+ const row=j%2,perRow=count/2,index=Math.floor(j/2),inside=indoor(variant);
+ const r=(radius+(row===0?-.12:.12))*(inside?.82:1);
+ const a=2*Math.PI*(index+row*.5)/perRow+(now*.001*speed)%(2*Math.PI)+k*.7;
  const ca=Math.cos(a),sa=Math.sin(a),c=Math.cos(axis),s=Math.sin(axis);
  const cy=inside?Math.min(BR_CEILING-.30,Math.max(.30,pos[1]-.38)):pos[1]-.38;
  const amp=Math.sign(tilt)*Math.max(0,Math.min(Math.abs(r*Math.sin(tilt)),.92,inside?Math.min(cy-.18,BR_CEILING-.18-cy):.92));
