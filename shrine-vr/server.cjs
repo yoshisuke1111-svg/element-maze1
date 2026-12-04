@@ -31,12 +31,12 @@ function floorFallPosition(f,now){
  const t=Math.max(0,Math.min(FLOOR_FALL_MS,(now-f.at)))/1000;
  return [f.x,f.eye-4.905*t*t,f.z];
 }
-let travelSeq=0,timeStopSeq=0,timeStop=null;const timeCooldowns=new Map(),TIME_STOP_MS=10000,TIME_STOP_COOLDOWN=10000;
+let travelSeq=0,timeStopSeq=0;const timeStops=new Map(),timeStepLoss=new Map(),timeCooldowns=new Map(),TIME_RAMP_MS=1500,TIME_STOP_MS=10000,TIME_STOP_COOLDOWN=10000;
 function mapSpawn(v){return v===4?[0,1.65,83]:v===2||v===3?[-3.5,1.65,-3.5]:[0,1.65,64];}
 function travelReady(p,now){return !!p?.ready&&!!p.travel&&now>=p.travel.startsAt+p.travel.duration;}
 function initializeTravel(p){p.variant=0;p.pos=mapSpawn(0);p.yaw=0;p.pitch=0;p.ready=false;p.travel={variant:0,fromVariant:0,revision:++travelSeq,startsAt:0,duration:0,arrival:p.pos.slice(),reason:'join'};}
 function beginTravel(p,target,now,arrival=mapSpawn(target),reason='admin'){
- if(timeStop||![0,2,3,4].includes(target)||p.variant===target||p.travel?.startsAt>0&&now<p.travel.startsAt+p.travel.duration)return false;
+ if(stopFor(p.variant)||stopFor(target)||![0,2,3,4].includes(target)||p.variant===target||p.travel?.startsAt>0&&now<p.travel.startsAt+p.travel.duration)return false;
  // Walk-through entrances switch directly. Only code-directed travel fractures the world.
  const from=p.variant,instant=reason!=='admin',startsAt=instant?now:now+450,duration=instant?0:8400;
  p.travel={variant:target,fromVariant:from,revision:++travelSeq,startsAt,duration,arrival:arrival.slice(),reason};
@@ -374,8 +374,8 @@ function withRoom(v,fn){
  try{return fn();}finally{roomStates.set(v,captureRoom());loadRoom(old);world=previous;}
 }
 function roomSnapshot(now){
- const visualNow=timeStop?timeStop.startsAt:now;
- return {enemies:world.variant===3?partygoers.map(e=>({id:e.id,pos:e.pos,yaw:e.yaw,moving:e.moving,chase:e.chase,stunned:e.stun>visualNow})):[],variant:world.variant,revision:roomRevision,bits:roomBits.join(''),shifts:roomShiftCount,passageShifts:passageShiftCount,shots:fireworks.map(q=>({id:q.id,owner:q.owner,pos:q.pos,vel:q.vel,at:q.at,explodeAt:q.explodeAt,bounces:q.bounces||0,bouncePos:q.bouncePos||null,bounceAt:q.bounceAt||0,rocket:q.rocket===true,frozenAt:timeStop?Math.max(timeStop.startsAt,q.at):0})),events:roomEvents.filter(e=>visualNow-e.at<18000)};
+ const ts=stopFor(world.variant),visualNow=now;
+ return {enemies:world.variant===3?partygoers.map(e=>({id:e.id,pos:e.pos,yaw:e.yaw,moving:e.moving,chase:e.chase,stunned:e.stun>visualNow})):[],variant:world.variant,revision:roomRevision,bits:roomBits.join(''),shifts:roomShiftCount,passageShifts:passageShiftCount,shots:fireworks.map(q=>({id:q.id,owner:q.owner,pos:q.pos,vel:q.vel,at:q.at,explodeAt:q.explodeAt,bounces:q.bounces||0,bouncePos:q.bouncePos||null,bounceAt:q.bounceAt||0,rocket:q.rocket===true,frozenAt:ts&&stopRate(ts,now)===0?now:0})),events:roomEvents.filter(e=>visualNow-e.at<18000)};
 }
 function killInRoom(p,now){if(p.invincible===true||p.deadUntil||p.immuneUntil>now)return null;if(p.accountId)p.deaths=(p.deaths||0)+1;p.flyEnabled=false;p.fly=false;p.deadUntil=now+2600;p.seat=null;p.throwAt=0;p.releaseAt=0;p.pendingThrows=[];if(rocketSlots(p).length)p.rocketSlots=Array.from({length:ROCKET_COUNT},(_,i)=>now+2600+ROCKET_EMERGE+i*65);p.running=false;p.walking=false;if(p.accountId){p.lastStable={variant:p.variant,pos:mapSpawn(p.variant)};queueProfile(p,true);}return {id:p.id,pos:[p.pos[0],Math.max(.05,p.pos[1]-1.65),p.pos[2]]};}
 function explodeRoom(q,now,people,rects,hit){
@@ -569,18 +569,20 @@ function advanceRocket(q,dt,rects,people,now,stepStart){
  if(impact||now>=q.explodeAt){explodeRoom(q,now,people,rects,victim);return false;}return true;
 }
 function tickBackrooms(now=Date.now()){
- if(timeStop){lastGameTick=now;const p=[...sessionsV2.values()].find(p=>p.id===timeStop.owner&&p.variant===world.variant&&travelReady(p,now)&&!p.deadUntil);if(p&&p.releaseAt&&now>=p.releaseAt){p.releaseAt=0;launchRoom(p,now,p.normalAim);p.normalAim=null;}if(p?.pendingThrows?.length){const future=[];for(const aim of p.pendingThrows){if(aim.at<=now)launchRoom(p,now,aim);else future.push(aim);}p.pendingThrows=future;}return;}
- const dt=Math.min(.1,Math.max(0,(now-(lastGameTick||now))/1000));lastGameTick=now;
+ const ts=stopFor(world.variant),elapsed=Math.max(0,now-(lastGameTick||now)),lost=timeStepLoss.get(world.variant)||0;timeStepLoss.delete(world.variant);
+ const dt=Math.min(.1,Math.max(0,(elapsed-lost)/1000));lastGameTick=now;
  if(!roomActive(now))return;
  const people=[...sessionsV2.values()].filter(p=>p.variant===world.variant&&travelReady(p,now)&&now-p.seen<TTL&&p.pos&&effectPositionOK(p.pos,world.variant));
  for(const p of people){
+  if(ts&&dt<=1e-8&&p.id!==ts.owner)continue;
   if(p.deadUntil&&p.deadUntil<=now){p.deadUntil=0;p.life=(p.life||0)+1;p.pos=indoor(world.variant)?brSpawn(p,people,now):mapSpawn(world.variant);p.immuneUntil=now+3200;p.fly=false;p.walking=false;p.running=false;}
   if(p.releaseAt&&now>=p.releaseAt&&!p.deadUntil){p.releaseAt=0;launchRoom(p,now,p.normalAim);p.normalAim=null;}
   if(!p.deadUntil&&p.pendingThrows?.length){const future=[];for(const aim of p.pendingThrows){if(aim.at<=now)launchRoom(p,now,aim);else future.push(aim);}p.pendingThrows=future;}
  }
+ if(dt<=1e-8)return;
  if(indoor(world.variant)){shiftRooms(now,people);tickPartygoers(now,dt,people);}
  const rects=brRects(),live=[];
- for(const p of people)tickAutoRockets(p,people,rects,now);
+ if(!ts)for(const p of people)tickAutoRockets(p,people,rects,now);
  const stepStart=new Map(fireworks.map(q=>[q.id,{pos:q.pos.slice(),vel:q.vel.slice()}]));
  const ordered=fireworks.slice().sort((a,b)=>Number(!!b.autoKey?.startsWith('s:'))-Number(!!a.autoKey?.startsWith('s:')));
  for(const q of ordered){
@@ -627,7 +629,7 @@ function teleportDestination(p,aim,sight){
 }
 function validAim(a){return a&&Number.isFinite(a.yaw)&&Math.abs(a.yaw)<=Math.PI+.001&&Number.isFinite(a.pitch)&&Math.abs(a.pitch)<=Math.PI/2+.001;}
 function roomCommand(p,s,res,now){
- if(timeStop&&p.id!==timeStop.owner){reply(res,423,{error:'time stopped'});return;}
+ const ts=stopFor(p.variant);if(ts&&p.id!==ts.owner){reply(res,423,{error:'time stopped'});return;}
  if(!roomActive(now)||!travelReady(p,now)||p.variant!==world.variant||!effectPositionOK(p.pos,world.variant)||p.deadUntil||p.floorFall){reply(res,409,{error:'not available'});return;}
  if(s.rocket===true){
   const slots=rocketSlots(p),aim=s.aim;
@@ -681,7 +683,7 @@ function cleanVoiceSignal(m){
  return null;
 }
 function voiceCommand(p,s,res,now){
- if(timeStop){p.voiceUntil=0;p.voiceMic=false;p.voiceInbox=[];reply(res,200,{self:p.id,peers:[],signals:[]});return;}
+ if(stopFor(p.variant)){p.voiceUntil=0;p.voiceMic=false;p.voiceInbox=[];reply(res,200,{self:p.id,peers:[],signals:[]});return;}
  if(s.enabled!==true){p.voiceUntil=0;p.voiceMic=false;p.voiceInbox=[];p.voiceSeen=new Map();reply(res,200,{self:p.id,peers:[],signals:[]});return;}
  if(now-(p.lastVoice||0)<120){reply(res,429,{error:'voice rate limit'});return;}p.lastVoice=now;
  if(!p.voiceUntil||p.voiceUntil<=now){p.voiceInbox=[];p.voiceSeen=new Map();}
@@ -753,7 +755,6 @@ function restoreAccount(row,token,now){
  p.visited=[...new Set([...(Array.isArray(data.visited)?data.visited.filter(x=>[0,2,3,4].includes(x)):[]),v])];
  p.deaths=Number.isSafeInteger(stats.deaths)?Math.max(0,stats.deaths):0;p.playMs=Number.isSafeInteger(stats.playMs)?Math.max(0,stats.playMs):0;
  p.savedProfile=row.profile_json;p.savedAt=Number(row.updated_at)||now;p.lastSaveAttempt=now-Math.floor(Math.random()*15000);
- if(timeStop&&p.id!==timeStop.owner)p.timeFrozenAt=now;
  sessionsV2.set(token,p);return p;
 }
 async function resumeAccount(token,now,resetArrival=false){
@@ -761,7 +762,7 @@ async function resumeAccount(token,now,resetArrival=false){
  const existing=sessionsV2.get(token);
  if(existing?.accountId&&existing.accountExpires>now){
   if(existing.authChanging)return {status:409};
-  if(resetArrival&&!timeStop){existing.ready=false;existing.travel={variant:existing.variant,fromVariant:existing.variant,revision:++travelSeq,startsAt:0,duration:0,arrival:(existing.lastStable?.variant===existing.variant?existing.lastStable.pos:mapSpawn(existing.variant)).slice(),reason:'join'};existing.pos=existing.travel.arrival.slice();existing.secretMenu=false;existing.rocketAuto=false;existing.seat=null;existing.floorFall=null;existing.seen=now;}
+  if(resetArrival&&!stopFor(existing.variant)){existing.ready=false;existing.travel={variant:existing.variant,fromVariant:existing.variant,revision:++travelSeq,startsAt:0,duration:0,arrival:(existing.lastStable?.variant===existing.variant?existing.lastStable.pos:mapSpawn(existing.variant)).slice(),reason:'join'};existing.pos=existing.travel.arrival.slice();existing.secretMenu=false;existing.rocketAuto=false;existing.seat=null;existing.floorFall=null;existing.seen=now;}
   return {status:200,p:existing};
  }
  if(existing){await queueProfile(existing,true);sessionsV2.delete(token);}
@@ -807,7 +808,7 @@ async function changeAccount(s,res,now){
  }
 }
 async function handleAccount(s,res){
- const now=Date.now(),action=s?.action;
+ const now=Date.now(),action=s?.action;syncTimeStops(now);
  if(action==='status'){reply(res,200,{configured:accountStore.configured});return;}
  if(!accountStore.configured){reply(res,503,{error:'database not configured'});return;}
  prune(now);
@@ -863,7 +864,7 @@ function applyAdminAbility(p,s,ability,now){
  if(ability==='avatar'&&enabled&&(people.length!==1||[...sessionsV2.values()].some(q=>q!==people[0]&&q.miko)))return {status:409,error:'avatar in use / single player only'};
  let affected=0;
  for(const q of people){
-  if(playerAbilities(q)[ability]===enabled)continue;
+  if(stopFor(q.variant)||playerAbilities(q)[ability]===enabled)continue;
   affected++;
   if(ability==='map')q.mapEnabled=enabled;
   if(ability==='invincible')q.invincible=enabled;
@@ -880,48 +881,80 @@ function applyAdminAbility(p,s,ability,now){
 }
 function publicV2(p){return {id:p.id,name:p.name||'',pos:p.pos,yaw:p.yaw,pitch:p.pitch,walking:p.walking,fly:p.fly,avatar:{...p.avatar,miko:p.miko===true},variant:p.variant,seat:Number.isInteger(p.seat)?p.seat:null,dead:!!p.deadUntil,running:p.running===true,speedMultiplier:p.speedMultiplier===3?3:p.speedMultiplier===2?2:1,throwAt:p.throwAt||0,fireworkParty:false,rocketSlots:rocketSlots(p)};}
 
+
 function shiftTimer(o,key,delta){if(Number.isFinite(o[key])&&o[key]>0)o[key]+=delta;}
-function stopState(p){return timeStop?{...timeStop,self:p.id===timeStop.owner}:null;}
-function finishTimeStop(now){
- if(!timeStop||now<timeStop.endsAt)return false;
- const ts=timeStop;timeStop=null;const duration=ts.endsAt-ts.startsAt;
- for(const c of roomStates.values()){
-  for(const q of c.fireworks){const delta=Math.max(0,ts.endsAt-Math.max(ts.startsAt,q.at));for(const k of ['at','explodeAt','bounceAt','deflectedUntil'])shiftTimer(q,k,delta);}
-  for(const e of c.roomEvents)shiftTimer(e,'at',duration);
-  for(const e of c.partygoers)for(const k of ['stun','memory','next'])shiftTimer(e,k,duration);
-  c.shiftAt=c.shiftAt.map(t=>t>0?t+duration:t);if(c.nextShift>0)c.nextShift+=duration;
-  c.lastGameTick=ts.endsAt;
+const stopFor=v=>timeStops.get(v)||null;
+const clamp01=x=>Math.max(0,Math.min(1,x));
+const smoothTime=x=>{x=clamp01(x);return x*x*(3-2*x);};
+// Integrate the speed curve exactly: ramp-in 1 -> 0, 10 s hold,
+// ramp-out 0 -> 1. All clocks remain in real epoch milliseconds, with
+// the missing simulated time added to their deadlines before each tick.
+function stopRate(ts,now){
+ if(!ts)return 1;
+ if(now<ts.freezeAt)return 1-smoothTime((now-ts.startsAt)/TIME_RAMP_MS);
+ if(now<ts.resumeAt)return 0;
+ return smoothTime((now-ts.resumeAt)/TIME_RAMP_MS);
+}
+function lostTime(ts,now){
+ if(!ts)return 0;
+ const x=clamp01((now-ts.startsAt)/TIME_RAMP_MS),a=TIME_RAMP_MS*(x*x*x-.5*x*x*x*x);
+ const hold=Math.max(0,Math.min(TIME_STOP_MS,now-ts.freezeAt));
+ const y=clamp01((now-ts.resumeAt)/TIME_RAMP_MS),b=TIME_RAMP_MS*(y-y*y*y+.5*y*y*y*y);
+ return a+hold+b;
+}
+function stopState(p){
+ const ts=stopFor(p.variant);if(!ts)return null;
+ const {id,owner,variant,origin,startsAt,freezeAt,resumeAt,endsAt}=ts;
+ return {id,owner,variant,origin,startsAt,freezeAt,resumeAt,endsAt,self:p.id===owner};
+}
+function syncTimeStops(now){
+ for(const [v,ts] of timeStops){
+  const loss=lostTime(ts,now),delta=Math.max(0,loss-ts.lost);
+  if(delta>0){
+   ts.lost=loss;timeStepLoss.set(v,(timeStepLoss.get(v)||0)+delta);
+   const c=roomStates.get(v);
+   if(c){
+    for(const q of c.fireworks)for(const k of ['at','explodeAt','bounceAt','deflectedUntil'])shiftTimer(q,k,delta);
+    for(const e of c.roomEvents)shiftTimer(e,'at',delta);
+    for(const e of c.partygoers)for(const k of ['stun','memory','next'])shiftTimer(e,k,delta);
+    c.shiftAt=c.shiftAt.map(t=>t>0?t+delta:t);if(c.nextShift>0)c.nextShift+=delta;
+   }
+   for(const p of sessionsV2.values()){
+    if(p.variant!==v||p.id===ts.owner)continue;
+    for(const k of ['deadUntil','immuneUntil','throwAt','releaseAt','cooldown','rocketLast','rocketAutoNext','portalLock'])shiftTimer(p,k,delta);
+    if(Array.isArray(p.rocketSlots))p.rocketSlots=p.rocketSlots.map(t=>t>0?t+delta:t);
+    for(const a of p.pendingThrows||[])shiftTimer(a,'at',delta);
+    if(p.floorFall)shiftTimer(p.floorFall,'at',delta);
+    if(p.travel?.startsAt>0&&p.travel.startsAt+p.travel.duration>now-delta)shiftTimer(p.travel,'startsAt',delta);
+   }
+   if(v===0){shiftTimer(shrineBell,'at',delta);shiftTimer(pondFeed,'at',delta);shiftTimer(pondFeed,'start',delta);}
+  }
+  // Invalidate in-flight movement packets exactly as full suspension begins.
+  if(!ts.locked&&now>=ts.freezeAt){
+   ts.locked=true;
+   for(const p of sessionsV2.values())if(p.variant===v&&p.id!==ts.owner){p.life=(p.life||0)+1;p.walking=false;p.running=false;}
+  }
+  if(now>=ts.endsAt)timeStops.delete(v);
  }
- for(const p of sessionsV2.values()){
-  if(p.id===ts.owner)continue;
-  const delta=Math.max(0,ts.endsAt-(p.timeFrozenAt||ts.startsAt));delete p.timeFrozenAt;
-  for(const k of ['deadUntil','immuneUntil','throwAt','releaseAt','cooldown','rocketLast','rocketAutoNext','portalLock'])shiftTimer(p,k,delta);
-  if(Array.isArray(p.rocketSlots))p.rocketSlots=p.rocketSlots.map(t=>t+delta);
-  for(const a of p.pendingThrows||[])shiftTimer(a,'at',delta);
-  if(p.floorFall)shiftTimer(p.floorFall,'at',delta);
-  if(p.travel?.startsAt>0&&p.travel.startsAt+p.travel.duration>ts.startsAt)shiftTimer(p.travel,'startsAt',delta);
-  p.life=(p.life||0)+1;p.walking=false;p.running=false;
- }
- if(shrineBell.at>0)shrineBell={...shrineBell,at:shrineBell.at+duration};
- if(pondFeed.at>0)pondFeed={...pondFeed,at:pondFeed.at+duration,start:pondFeed.start>0?pondFeed.start+duration:pondFeed.start};
- return true;
 }
 function startTimeStop(p,now){
+ syncTimeStops(now);
  if(!p.timeStopEnabled)return {status:403,error:'time stop not granted'};
- if(timeStop||now<(timeCooldowns.get(p.id)||0))return {status:429,error:'time stop cooling down'};
+ if(stopFor(p.variant)||now<(timeCooldowns.get(p.id)||0))return {status:429,error:'time stop cooling down'};
  if(!travelReady(p,now)||p.deadUntil||p.floorFall||!effectPositionOK(p.pos,p.variant))return {status:409,error:'not available'};
- timeStop={id:++timeStopSeq,owner:p.id,variant:p.variant,origin:p.pos.slice(),startsAt:now,endsAt:now+TIME_STOP_MS};
- timeCooldowns.set(p.id,timeStop.endsAt+TIME_STOP_COOLDOWN);
- for(const q of sessionsV2.values()){if(q!==p)q.timeFrozenAt=now;q.voiceUntil=0;q.voiceMic=false;q.voiceInbox=[];}
+ const freezeAt=now+TIME_RAMP_MS,resumeAt=freezeAt+TIME_STOP_MS,endsAt=resumeAt+TIME_RAMP_MS;
+ const ts={id:++timeStopSeq,owner:p.id,variant:p.variant,origin:p.pos.slice(),startsAt:now,freezeAt,resumeAt,endsAt,lost:0,locked:false};
+ timeStops.set(p.variant,ts);timeCooldowns.set(p.id,endsAt+TIME_STOP_COOLDOWN);
+ for(const q of sessionsV2.values())if(q.variant===p.variant){q.voiceUntil=0;q.voiceMic=false;q.voiceInbox=[];}
  return {status:200,body:{action:'stopTime',timeStop:stopState(p),timeReadyAt:timeCooldowns.get(p.id),serverTime:now}};
 }
 
 function handleV2(s,res,route){
- const now=Date.now();finishTimeStop(now);prune(now);
+ const now=Date.now();syncTimeStops(now);prune(now);
  const token=typeof s.token==='string'?s.token:'';
  if(sessionsV2.get(token)?.authChanging){reply(res,409,{error:'account changing'});return;}
- const actor=sessionsV2.get(token);
- if(timeStop&&route!=='/api/presence-v2'&&route!=='/api/voice-v2'&&(actor?.id!==timeStop.owner||route==='/api/bell-v2'||route==='/api/rebuild-v2')){reply(res,423,{error:'time stopped'});return;}
+ const actor=sessionsV2.get(token),actorStop=actor&&stopFor(actor.variant);
+ if(actorStop&&route!=='/api/presence-v2'&&route!=='/api/voice-v2'&&(actor.id!==actorStop.owner||route==='/api/bell-v2'||route==='/api/rebuild-v2')){reply(res,423,{error:'time stopped'});return;}
  if(route==='/api/voice-v2'){const p=sessionsV2.get(token);if(!p){reply(res,403,{error:'join first'});return;}voiceCommand(p,s,res,now);return;}
  if(route==='/api/firework-v2'){const p=sessionsV2.get(token);if(!p){reply(res,403,{error:'join first'});return;}if(![0,2,3,4].includes(p.variant)||!travelReady(p,now)||(!indoor(p.variant)&&s.rocket!==true)){reply(res,409,{error:'not available'});return;}withRoom(p.variant,()=>roomCommand(p,s,res,now));return;}
  if(route==='/api/bell-v2'){
@@ -939,6 +972,7 @@ function handleV2(s,res,route){
   if(shortcut&&shortcut!=='warp'&&!p.secretMenu){reply(res,403,{error:'menu locked'});return;}
   if(shortcut==='lock'){p.secretMenu=false;reply(res,200,{action:'menu',open:false,serverTime:now});return;}
   if(shortcut==='fusuma'){
+   if(stopFor(0)){reply(res,423,{error:'time stopped'});return;}
    if(!fusumaClosed&&[...sessionsV2.values()].some(q=>q.variant===0&&q.ready&&!q.deadUntil&&q.pos&&Math.abs(q.pos[0])<FUSUMA.hx+.28&&Math.abs(q.pos[2]-FUSUMA.z)<.38)){reply(res,409,{error:'doorway occupied'});return;}
    fusumaClosed=!fusumaClosed;reply(res,200,{action:'fusuma',fusuma:{closed:fusumaClosed},serverTime:now});return;
   }
@@ -967,18 +1001,18 @@ function handleV2(s,res,route){
  let p=sessionsV2.get(token),id=token;
  if(!p){if(sessionsV2.size>=MAX_V2){reply(res,503,{error:'room full'});return;}id=crypto.randomUUID();p={id:crypto.randomUUID(),seen:now,last:0,life:0,deadUntil:0,immuneUntil:now+2000,throwAt:0,releaseAt:0,pendingThrows:[],cooldown:0,fireworkParty:false};initializeTravel(p);sessionsV2.set(id,p);}
  if(now-p.last<75){reply(res,429,{error:'rate limit'});return;}
- const frozen=!!timeStop&&p.id!==timeStop.owner;if(frozen&&!p.timeFrozenAt)p.timeFrozenAt=now;
- const previousSeen=p.seen,previousAvatar=JSON.stringify(p.avatar||null),ready=frozen?travelReady(p,timeStop.startsAt):acceptTravelState(p,s,now),variant=p.variant;
+ const ts=stopFor(p.variant),affected=!!ts&&p.id!==ts.owner,frozen=affected&&stopRate(ts,now)===0;
+ const previousSeen=p.seen,previousAvatar=JSON.stringify(p.avatar||null),ready=frozen?(travelReady(p,now)||(!p.ready&&p.travel.duration===0&&acceptTravelState(p,s,now))):acceptTravelState(p,s,now),variant=p.variant;
  const acceptPos=!frozen&&ready&&!p.deadUntil&&(s.life===undefined||s.life===p.life||!p.pos);
- if(acceptPos){const blocked=fusumaClosed&&variant===0&&!(p.flyEnabled&&s.fly)&&brRayRect(p.pos,s.pos,FUSUMA,.24)!==null;if(!blocked)p.pos=s.pos;p.yaw=s.yaw;p.pitch=s.pitch;}
+ if(acceptPos){const blocked=fusumaClosed&&variant===0&&!(p.flyEnabled&&s.fly)&&brRayRect(p.pos,s.pos,FUSUMA,.24)!==null;if(!blocked){if(affected&&p.pos){const real=Math.max(0,Math.min(650,now-(p.last||now))),elapsed=Math.max(0,real-(lostTime(ts,now)-lostTime(ts,now-real))),cap=.20+elapsed*.018,d=s.pos.map((x,i)=>x-p.pos[i]),len=Math.hypot(...d);p.pos=len>cap?p.pos.map((x,i)=>x+d[i]*cap/len):s.pos;}else p.pos=s.pos;}p.yaw=s.yaw;p.pitch=s.pitch;}
  if(!frozen&&ready){
   p.seat=acceptShrineSeat(p,s,variant,variant);
   if(p.seat!==null){const q=shrineSeat(p.seat,variant);p.pos=[q.x,q.eye,q.z];}
-  if(acceptPos&&!timeStop)acceptPondFeed(p,s,variant,variant,now);
+  if(acceptPos&&!ts)acceptPondFeed(p,s,variant,variant,now);
  }else if(!frozen)p.seat=null;
  if(frozen){p.seen=now;p.last=now;if(!p.avatar)p.avatar=cleanAvatar(s.avatar);}else Object.assign(p,{walking:ready&&!p.deadUntil&&s.walking,fly:ready&&!p.deadUntil&&p.flyEnabled===true&&s.fly,running:ready&&indoor(variant)&&!p.deadUntil&&s.running===true,viewMode:s.viewMode==='third'?'third':s.viewMode==='first'||s.viewMode==='vr'?s.viewMode:'third',avatar:cleanAvatar(s.avatar),rocketAutoPaused:s.rocketAutoPaused===true,seen:now,last:now});
- if(!timeStop&&!processFloorFall(p,s,now,acceptPos)&&acceptPos){const portal=portalFor(p,s,now);if(portal)beginTravel(p,portal.to,now,portal.arrival,'portal');}
- if(p.accountId&&!frozen){if(ready)p.playMs=(p.playMs||0)+Math.max(0,Math.min(2000,now-previousSeen));if(acceptPos&&p.variant===variant&&!p.deadUntil&&!p.fly&&!p.floorFall&&p.seat==null&&safeProfilePosition(variant,p.pos))p.lastStable={variant,pos:p.pos.slice()};queueProfile(p,previousAvatar!==JSON.stringify(p.avatar));}
+ if(!ts&&!processFloorFall(p,s,now,acceptPos)&&acceptPos){const portal=portalFor(p,s,now);if(portal)beginTravel(p,portal.to,now,portal.arrival,'portal');}
+ if(p.accountId&&!frozen){if(ready)p.playMs=(p.playMs||0)+Math.max(0,Math.min(2000,now-previousSeen)-(affected?lostTime(ts,now)-lostTime(ts,previousSeen):0));if(acceptPos&&p.variant===variant&&!p.deadUntil&&!p.fly&&!p.floorFall&&p.seat==null&&safeProfilePosition(variant,p.pos))p.lastStable={variant,pos:p.pos.slice()};queueProfile(p,previousAvatar!==JSON.stringify(p.avatar));}
  const all=[...sessionsV2.values()],visible=travelReady(p,now)?all.filter(x=>x!==p&&x.variant===p.variant&&travelReady(x,now)):[];
  const roster=rosterFor(p,now);
  reply(res,200,{token:id,timeStop:stopState(p),account:p.accountId?accountInfo(p):null,miko:p.miko===true,players:visible.map(publicV2),count:all.length,roomCount:visible.length+1,roster,world:p.travel,fusuma:{closed:fusumaClosed},noclipFloor:p.variant===0?{day:floorDay(now),id:dailyFloor(now).id}:null,bell:travelReady(p,now)&&p.variant===0?shrineBell:null,pondFeed:travelReady(p,now)&&p.variant===0?pondFeed:null,party:false,serverTime:now,self:{...abilitySnapshot(p),yaw:p.yaw,pitch:p.pitch,seat:p.seat,floorFall:p.floorFall||null,life:p.life||0,deadUntil:p.deadUntil||0,pos:p.pos,throwAt:p.throwAt||0,cooldown:p.cooldown||0,immuneUntil:p.immuneUntil||0},room:travelReady(p,now)&&[0,2,3,4].includes(p.variant)?withRoom(p.variant,()=>roomSnapshot(now)):null});
@@ -1008,7 +1042,7 @@ const server=http.createServer((req,res)=>{
  }catch(e){reply(res,400,{error:'bad request'});}});
 });
 const accountTimer=setInterval(()=>{const now=Date.now();retryAccountSaves(now);for(const [k,v] of authAttempts)if(now-v.start>60000)authAttempts.delete(k);},5000);accountTimer.unref();
-const gameTimer=setInterval(()=>{const now=Date.now();finishTimeStop(now);for(const [id,at] of timeCooldowns)if(at<=now)timeCooldowns.delete(id);for(const v of [0,2,3,4])withRoom(v,()=>tickBackrooms(now));},50);gameTimer.unref();
+const gameTimer=setInterval(()=>{const now=Date.now();syncTimeStops(now);for(const [id,at] of timeCooldowns)if(at<=now)timeCooldowns.delete(id);for(const v of [0,2,3,4])withRoom(v,()=>tickBackrooms(now));},50);gameTimer.unref();
 server.requestTimeout=10000;server.headersTimeout=10000;
 if(require.main===module)server.listen(PORT,'0.0.0.0',()=>console.log('Shrine VR listening on '+PORT));
 module.exports={server,validState,prune,sessions};

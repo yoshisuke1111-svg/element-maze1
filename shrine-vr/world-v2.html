@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#2b3d34"><title>VR試験 0.59</title>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#2b3d34"><title>VR試験 0.60</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#b9d0d1;color:#27372e;font-family:system-ui,sans-serif;overscroll-behavior:none}button,input,select{font:inherit}button{border:1px solid #bdc7b5;background:#fcfaf1;color:#304337;border-radius:7px;padding:10px 14px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}button:active{background:#d2ddc8}button:disabled{opacity:.5;cursor:default}button.primary{background:#405b48;color:#fff;border-color:#405b48}button.danger{color:#963f35}button,canvas,#walkControls{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}button[hidden],[hidden]{display:none!important}#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}#hud{position:fixed;inset:0;pointer-events:none}#top{position:absolute;top:max(10px,var(--safe-top));left:max(10px,var(--safe-left));right:max(10px,var(--safe-right));display:flex;align-items:flex-start;justify-content:space-between;gap:8px}#brand{color:white;text-shadow:0 1px 5px #23332e;letter-spacing:.08em;font-family:serif;font-size:17px}#status{display:block;font-family:system-ui;font-size:11px;letter-spacing:0;margin-top:3px}#topButtons{display:flex;gap:5px;pointer-events:auto}#topButtons button{background:#fbf9eeeb;border:none;box-shadow:0 1px 6px #1b2c2628;font-size:12px;padding:9px 11px}#walkControls{position:absolute;inset:0;pointer-events:none}.walkButton{position:absolute;bottom:max(22px,var(--safe-bottom));left:50%;transform:translateX(-50%);pointer-events:auto;touch-action:none;min-width:116px;min-height:54px;border-radius:30px;background:#243a31d9;color:white;border:1px solid #f8f1d9b3;font-weight:600;box-shadow:0 2px 12px #0003}.walkButton.active{background:#a96648}.walkButton[data-eye="1"]{display:none}.stereo .walkButton[data-eye="0"]{left:25%}.stereo .walkButton[data-eye="1"]{display:block;left:75%}.stereo .walkButton{min-width:90px;min-height:45px;font-size:12px}.stereo #brand{display:none}.stereo #top{justify-content:flex-end}.stereo #avatarOpen,.stereo #viewBtn{display:none}#cross{position:absolute;top:50%;left:50%;width:6px;height:6px;border:1px solid #fff;box-shadow:0 0 3px #22352f;border-radius:50%;transform:translate(-50%,-50%);display:none}.first #cross{display:block}.stereo #cross{left:25%}.stereo #cross:after{content:"";position:fixed;left:75cqw;top:50cqh;width:6px;height:6px;border:1px solid #fff;border-radius:50%;transform:translate(-50%,-50%)}#hint{position:absolute;bottom:86px;left:0;right:0;text-align:center;color:white;font-size:12px;text-shadow:0 1px 4px #283a30}.stereo #hint{display:none}#transition{position:absolute;top:16%;left:0;right:0;color:white;text-align:center;font-family:serif;font-size:19px;text-shadow:0 2px 7px #162a25}.modal{position:fixed;inset:0;background:#20382f77;display:grid;place-items:center;padding:12px;overflow:auto;z-index:5}.card{width:min(100%,480px);max-height:94cqh;overflow:auto;background:#f6f4e9;border:1px solid #b9c4b2;border-radius:10px;padding:18px;box-shadow:0 12px 35px #182c2538}h1,h2{font-family:serif;font-weight:600;margin:0 0 8px}h1{font-size:23px}h2{font-size:16px}p{font-size:13px;line-height:1.6;margin:8px 0;color:#516052}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1;min-width:0}.line{display:grid;grid-template-columns:96px 1fr;gap:9px;align-items:center;margin:10px 0;font-size:13px}input[type=range]{width:100%;accent-color:#4e6d54}input[type=text],select{width:100%;min-width:0;background:#fff;border:1px solid #bdc7b5;border-radius:6px;padding:9px;color:#26382d}input[type=color]{width:100%;height:37px;border:1px solid #bdc7b5;border-radius:5px;background:#fff;padding:2px}.message{color:#53644c;font-size:12px;overflow-wrap:anywhere;min-height:18px}#editor{position:fixed;inset:0;z-index:6;display:grid;grid-template-columns:1fr minmax(280px,390px);background:transparent}#previewSlot{position:relative;touch-action:none;min-width:0;min-height:0;cursor:grab}#previewNote{position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#405646;font-size:12px;pointer-events:none}#editPanel{background:#f5f3e9;overflow:auto;padding:max(14px,var(--safe-top)) 16px max(16px,var(--safe-bottom));border-left:1px solid #c3cbb9}#editHeader{display:flex;align-items:center;justify-content:space-between;gap:8px}#editHeader button{font-size:12px}#editPanel h2{border-top:1px solid #d6d8ca;padding-top:12px;margin-top:15px}#editPanel select{font-size:13px}.colorrow{display:grid;grid-template-columns:60px 1fr 62px;gap:7px;align-items:center;font-size:13px;margin:9px 0}.colorrow button{padding:7px;font-size:11px}#slots{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}#slots button{padding:8px 4px;font-size:11px}.apply{position:sticky;bottom:0;background:#f5f3e9;padding:10px 0 2px;display:grid;grid-template-columns:1fr 1fr;gap:8px;border-top:1px solid #d6d8ca}.credits{font-size:11px;color:#6b7867}a{color:#48664d}#loading{position:fixed;inset:0;display:grid;place-items:center;text-align:center;background:#e3e9dd;z-index:10;padding:20px}#loading div{max-width:360px}#loading p{overflow-wrap:anywhere}#loading h1{font-size:26px;letter-spacing:.12em}#loading button{margin-top:10px}#toast{position:fixed;z-index:9;top:62px;left:50%;transform:translateX(-50%);max-width:90%;background:#273c30e6;color:white;border-radius:5px;padding:8px 12px;font-size:12px;pointer-events:none}.editing #hud{display:none}@container game (max-width:700px) and (orientation:portrait){#editor{grid-template-columns:1fr;grid-template-rows:42% 58%}#editPanel{border-left:0;border-top:1px solid #c3cbb9;padding:10px 14px max(14px,var(--safe-bottom))}#previewNote{bottom:5px;font-size:11px}#brand{font-size:15px}#topButtons button{padding:8px;font-size:11px}#top{gap:4px}}@container game (max-height:440px) and (orientation:landscape){#editor{grid-template-columns:1fr minmax(275px,42%)}.card{padding:12px;max-height:96cqh}#editPanel{padding:9px 12px}#editPanel h2{margin-top:8px;padding-top:8px}.line{margin:7px 0}}
 
@@ -101,19 +101,19 @@ body .controlStack .rocketControlRow[hidden],body .controlStack .rocketControlRo
 #accountNotice{font-size:13px;line-height:1.5;overflow-wrap:anywhere}
 #accountInfo{overflow-wrap:anywhere;font-size:11px}
 
-#timeWave{position:absolute;inset:0;z-index:1;pointer-events:none;backdrop-filter:grayscale(1) contrast(1.07);-webkit-backdrop-filter:grayscale(1) contrast(1.07);background:#5551;clip-path:circle(160vmax at var(--time-x,50%) var(--time-y,50%));animation:timeSpread .62s cubic-bezier(.16,.75,.25,1) both}
-@keyframes timeSpread{from{clip-path:circle(0 at var(--time-x,50%) var(--time-y,50%))}to{clip-path:circle(160vmax at var(--time-x,50%) var(--time-y,50%))}}
+#timeWave{position:absolute;inset:0;z-index:1;pointer-events:none;backdrop-filter:grayscale(1) contrast(1.07);-webkit-backdrop-filter:grayscale(1) contrast(1.07);background:radial-gradient(circle at var(--time-x,50%) var(--time-y,50%),transparent max(0px,calc(var(--wave-radius,0px) - 16px)),#d9d9e73b max(0px,calc(var(--wave-radius,0px) - 8px)),#ffffffe0 var(--wave-radius,0px));clip-path:circle(var(--wave-radius,0px) at var(--time-x,50%) var(--time-y,50%));will-change:clip-path}
+#timeWave[hidden]{display:none!important}
 body.timeGray #scene{filter:grayscale(1) contrast(1.07)}
 #timeShield{position:absolute;inset:0;z-index:30;touch-action:none;pointer-events:auto;background:transparent}
 #timeStatus{position:absolute;z-index:31;top:max(14px,var(--safe-top));left:50%;transform:translateX(-50%);pointer-events:none;text-align:center;white-space:nowrap;background:#181b20d9;color:#f5f5f5;border:1px solid #d9d9d9;border-radius:8px;padding:6px 12px;font-size:clamp(11px,3cqh,15px);font-weight:700;letter-spacing:.12em;text-shadow:0 1px 4px #000}
 body .controlStack .timeAction{background:#32323ae8;color:#fff;border:1px solid #c5c6d3;white-space:normal}
 body.timeGray .controlStack .timeAction{background:#686970}
-@media(prefers-reduced-motion:reduce){#timeWave{animation-duration:.01s}}
+@media(prefers-reduced-motion:reduce){#timeWave{background:transparent}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/","@pixiv/three-vrm":"https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.5.5/lib/three-vrm.module.min.js"}}</script></head>
 <body><div id="gameStage"><canvas id="scene" aria-label="神社の3D世界"></canvas><div id="floorFallShade" aria-hidden="true"></div><div id="warpFlash" aria-hidden="true"></div><div id="timeWave" hidden aria-hidden="true"></div><div id="timeShield" hidden aria-hidden="true"></div><div id="timeStatus" hidden role="status"></div>
 <div id="hud"><div id="top"><div id="brand">VR試験<small id="status">準備中</small></div><div id="topButtons"><button id="avatarOpen">アバター</button><button id="viewBtn">視点</button><button id="settingsOpen">設定</button></div></div><button id="miniMapLeft" class="miniMap" data-eye="0" type="button" hidden aria-label="ミニマップ：タップで拡大・全体切替"><span class="miniMapName"></span><canvas width="320" height="320" aria-hidden="true"></canvas><span class="miniMapMode">全体 / タップで拡大</span></button><button id="miniMapRight" class="miniMap" data-eye="1" type="button" hidden aria-label="ミニマップ：タップで拡大・全体切替"><span class="miniMapName"></span><canvas width="320" height="320" aria-hidden="true"></canvas><span class="miniMapMode">全体 / タップで拡大</span></button><div id="voiceHud"><span id="voiceHudStatus" hidden></span></div><div id="cross"></div><div id="transition" hidden></div><div id="portalHint" hidden></div><div id="hint">スマホを動かして見回す / 長押しで歩く</div><div id="permissionPrompts"><div id="sensorPrompt"><button id="sensorStart">センサーを有効化</button><small id="sensorNote">スマホの向きで視点を操作します</small></div><div id="voicePrompt" hidden><button id="voicePromptAction" type="button">ボイスチャットを有効化</button><small id="voicePromptNote" aria-live="polite"></small><button id="voicePromptDismiss" type="button" hidden>聞くだけにする</button></div></div><div id="walkControls"><button class="walkButton" data-eye="0">歩く</button><button class="walkButton" data-eye="1">歩く</button></div><div id="shrineActions"><button class="shrineInteract" data-eye="0" hidden></button><button class="shrineInteract" data-eye="1" hidden></button></div><div id="quickMicControls"><button id="voiceMicBtn" class="quickMic" data-eye="0" type="button" aria-pressed="false" aria-label="マイクを入れる"><svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M9 22h6"/><path class="micSlash" d="M3 3l18 18" stroke-width="2.7"/></svg><span class="micState">マイク OFF</span></button><button id="voiceMicBtnRight" class="quickMic" data-eye="1" type="button" aria-pressed="false" aria-label="マイクを入れる"><svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M9 22h6"/><path class="micSlash" d="M3 3l18 18" stroke-width="2.7"/></svg><span class="micState">マイク OFF</span></button></div><div id="roomActions"><button class="roomAction runAction" data-eye="0">走る</button><button class="roomAction fireAction" data-eye="0">花火</button><button class="roomAction rocketAction" data-eye="0" hidden>ロケ花</button><button class="roomAction runAction" data-eye="1">走る</button><button class="roomAction fireAction" data-eye="1">花火</button><button class="roomAction rocketAction" data-eye="1" hidden>ロケ花</button></div></div><div id="deathScreen" hidden><div><strong>DEAD</strong><small id="deathCountdown">リスポーン準備中</small></div></div>
-<div id="accountEditModal" class="modal" hidden><div class="card accountCard"><h1>アカウント変更</h1><p>名前を変更してもアイテム、能力、実績はそのまま残ります。</p><form id="accountEditForm"><label class="line">名前<input id="editAccountName" type="text" lang="ja" maxlength="24" autocomplete="username" required></label><label class="line">現在のパスワード<input id="editCurrentPassword" type="password" maxlength="128" minlength="8" autocomplete="current-password" required></label><label class="line">新しいパスワード（変更する場合のみ）<input id="editNewPassword" type="password" maxlength="128" minlength="8" autocomplete="new-password" placeholder="変更しないなら空欄"></label><label class="line">新しいパスワード（確認）<input id="editConfirmPassword" type="password" maxlength="128" autocomplete="new-password"></label><p id="accountEditNotice" role="status"></p><div class="row"><button class="primary" type="submit">変更を保存</button><button id="accountEditClose" type="button">閉じる</button></div></form></div></div><div id="accountModal" class="modal" hidden><div class="card accountCard"><h1>プレイヤー登録・ログイン</h1><p id="accountNotice" role="status">保存接続を確認しています…</p><form id="accountForm"><label class="line">名前<input id="accountName" type="text" lang="ja" maxlength="24" autocomplete="username" required placeholder="日本語も使用可能"></label><label class="line">パスワード<input id="accountPassword" type="password" maxlength="128" minlength="8" autocomplete="current-password" required placeholder="8文字以上"></label><div class="row"><button class="primary" type="submit" value="login">ログイン</button><button type="submit" value="register">新規登録</button></div></form><div class="row"><button id="accountRetry" type="button">接続を再確認</button><button id="accountGuest" type="button" hidden>保存なしで遊ぶ</button></div><p class="credits">同じ名前とパスワードで別の端末からも続きができます。パスワードを忘れると復元できないため、保管してください。</p></div></div><div id="settings" class="modal" hidden><div class="card"><h1>設定</h1><div class="row"><button id="accountManage" type="button">保存ログイン</button><button id="accountEditOpen" type="button" hidden>名前・パスワード変更</button><small id="accountInfo">未接続</small></div><div class="row"><button id="third">三人称</button><button id="first">一人称</button><button id="vr">ゴーグルVR</button></div><p>スマホの向きで360°見回せます。画面ドラッグで基準の向きを調整でき、センサーなしでも操作できます。VRは座って短時間でお試しください。</p><div class="row"><button id="sensor">センサーを有効化</button><button id="resetPos">入口に戻る</button></div><label class="line">画面の向き<select id="screenLayout"><option value="auto">端末に合わせる（通常）</option><option value="landscape">横画面固定</option></select></label><p class="credits">スマホは初期状態で横画面固定です。端末の回転ロックが縦でもゲームだけ横向きになります。必要なら端末に合わせる設定に変更できます。</p><label class="line">視野角<input id="fov" type="range" min="55" max="95" value="70"></label><label class="line">目の間隔<input id="ipd" type="range" min="50" max="75" value="64"></label><label class="line">描画品質<select id="quality"><option value="low">軽量（30m・3人）</option><option value="medium" selected>標準（60m・5人）</option><option value="high">高品質（100m・9人）</option></select></label><p>距離が離れても髪型・服装・体格を残した軽量表示になります。近距離では元のモデルを表示します。端末が重い場合は軽量を選んでください。</p><p id="mapGuide">マップの入口を歩いて通ると、自分だけ移動します。</p><form id="codeForm"><label for="code" style="font-size:13px">コード入力</label><div class="row" style="margin:6px 0"><input id="code" type="text" inputmode="text" lang="ja" maxlength="80" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="コード"><button type="submit">入力</button></div></form><section id="secretMenu" hidden><h2>追加操作</h2><label class="line">操作対象<select id="moveScope"><option value="self">自分だけ</option><option value="one">指定の参加者</option><option value="all">オンライン全員</option></select></label><label id="moveTargetRow" class="line" hidden>参加者<select id="moveTarget"><option value="">参加者を選択</option></select></label><div class="row"><button type="button" data-menu-action="garden">神社</button><button type="button" data-menu-action="backrooms">バックルーム</button></div><div class="row"><button type="button" data-menu-action="fun">Level Fun</button><button type="button" data-menu-action="twilight">通路</button></div><div class="row"><button type="button" data-menu-action="map" id="mapMenu">マップ OFF</button><button type="button" data-menu-action="fly" id="flyMenu">自由移動 OFF</button></div><div class="row"><button type="button" data-menu-action="invincible" id="invincibleMenu">無敵 OFF</button></div><div class="row"><button type="button" data-menu-action="speed2" id="speed2Menu">移動速度2倍 OFF</button><button type="button" data-menu-action="speed3" id="speed3Menu">移動速度3倍 OFF</button></div><div class="row"><button type="button" data-menu-action="rocket" id="rocketMenu">ロケ花 OFF</button><button type="button" data-menu-action="rocketAutoDisplay" id="rocketAutoMenu">フルオート表示 OFF</button></div><div class="row"><button type="button" data-menu-action="avatar" id="avatarMenu">専用アバター OFF</button><button type="button" data-menu-action="timeStop" id="timeStopMenu">時止め OFF</button></div><div class="row"><button type="button" data-menu-action="fusuma" id="fusumaMenu">襖を閉じる</button><button type="button" data-menu-action="teleport" id="teleportMenu">テレポート OFF</button></div><p class="credits">選択した対象に操作を適用します。襖は全員共通・専用アバターは1人限定です。</p><button id="secretClose" type="button">追加操作を隠す</button></section><p id="settingsStatus" class="message"></p><section id="voiceSettings"><h2>ボイスチャット</h2><div class="row"><button id="voiceMic" type="button" aria-pressed="false">マイク OFF</button></div><p id="voiceStatus" class="message" aria-live="polite">自動参加の準備中</p><p class="credits">オンライン時は自動で聞くだけの状態で参加します。マイクは初期OFFで、ONにしたときだけ近く（約40m以内）の参加者に声が届きます。音声が止まっているときは画面をタップしてください。画面を離れるとマイクは停止し、戻ると聞くだけで再接続します。音声はゲーム側で録音・保存しません。ブラウザ間で直接通信するため、接続相手に通信先IPが伝わる場合があります。</p></section><p id="mazeStatus" class="message" hidden></p><div class="row"><button id="fortuneResults">おみくじ結果</button></div><div class="row"><button id="settingsClose" class="primary">戻る</button><a href="./" style="font-size:12px;text-align:center">旧版へ</a></div><p class="credits">Prototype 59 / 作成者：鈾</p></div></div>
+<div id="accountEditModal" class="modal" hidden><div class="card accountCard"><h1>アカウント変更</h1><p>名前を変更してもアイテム、能力、実績はそのまま残ります。</p><form id="accountEditForm"><label class="line">名前<input id="editAccountName" type="text" lang="ja" maxlength="24" autocomplete="username" required></label><label class="line">現在のパスワード<input id="editCurrentPassword" type="password" maxlength="128" minlength="8" autocomplete="current-password" required></label><label class="line">新しいパスワード（変更する場合のみ）<input id="editNewPassword" type="password" maxlength="128" minlength="8" autocomplete="new-password" placeholder="変更しないなら空欄"></label><label class="line">新しいパスワード（確認）<input id="editConfirmPassword" type="password" maxlength="128" autocomplete="new-password"></label><p id="accountEditNotice" role="status"></p><div class="row"><button class="primary" type="submit">変更を保存</button><button id="accountEditClose" type="button">閉じる</button></div></form></div></div><div id="accountModal" class="modal" hidden><div class="card accountCard"><h1>プレイヤー登録・ログイン</h1><p id="accountNotice" role="status">保存接続を確認しています…</p><form id="accountForm"><label class="line">名前<input id="accountName" type="text" lang="ja" maxlength="24" autocomplete="username" required placeholder="日本語も使用可能"></label><label class="line">パスワード<input id="accountPassword" type="password" maxlength="128" minlength="8" autocomplete="current-password" required placeholder="8文字以上"></label><div class="row"><button class="primary" type="submit" value="login">ログイン</button><button type="submit" value="register">新規登録</button></div></form><div class="row"><button id="accountRetry" type="button">接続を再確認</button><button id="accountGuest" type="button" hidden>保存なしで遊ぶ</button></div><p class="credits">同じ名前とパスワードで別の端末からも続きができます。パスワードを忘れると復元できないため、保管してください。</p></div></div><div id="settings" class="modal" hidden><div class="card"><h1>設定</h1><div class="row"><button id="accountManage" type="button">保存ログイン</button><button id="accountEditOpen" type="button" hidden>名前・パスワード変更</button><small id="accountInfo">未接続</small></div><div class="row"><button id="third">三人称</button><button id="first">一人称</button><button id="vr">ゴーグルVR</button></div><p>スマホの向きで360°見回せます。画面ドラッグで基準の向きを調整でき、センサーなしでも操作できます。VRは座って短時間でお試しください。</p><div class="row"><button id="sensor">センサーを有効化</button><button id="resetPos">入口に戻る</button></div><label class="line">画面の向き<select id="screenLayout"><option value="auto">端末に合わせる（通常）</option><option value="landscape">横画面固定</option></select></label><p class="credits">スマホは初期状態で横画面固定です。端末の回転ロックが縦でもゲームだけ横向きになります。必要なら端末に合わせる設定に変更できます。</p><label class="line">視野角<input id="fov" type="range" min="55" max="95" value="70"></label><label class="line">目の間隔<input id="ipd" type="range" min="50" max="75" value="64"></label><label class="line">描画品質<select id="quality"><option value="low">軽量（30m・3人）</option><option value="medium" selected>標準（60m・5人）</option><option value="high">高品質（100m・9人）</option></select></label><p>距離が離れても髪型・服装・体格を残した軽量表示になります。近距離では元のモデルを表示します。端末が重い場合は軽量を選んでください。</p><p id="mapGuide">マップの入口を歩いて通ると、自分だけ移動します。</p><form id="codeForm"><label for="code" style="font-size:13px">コード入力</label><div class="row" style="margin:6px 0"><input id="code" type="text" inputmode="text" lang="ja" maxlength="80" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="コード"><button type="submit">入力</button></div></form><section id="secretMenu" hidden><h2>追加操作</h2><label class="line">操作対象<select id="moveScope"><option value="self">自分だけ</option><option value="one">指定の参加者</option><option value="all">オンライン全員</option></select></label><label id="moveTargetRow" class="line" hidden>参加者<select id="moveTarget"><option value="">参加者を選択</option></select></label><div class="row"><button type="button" data-menu-action="garden">神社</button><button type="button" data-menu-action="backrooms">バックルーム</button></div><div class="row"><button type="button" data-menu-action="fun">Level Fun</button><button type="button" data-menu-action="twilight">通路</button></div><div class="row"><button type="button" data-menu-action="map" id="mapMenu">マップ OFF</button><button type="button" data-menu-action="fly" id="flyMenu">自由移動 OFF</button></div><div class="row"><button type="button" data-menu-action="invincible" id="invincibleMenu">無敵 OFF</button></div><div class="row"><button type="button" data-menu-action="speed2" id="speed2Menu">移動速度2倍 OFF</button><button type="button" data-menu-action="speed3" id="speed3Menu">移動速度3倍 OFF</button></div><div class="row"><button type="button" data-menu-action="rocket" id="rocketMenu">ロケ花 OFF</button><button type="button" data-menu-action="rocketAutoDisplay" id="rocketAutoMenu">フルオート表示 OFF</button></div><div class="row"><button type="button" data-menu-action="avatar" id="avatarMenu">専用アバター OFF</button><button type="button" data-menu-action="timeStop" id="timeStopMenu">時止め OFF</button></div><div class="row"><button type="button" data-menu-action="fusuma" id="fusumaMenu">襖を閉じる</button><button type="button" data-menu-action="teleport" id="teleportMenu">テレポート OFF</button></div><p class="credits">選択した対象に操作を適用します。襖は全員共通・専用アバターは1人限定です。</p><button id="secretClose" type="button">追加操作を隠す</button></section><p id="settingsStatus" class="message"></p><section id="voiceSettings"><h2>ボイスチャット</h2><div class="row"><button id="voiceMic" type="button" aria-pressed="false">マイク OFF</button></div><p id="voiceStatus" class="message" aria-live="polite">自動参加の準備中</p><p class="credits">オンライン時は自動で聞くだけの状態で参加します。マイクは初期OFFで、ONにしたときだけ近く（約40m以内）の参加者に声が届きます。音声が止まっているときは画面をタップしてください。画面を離れるとマイクは停止し、戻ると聞くだけで再接続します。音声はゲーム側で録音・保存しません。ブラウザ間で直接通信するため、接続相手に通信先IPが伝わる場合があります。</p></section><p id="mazeStatus" class="message" hidden></p><div class="row"><button id="fortuneResults">おみくじ結果</button></div><div class="row"><button id="settingsClose" class="primary">戻る</button><a href="./" style="font-size:12px;text-align:center">旧版へ</a></div><p class="credits">Prototype 60 / 作成者：鈾</p></div></div>
 <div id="fortuneModal" class="modal" hidden><div class="card"><h1 id="fortuneTitle">おみくじ</h1><div id="fortuneLatest" class="fortuneSlip" hidden><div class="fortuneRank" id="fortuneRank"></div><p id="fortuneText" style="white-space:pre-line"></p></div><div id="fortuneHistory" hidden></div><p id="fortuneNotice" class="credits"></p><div class="row"><button class="primary" id="fortuneClose">閉じる</button></div></div></div><div id="editor" hidden><div id="previewSlot"><div id="previewNote">ドラッグで回転・顔アップ切替</div></div><div id="editPanel"><div id="editHeader"><h1>アバター編集</h1><button id="random">おまかせ</button></div><p>完成した顔・髪型・衣装から素体を選び、色と身長を調整できます。</p><label class="line">素体<select id="preset"><option value="0">千駄ヶ谷 渋</option><option value="1">千駄ヶ谷 篠</option><option value="2">桜田 史利矢</option><option value="3">Vivi</option><option value="4">Vita</option><option value="5">Victoria Rubin</option><option value="6">女性・髪型サンプル</option><option value="7">男性・髪型サンプル</option></select></label><p id="modelStatus" class="message">モデル準備中</p><p id="specialStatus" class="message" hidden></p><div class="row"><button id="front">正面</button><button id="closeup">顔アップ</button><button id="fullbody">全身</button></div>
 <h2>見た目</h2><div class="colorrow"><label for="hair">髪</label><input id="hair" type="color" value="#ffffff"><button data-default="hair">元の色</button></div><div class="colorrow"><label for="eyes">瞳</label><input id="eyes" type="color" value="#ffffff"><button data-default="eyes">元の色</button></div><div class="colorrow"><label for="outfit">衣装</label><input id="outfit" type="color" value="#ffffff"><button data-default="outfit">元の色</button></div><div class="colorrow"><label for="skin">肌</label><input id="skin" type="color" value="#ffffff"><button data-default="skin">元の色</button></div><p id="colorStatus" class="credits">素材に対応した項目だけ反映されます。色は元のテクスチャに重ねます。</p><label class="line">身長 <output id="heightLabel">100%</output><input id="height" type="range" min="85" max="115" value="100" style="grid-column:1/-1"></label><label class="line">表情<select id="expression"><option value="neutral">通常</option><option value="happy">笑顔</option><option value="surprised">驚き</option><option value="sad">悲しい</option><option value="angry">怒り</option></select></label><label class="line">手の形<select id="handPose"><option value="relaxed">自然な手</option><option value="open">パー</option><option value="fist">軽く握る</option><option value="peace">ピース（右手）</option></select></label>
 <h2>保存枠</h2><div id="slots"><button data-save="1">保存 1</button><button data-save="2">保存 2</button><button data-save="3">保存 3</button><button data-load="1">読込 1</button><button data-load="2">読込 2</button><button data-load="3">読込 3</button></div><p class="credits">端末内に保存。適用すると同じ設定がオンラインの参加者にも共有されます。</p><p class="credits">VRoid 旧ベータCC0モデル（pixiv Inc.） / <a href="https://vroid.pixiv.help/hc/ja/articles/4402614652569" target="_blank" rel="noopener">利用条件</a> / <a href="https://github.com/madjin/vrm-samples" target="_blank" rel="noopener">配布元</a>。Three.js / @pixiv/three-vrm（MIT）。衣装・顔パーツの自由な交換は次段階です。</p><div class="apply"><button id="cancel">取消</button><button id="apply" class="primary">適用して戻る</button></div></div></div>
@@ -225,7 +225,7 @@ const modelBytes=new Map();
 let localSeat=null,seatEpoch=0,feedNonce=0,feedYaw=0,feedLast=0,pondFeedKey='',pondFeedState={at:0,x:25,z:19,start:0},koiPond=null;
 const BELL_SPOT=[0,-7.65],FORTUNE_SPOT=[6.3,-1.6],FORTUNE_KEY='shrine.v2.fortunes';
 let fortuneStick=null,fortuneAt=0,fortuneDrawBusy=false,fortuneOpen=false,shrineAction='';
-let bellPivot=null,bellAt=0,bellSeen=0,bellPending=false,bellLastLocal=0,shrineAudio=null;
+let bellPivot=null,bellAt=0,bellSeen=0,bellSeenSeq=-1,bellPending=false,bellLastLocal=0,shrineAudio=null;
 // The rank odds are unchanged. Each category draws from its own pool,
 // allowing different slips even when the rank is the same.
 const FORTUNE_FIELDS=[['wish','願事'],['money','金運'],['study','学問'],['health','健康運'],['love','恋愛'],['work','仕事'],['relations','対人運'],['travel','旅行'],['lost','失物']];
@@ -347,7 +347,7 @@ function receivePondFeed(f){
  const from=Array.isArray(f.from)&&f.from.length===3&&f.from.every(Number.isFinite)?f.from.slice():null;
  // Acknowledging our own throw does not restart its trajectory.
  const same=Number.isSafeInteger(f.nonce)&&f.nonce===pondFeedState.nonce;
- pondFeedState={at:f.at,nonce:f.nonce,x:f.x,z:f.z,from:same?pondFeedState.from:from,start:same?pondFeedState.start:performance.now()-Math.max(0,Date.now()+clockOffset-f.at)};
+ pondFeedState={at:f.at,nonce:f.nonce,x:f.x,z:f.z,from:same?pondFeedState.from:from,start:same?pondFeedState.start:worldPerformanceNow()-Math.max(0,Date.now()+clockOffset-f.at)};
 }
 function feedKoi(){
  if(Date.now()-feedLast<1800||currentVariant!==0)return;
@@ -409,10 +409,13 @@ function soundShrineBell(){
   setTimeout(()=>{try{gain.disconnect();}catch{}},1600);
  }catch{}
 }
-function triggerBell(){if(currentVariant>1||transitioning)return;bellAt=performance.now();soundShrineBell();}
+function triggerBell(){if(currentVariant>1||transitioning)return;bellAt=worldPerformanceNow();soundShrineBell();}
 function receiveBell(bell){
- if(!bell||!Number.isFinite(bell.at)||bell.at<=bellSeen)return;
- bellSeen=bell.at;if(Math.abs(Date.now()+clockOffset-bell.at)<2000)triggerBell();
+ if(!bell||!Number.isFinite(bell.at)||!Number.isSafeInteger(bell.seq))return;
+ if(!bell.at){bellSeen=0;bellSeenSeq=bell.seq;return;}
+ if(bell.seq===bellSeenSeq){bellSeen=Math.max(bellSeen,bell.at);return;}
+ if(bell.at<=bellSeen&&bell.seq>bellSeenSeq)return;
+ bellSeen=bell.at;bellSeenSeq=bell.seq;if(Math.abs(Date.now()+clockOffset-bell.at)<2000)triggerBell();
 }
 async function ringShrineBell(){
  if(bellPending||Date.now()-bellLastLocal<1100||shrineInteractionAt(pos,currentVariant,noclip)!=='bell')return;
@@ -460,7 +463,7 @@ function updateShrineObjects(){
  const info=$('mazeStatus');if(info){info.hidden=currentVariant!==2;const label='地形変化 '+roomShifts+'回（通路壁 '+passageShifts+'回）';if(info.textContent!==label)info.textContent=label;}
  shrineAction=shrineInteractionAt(pos,currentVariant,transitioning||editing||settingsOpen||fortuneOpen||noclip);
  for(const b of document.querySelectorAll('.shrineInteract')){b.hidden=!shrineAction;b.disabled=shrineAction==='bell'?bellPending||Date.now()-bellLastLocal<1100:shrineAction==='feed'?Date.now()-feedLast<1800:fortuneDrawBusy;const label=({bell:'鈴を鳴らす',fortune:'おみくじを引く',sit:'座る',stand:'立つ',feed:'鯉に餌をあげる'})[shrineAction]||'';if(b.textContent!==label)b.textContent=label;}
- if(bellPivot){const a=(performance.now()-bellAt)/1000,k=bellAt>0&&a>=0&&a<2.5?Math.sin(a*14)*Math.exp(-a*1.7):0;bellPivot.rotation.z=k*.22;bellPivot.rotation.x=k*.075;}
+ if(bellPivot){const a=(worldPerformanceNow()-bellAt)/1000,k=bellAt>0&&a>=0&&a<2.5?Math.sin(a*14)*Math.exp(-a*1.7):0;bellPivot.rotation.z=k*.22;bellPivot.rotation.x=k*.075;}
  if(fortuneStick){const age=(performance.now()-fortuneAt)/1000;fortuneStick.position.y=fortuneDrawBusy&&age<.82?1.50+.25*Math.sin(Math.PI*Math.max(0,age)/.82):1.50;}
 }
 
@@ -1733,7 +1736,7 @@ function koiPellet(feed,i,age){
 }
 function updateKoiPond(dt){
  if(!koiPond||currentVariant!==0||transitioning)return;
- const {mat,fish,pellets}=koiPond,now=Date.now()+clockOffset,t=(now%3600000)/1000,age=pondFeedState.at?(performance.now()-pondFeedState.start)/1000:Infinity;
+ const {mat,fish,pellets}=koiPond,now=frozenWorldNow(),t=(now%3600000)/1000,age=pondFeedState.at?(worldPerformanceNow()-pondFeedState.start)/1000:Infinity;
  const splashAge=age-KOI_FLIGHT;
  mat.uniforms.t.value=t;mat.uniforms.feed.value.set(pondFeedState.x,pondFeedState.z);mat.uniforms.age.value=splashAge>=0&&splashAge<18?splashAge:99;
  for(let i=0;i<fish.length;i++){
@@ -1885,7 +1888,7 @@ function updateFloorFall(){
  if(!floorFallState)return false;
  const f=floorFallState;
  if(!online&&Date.now()-floorFallLast>2500){clearFloorFall();resetPosition();return false;}
- pos=floorFallPosition(f,Date.now()+clockOffset);grounded=false;walking=false;running=false;verticalVelocity=0;
+ pos=floorFallPosition(f,peerClock(local));grounded=false;walking=false;running=false;verticalVelocity=0;
  return true;
 }
 function updateFloorPanels(now){
@@ -1894,7 +1897,7 @@ function updateFloorPanels(now){
  }
  const shade=$('floorFallShade'),f=floorFallState;
  if(f&&currentVariant===0){
-  const age=Math.max(0,Date.now()+clockOffset-f.at);
+  const age=Math.max(0,peerClock(local)-f.at);
   shade.style.display='block';shade.style.opacity=String(clamp((age-430)/520,0,1));
  }else if(shade.style.display!=='none'){shade.style.display='none';shade.style.opacity='0';}
 }
@@ -1938,7 +1941,7 @@ function setVariant(v){
  const next=[0,2,3,4].includes(v)?v:0,changedSpace=next!==currentVariant&&(currentVariant>=2||next>=2);
  if(next===4)buildTwilight();
  if(next!==currentVariant&&localSeat!==null)leaveSeat();
- if(next!==currentVariant){feedNonce=0;pondFeedKey='';pondFeedState={at:0,x:25,z:19,start:0};bellSeen=0;bellAt=0;voiceClearLinks();}
+ if(next!==currentVariant){feedNonce=0;pondFeedKey='';pondFeedState={at:0,x:25,z:19,start:0};bellSeen=0;bellSeenSeq=-1;bellAt=0;voiceClearLinks();}
  currentVariant=next;updateMapGuide();solids=next===2?roomColliders():next>=3?extraSolids[next].slice():commonSolids.concat(extraSolids[next]);document.body.classList.toggle('backrooms',indoor(next));roofSurfaces=next>=2?[]:commonRoofs.concat(extraRoofs[next]);
  if(next!==4)restoreTwilightLighting();
  if(scene){const indoors=indoor(next);scene.background.set(next===3?0x9a8267:indoors?0x736c49:0xb8d1d5);scene.fog.color.set(next===3?0xc4ad87:indoors?0xb2a67c:0xb8d1d5);scene.fog.near=next===3?26:indoors?20:54;scene.fog.far=next===3?65:indoors?58:154;}
@@ -1991,14 +1994,16 @@ function sensorAngles(base=sensorBase()){
  const relative=qm(qi(level),base);
  return {yaw:y,pitch:p,roll:Math.atan2(2*relative[2]*relative[3],relative[3]*relative[3]-relative[2]*relative[2])};
 }
-function orientation(){
+function rawOrientation(){
  const base=sensorBase();
  if(manualYaw===0&&manualPitch===0)return base;
  const a=sensorAngles(base),p=clamp(a.pitch+manualPitch,-PI/2+.001,PI/2-.001);
  return norm(qm(qm(qaxis(Y,a.yaw+manualYaw),qaxis(X,p)),qaxis(Z,a.roll)));
 }
+function orientation(){const q=rawOrientation();if(!timeView||!timeAffected())return q;const r=worldTimeRate(),sgn=timeView.reduce((n,v,i)=>n+v*q[i],0)<0?-1:1;return norm(timeView.map((v,i)=>v*(1-r)+q[i]*sgn*r));}
 function dragView(dx,dy){
  if(timeLocked())return;
+ if(timeAffected()){const rate=worldTimeRate();dx*=rate;dy*=rate;}
  const a=sensorAngles();
  // Logical screen x/y deltas have already been corrected for CSS rotation.
  // Manual drag only changes yaw and pitch. Roll is never accumulated.
@@ -2478,7 +2483,7 @@ function setSecretMenu(on){
  if(!secretOpen){$('moveScope').value='self';$('moveTarget').value='';$('moveTargetRow').hidden=true;}
  refreshAbilityMenu();
 }
-let abilityStamp=0,invincibleLocal=false,speedMultiplier=1,timeEnabled=false,timeReadyAt=0,timeState=null,timeStamp=0,timePending=false,timeWaveAt=0,timeMicWasEnabled=false;
+let abilityStamp=0,invincibleLocal=false,speedMultiplier=1,timeEnabled=false,timeReadyAt=0,timeState=null,timeStamp=0,timePending=false,timeWaveAt=0,timeMicWasEnabled=false,timeWasLocked=false,timeView=null;
 const ABILITY_LABELS={map:['mapMenu','マップ'],fly:['flyMenu','自由移動'],timeStop:['timeStopMenu','時止め'],invincible:['invincibleMenu','無敵'],speed2:['speed2Menu','移動速度2倍'],speed3:['speed3Menu','移動速度3倍'],teleport:['teleportMenu','テレポート'],rocket:['rocketMenu','ロケ花'],rocketAutoDisplay:['rocketAutoMenu','フルオート表示'],avatar:['avatarMenu','専用アバター']};
 function localAbilities(){return {map:miniEnabled,fly:noclip,timeStop:timeEnabled,invincible:invincibleLocal,speed2:speedMultiplier===2,speed3:speedMultiplier===3,teleport:teleportEnabled,rocket:!!rocketSlotsLocal.length,rocketAutoDisplay:rocketAutoVisible,avatar:mikoEnabled};}
 function refreshAbilityMenu(){
@@ -2491,22 +2496,40 @@ function refreshAbilityMenu(){
  }
 }
 
-function timeLocked(){return !!timeState&&!timeState.self;}
-function frozenWorldNow(){return timeState?timeState.startsAt:Date.now()+clockOffset;}
+function timeSmooth(x){x=clamp(x,0,1);return x*x*(3-2*x);}
+function worldTimeRate(t=timeState,now=Date.now()+clockOffset){
+ if(!t)return 1;
+ if(now<t.freezeAt)return 1-timeSmooth((now-t.startsAt)/Math.max(1,t.freezeAt-t.startsAt));
+ if(now<t.resumeAt)return 0;
+ return timeSmooth((now-t.resumeAt)/Math.max(1,t.endsAt-t.resumeAt));
+}
+function timeLost(t,now){
+ if(!t)return 0;
+ const a=t.freezeAt-t.startsAt,b=t.endsAt-t.resumeAt,x=clamp((now-t.startsAt)/a,0,1),y=clamp((now-t.resumeAt)/b,0,1);
+ return a*(x*x*x-.5*x*x*x*x)+clamp(now-t.freezeAt,0,t.resumeAt-t.freezeAt)+b*(y-y*y*y+.5*y*y*y*y);
+}
+function timeAffected(){return !!timeState&&!timeState.self;}
+function timeLocked(){return timeAffected()&&worldTimeRate()<=0;}
+function frozenWorldNow(){const now=Date.now()+clockOffset;return now-timeLost(timeState,now);}
+function worldPerformanceNow(){return performance.now()-timeLost(timeState,Date.now()+clockOffset);}
+function peerClock(e,now=Date.now()+clockOffset){
+ if(!timeState||e===local&&timeState.self||e.timeOwner)return now;
+ const anchor=Math.min(now,latestServerTime||now);
+ return now-Math.max(0,timeLost(timeState,now)-timeLost(timeState,anchor));
+}
 function endTimeVisual(){
  if(timeState){
-  const t=timeState,d=Math.max(0,t.endsAt-t.startsAt);
+  const t=timeState,d=timeLost(t,t.endsAt);
   for(const e of burstObjects.values())e.at+=d;
   for(const [id,at] of eventSeen)eventSeen.set(id,at+d);
   for(const q of shotObjects.values()){
-   const shift=Math.max(0,t.endsAt-(q.frozenAt||t.startsAt));
-   for(const trail of q.trail||[])trail.at+=shift;
-   if(q.bounceAt)q.bounceAt+=shift;
-   q.frozenAt=0;q.seen=Date.now()+clockOffset;
+   for(const trail of q.trail||[])trail.at+=d;
+   if(q.bounceAt)q.bounceAt+=d;q.frozenAt=0;q.seen=Date.now()+clockOffset;
   }
+  if(currentVariant===0){if(bellAt>0)bellAt+=d;if(pondFeedState.start>0)pondFeedState.start+=d;}
  }
- timeState=null;$('timeWave').hidden=true;$('timeShield').hidden=true;$('timeStatus').hidden=true;
- document.body.classList.remove('timeGray','timeLocked');
+ timeState=null;timeView=null;timeWasLocked=false;$('timeWave').hidden=true;$('timeShield').hidden=true;$('timeStatus').hidden=true;
+ canvas.style.filter='';document.body.classList.remove('timeGray','timeLocked');
  if(timeMicWasEnabled&&voiceMicTrack?.readyState==='live')voiceMicTrack.enabled=true;
  timeMicWasEnabled=false;stop();
 }
@@ -2517,42 +2540,47 @@ function resetTimeState(){
 function receiveTimeStop(value,stamp){
  if(!Number.isFinite(stamp)||stamp<timeStamp)return;
  timeStamp=stamp;
- if(!value||!Number.isSafeInteger(value.id)||!Number.isFinite(value.startsAt)||!Number.isFinite(value.endsAt)||value.endsAt<=value.startsAt||!goodPoint(value.origin)){
+ if(!value||!Number.isSafeInteger(value.id)||![value.startsAt,value.freezeAt,value.resumeAt,value.endsAt].every(Number.isFinite)||!(value.startsAt<value.freezeAt&&value.freezeAt<value.resumeAt&&value.resumeAt<value.endsAt)||!goodPoint(value.origin)){
   if(timeState)endTimeVisual();return;
  }
- const same=timeState&&timeState.id===value.id&&timeState.startsAt===value.startsAt&&timeState.self===value.self;
- if(same){timeState={...value};return;}
+ const same=timeState&&timeState.id===value.id&&timeState.variant===value.variant&&timeState.startsAt===value.startsAt&&timeState.self===value.self;
+ if(same){timeState={...value};updateTimeHud();return;}
  if(timeState)endTimeVisual();
- timeState={...value};timeWaveAt=performance.now();
+ timeState={...value};timeWaveAt=performance.now();timeView=null;timeWasLocked=false;
  let x=50,y=50;
- if(camera&&THREE&&value.variant===currentVariant){
+ if(camera&&THREE&&value.variant===currentVariant&&!value.self){
   try{camera.updateMatrixWorld(true);const v=new THREE.Vector3(...value.origin),front=v.clone().sub(camera.position).dot(camera.getWorldDirection(new THREE.Vector3()));if(front>.25){v.project(camera);x=clamp((v.x+1)*50,0,100);y=clamp((1-v.y)*50,0,100);}}catch{}
  }
- const wave=$('timeWave');wave.style.setProperty('--time-x',x+'%');wave.style.setProperty('--time-y',y+'%');wave.hidden=true;void wave.offsetWidth;wave.hidden=false;
- $('timeShield').hidden=!timeLocked();$('timeStatus').hidden=false;
- document.body.classList.toggle('timeLocked',timeLocked());document.body.classList.remove('timeGray');
- if(timeLocked()){
-  stop();fireQueue=[];if(document.activeElement?.blur)document.activeElement.blur();
-  if(editing)endEditor(false);if(settingsOpen)closeSettings();if(fortuneOpen)closeFortune();
- }
+ const wave=$('timeWave');wave.style.setProperty('--time-x',x+'%');wave.style.setProperty('--time-y',y+'%');wave.hidden=false;
+ $('timeStatus').hidden=false;
  timeMicWasEnabled=!!voiceMicTrack?.enabled;
  if(voiceMicTrack)voiceMicTrack.enabled=false;
  if(voiceMicBusy)voiceStopMic();
- voiceClearLinks();
- updateTimeHud();
+ voiceClearLinks();updateTimeHud();
 }
 function updateTimeHud(){
  const now=Date.now()+clockOffset;
  if(timeState&&!online&&now>timeState.endsAt+2000)endTimeVisual();
- const active=!!timeState;
+ const active=!!timeState,locked=timeLocked();
+ if(locked&&!timeWasLocked){
+  timeView=rawOrientation();stop();fireQueue=[];if(document.activeElement?.blur)document.activeElement.blur();
+  if(editing)endEditor(false);if(settingsOpen)closeSettings();if(fortuneOpen)closeFortune();
+ }
+ if(!locked&&timeWasLocked)stop();
+ timeWasLocked=locked;$('timeShield').hidden=!locked;document.body.classList.toggle('timeLocked',locked);
  if(active){
-  if(performance.now()-timeWaveAt>=620){document.body.classList.add('timeGray');$('timeWave').hidden=true;}
-  const left=Math.max(0,(timeState.endsAt-now)/1000),label=(timeLocked()?'時間停止中':'時止め 発動中')+'　'+left.toFixed(1)+'秒';
+  const t=timeState,rate=worldTimeRate(t,now),wave=$('timeWave'),hold=now>=t.freezeAt&&now<t.resumeAt;
+  const rampIn=now<t.freezeAt,amount=1-rate,maxR=Math.hypot(canvas.clientWidth,canvas.clientHeight)*1.04;
+  const supports=typeof CSS!=='undefined'&&(CSS.supports('backdrop-filter','grayscale(1)')||CSS.supports('-webkit-backdrop-filter','grayscale(1)'));
+  document.body.classList.toggle('timeGray',hold);wave.hidden=hold||!supports||amount<=.001;
+  if(!hold&&supports)wave.style.setProperty('--wave-radius',(maxR*amount).toFixed(1)+'px');
+  if(!supports)canvas.style.filter='grayscale('+amount.toFixed(3)+') contrast('+(1+.07*amount).toFixed(3)+')';
+  const label=rampIn?'時が止まっていく…':hold?(t.self?'時止め 発動中':'時間停止中')+'　'+Math.max(0,(t.resumeAt-now)/1000).toFixed(1)+'秒':'時が動き出す…';
   if($('timeStatus').textContent!==label)$('timeStatus').textContent=label;
  }
  for(const b of document.querySelectorAll('.timeAction')){
   b.hidden=!timeEnabled;b.disabled=!online||active||timePending||transitioning||editing||settingsOpen||fortuneOpen||!!floorFallState||deadUntil>now||timeReadyAt>now;
-  const label=active?(timeState.self?'停止中':'時間停止中'):timeReadyAt>now?'時止め '+Math.max(.1,(timeReadyAt-now)/1000).toFixed(1)+'s':'時止め';
+  const label=active?(timeState.self?'発動中':'時間停止中'):timeReadyAt>now?'時止め '+Math.max(.1,(timeReadyAt-now)/1000).toFixed(1)+'s':'時止め';
   if(b.textContent!==label)b.textContent=label;
  }
 }
@@ -3196,7 +3224,7 @@ function poseArms(e,walking,step,seated=false){
   const upper=up.clone().negate().addScaledVector(across,sign*clearance).addScaledVector(forward,swing+.015);
   const lower=up.clone().negate().addScaledVector(across,sign*(clearance+.02)).addScaledVector(forward,swing+.09+sprint*.22);
   if(seated){upper.copy(up).negate().addScaledVector(across,sign*.09).addScaledVector(forward,.22);lower.copy(forward).addScaledVector(up,-.22).addScaledVector(across,-sign*.10);}
-  const age=(Date.now()+clockOffset-(e.throwAt||0))/1000;
+  const age=(peerClock(e)-(e.throwAt||0))/1000;
   if(side==='right'&&indoor(currentVariant)&&!editing&&age>=0&&age<RELEASE_TIME){const wind=age<.52?Math.sin(age/.52*Math.PI/2):Math.max(0,1-(age-.52)/.13);upper.addScaledVector(forward,wind*(age<.52?-.65:2.5)).addScaledVector(up,wind*.75);lower.addScaledVector(forward,wind*(age<.52?1.1:2.7)).addScaledVector(up,wind*1.35);}
   aimArm(arm.upper,upper);aimArm(arm.lower,lower);
   if(side==='right'&&indoor(currentVariant)&&!editing&&!seated&&(!e.throwAt||age>=RELEASE_TIME)&&!e.fireworkParty){
@@ -3293,7 +3321,7 @@ function fireReloadState(age,party=false,hasThrown=true){
  const reach=reloadEase(.82,1.12,age)*(1-reloadEase(1.20,1.80,age));
  return {open,reach,taken:age>=1.12,held:throwing||age>=1.12,throwing,reloading:age>=RELEASE_TIME&&age<RELOAD_TIME};
 }
-function entityReloadState(e,now=Date.now()+clockOffset){
+function entityReloadState(e,now=peerClock(e)){
  return fireReloadState((now-(e.throwAt||0))/1000,e.fireworkParty===true,!!e.throwAt);
 }
 function reloadBasis(e){
@@ -3671,7 +3699,7 @@ function receivePartygoers(room){
  for(const p of (Array.isArray(room.enemies)?room.enemies:[]).slice(0,12)){
   if(!Number.isInteger(p.id)||!goodPoint(p.pos)||!Number.isFinite(p.yaw))continue;ids.add(p.id);let e=partygoerObjects.get(p.id);
   if(!e){e=makePartygoer();e.root.position.set(...p.pos);e.root.rotation.y=p.yaw;partygoerObjects.set(p.id,e);}
-  e.target=p.pos.slice();e.yaw=p.yaw;e.moving=!!p.moving;if(timeState){e.root.position.set(...e.target);e.root.rotation.y=e.yaw;}e.chase=!!p.chase;e.stunned=!!p.stunned;
+  e.target=p.pos.slice();e.yaw=p.yaw;e.moving=!!p.moving;if(timeState&&worldTimeRate()<=0){e.root.position.set(...e.target);e.root.rotation.y=e.yaw;}e.chase=!!p.chase;e.stunned=!!p.stunned;
  }
  for(const [id,e] of partygoerObjects)if(!ids.has(id)){e.root.removeFromParent();partygoerObjects.delete(id);}
 }
@@ -3736,7 +3764,7 @@ async function toggleRocketAuto(){
  catch(e){say('フルオートを切り替えられませんでした');}finally{rocketPending=false;}
 }
 async function fireRockets(){
- if(timeLocked())return;
+ if(timeAffected())return;
  const now=Date.now()+clockOffset;
  if(rocketPending||!online||!token||transitioning||editing||settingsOpen||deadUntil>now||rocketSlotsLocal.filter(t=>t<=now).length<ROCKET_MIN_VOLLEY)return;
  rocketPending=true;
@@ -3772,7 +3800,7 @@ function setFireworkParty(on,stamp){
  partyStamp=stamp;const next=false;if(next!==fireworkParty){fireworkParty=next;fireCooldown=0;fireQueue=[];}
 }
 function throwFirework(){
- if(timeLocked())return;
+ if(timeAffected())return;
  const now=Date.now()+clockOffset;
  if(!indoor(currentVariant)||transitioning||editing||settingsOpen||deadUntil>now)return;
  if(!online||!token){say('オンライン接続後に花火を使えます');return;}
@@ -3783,7 +3811,7 @@ function throwFirework(){
  flushFireQueue();
 }
 async function flushFireQueue(){
- if(timeLocked()){fireQueue=[];return;}
+ if(timeAffected()){fireQueue=[];return;}
  if(firePending||!fireQueue.length)return;
  if(!indoor(currentVariant)||transitioning||deadUntil>Date.now()+clockOffset||!online){fireQueue=[];return;}
  firePending=true;
@@ -3808,20 +3836,21 @@ function receiveRoomGame(self,room){
  }
  if(!room||!effectRoot||(Number.isInteger(room.variant)&&room.variant!==currentVariant))return;
  receivePartygoers(room);
- const now=Date.now()+clockOffset,eventNow=frozenWorldNow(),ids=new Set();
+ const now=Date.now()+clockOffset,eventNow=frozenWorldNow(),eventShift=timeLost(timeState,Math.min(now,latestServerTime||now)),ids=new Set();
  for(const p of (Array.isArray(room.shots)?room.shots:[]).slice(0,144)){
   if(!Number.isInteger(p.id)||!goodPoint(p.pos)||!goodPoint(p.vel))continue;
   ids.add(p.id);let q=shotObjects.get(p.id);
   if(!q){const root=p.rocket?makeRocket():makeFirework();root.position.set(...p.pos);effectRoot.add(root);q={id:p.id,root,target:p.pos.slice(),vel:p.vel.slice(),seen:now,trail:[],bounces:0,bounceAt:0,bouncePos:null};shotObjects.set(p.id,q);}
   if(Number.isInteger(p.bounces)&&p.bounces>q.bounces&&goodPoint(p.bouncePos)&&Number.isFinite(p.bounceAt)){
-   q.bounces=p.bounces;q.bouncePos=p.bouncePos.slice();q.bounceAt=p.bounceAt;
-   q.trail.push({x:p.bouncePos[0],y:p.bouncePos[1],z:p.bouncePos[2],at:p.bounceAt});
-   if(now-p.bounceAt<230&&q.root.position.distanceTo(new THREE.Vector3(...p.bouncePos))<2.5)q.root.position.set(...p.bouncePos);
+   q.bounces=p.bounces;q.bouncePos=p.bouncePos.slice();q.bounceAt=p.bounceAt-eventShift;
+   q.trail.push({x:p.bouncePos[0],y:p.bouncePos[1],z:p.bouncePos[2],at:q.bounceAt});
+   if(eventNow-q.bounceAt<230&&q.root.position.distanceTo(new THREE.Vector3(...p.bouncePos))<2.5)q.root.position.set(...p.bouncePos);
   }
   q.target=p.pos.slice();q.vel=p.vel.slice();q.seen=now;q.frozenAt=Number.isFinite(p.frozenAt)?p.frozenAt:0;if(q.frozenAt)q.root.position.set(...q.target);
  }
  for(const [id,q] of shotObjects)if(!ids.has(id)){q.root.removeFromParent();shotObjects.delete(id);}
- for(const ev of (Array.isArray(room.events)?room.events:[]).slice(-48)){
+ for(const raw of (Array.isArray(room.events)?room.events:[]).slice(-48)){
+  const ev={...raw,at:raw.at-eventShift};
   if(!Number.isInteger(ev.id)||!Number.isFinite(ev.at)||!goodPoint(ev.pos)||eventSeen.has(ev.id)||eventNow-ev.at>18000)continue;
   eventSeen.set(ev.id,ev.at);if(eventNow-ev.at<1800||ev.victims?.length)createBurst(ev);
  }
@@ -3857,19 +3886,19 @@ function createBurst(ev){
  burstObjects.set(ev.id,{root:g,at:ev.at,origin,parts,pools});
 }
 function updateRoomEffects(dt){
- const now=Date.now()+clockOffset,worldNow=frozenWorldNow(),active=indoor(currentVariant),dead=deadUntil>now;
+ const realNow=Date.now()+clockOffset,now=peerClock(local,realNow),worldNow=frozenWorldNow(),rate=worldTimeRate(),active=indoor(currentVariant),dead=deadUntil>now;
  document.body.classList.toggle('dead',dead);$('deathScreen').hidden=!dead;
  if(dead)$('deathCountdown').textContent='リスポーンまで '+Math.max(1,Math.ceil((deadUntil-now)/1000))+' 秒';
- for(const b of document.querySelectorAll('.fireAction')){b.disabled=timeLocked()||!active||dead||transitioning||!online||(!fireworkParty&&(firePending||fireCooldown>now));const text=!fireworkParty&&fireCooldown>now?'取り出し '+Math.max(.1,(fireCooldown-now)/1000).toFixed(1)+'s':'花火';if(b.textContent!==text)b.textContent=text;}
+ for(const b of document.querySelectorAll('.fireAction')){b.disabled=timeAffected()||!active||dead||transitioning||!online||(!fireworkParty&&(firePending||fireCooldown>now));const text=!fireworkParty&&fireCooldown>now?'取り出し '+Math.max(.1,(fireCooldown-now)/1000).toFixed(1)+'s':'花火';if(b.textContent!==text)b.textContent=text;}
  for(const b of document.querySelectorAll('.teleportAction')){b.hidden=!teleportEnabled;b.disabled=!!timeState||!online||dead||transitioning||teleportPending||now<teleportReadyAt;}
- for(const b of document.querySelectorAll('.rocketAction')){const ready=rocketSlotsLocal.filter(t=>t<=now).length;b.hidden=!rocketSlotsLocal.length;b.disabled=timeLocked()||ready<ROCKET_MIN_VOLLEY||rocketPending||dead||transitioning||!online;const label='ロケ花 '+ready;if(b.textContent!==label)b.textContent=label;}
+ for(const b of document.querySelectorAll('.rocketAction')){const ready=rocketSlotsLocal.filter(t=>t<=now).length;b.hidden=!rocketSlotsLocal.length;b.disabled=timeAffected()||ready<ROCKET_MIN_VOLLEY||rocketPending||dead||transitioning||!online;const label='ロケ花 '+ready;if(b.textContent!==label)b.textContent=label;}
  for(const row of document.querySelectorAll('.rocketControlRow')){row.hidden=!rocketSlotsLocal.length&&!rocketAutoVisible;row.classList.toggle('singleRocketControl',!rocketSlotsLocal.length||!rocketAutoVisible);}
  for(const b of document.querySelectorAll('.rocketAutoAction')){b.hidden=!rocketAutoVisible;b.disabled=!!timeState||!rocketSlotsLocal.length||rocketPending||dead||transitioning||!online;b.setAttribute('aria-pressed',String(rocketAutoLocal));const label='フルオート '+(rocketAutoLocal?'ON':'OFF');if(b.textContent!==label)b.textContent=label;}
  if(!effectRoot)return;effectRoot.visible=!transitioning;
  const T=THREE,lightCandidates=[];glowCount=0;
  for(const q of shotObjects.values()){
-  const target=new T.Vector3(...q.target).addScaledVector(new T.Vector3(...q.vel),timeState?0:Math.max(0,Math.min(.045,(now-q.seen)/1000)));
-  if(timeState)q.root.position.copy(target);else q.root.position.lerp(target,1-Math.exp(-dt*20));const d=new T.Vector3(...q.vel);if(d.lengthSq()>1e-6)q.root.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());if(effectRoot.visible)addGlowTrail(q,timeState?(q.frozenAt||worldNow):now,lightCandidates);
+  const target=new T.Vector3(...q.target).addScaledVector(new T.Vector3(...q.vel),rate*Math.max(0,Math.min(.045,(realNow-q.seen)/1000)));
+  if(rate<=0)q.root.position.copy(target);else q.root.position.lerp(target,1-Math.exp(-dt*20));const d=new T.Vector3(...q.vel);if(d.lengthSq()>1e-6)q.root.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());if(effectRoot.visible)addGlowTrail(q,worldNow,lightCandidates);
  }
  for(const [id,e] of burstObjects){
   const age=(worldNow-e.at)/1000;if(age>18){e.root.removeFromParent();burstObjects.delete(id);continue;}
@@ -3879,7 +3908,7 @@ function updateRoomEffects(dt){
  }
  // The inventory opening is world geometry, shared by both stereo eyes.
  if(local){updateReloadFX(local,now);updateRocketFX(local,now);}
- for(const e of peers.values()){updateReloadFX(e,worldNow);updateRocketFX(e,worldNow);}
+ for(const e of peers.values()){const t=peerClock(e,realNow);updateReloadFX(e,t);updateRocketFX(e,t);}
  endFireGlow(lightCandidates,effectRoot.visible);
 }
 
@@ -3977,8 +4006,11 @@ async function networkLoop(){
    if(typeof r.token!=='string'||!Array.isArray(r.players)||!validWorld(r.world))throw Error('invalid response');
   if(r.token!==sentToken){resetTimeState();lastArrivalKey='';lastWorldKey='';latestServerTime=0;voiceClearLinks();life=0;rocketStamp=0;rocketSlotsLocal=[];rocketAutoLocal=false;rocketAutoVisible=false;abilityStamp=0;invincibleLocal=false;speedMultiplier=1;setMiniMap(false);setTeleport(false);setFly(false);setSecretMenu(false);}
   token=r.token;online=true;updateAccountInfo(r.account);
+   clockOffset=r.serverTime-Date.now()+Math.min(1000,(Date.now()-sent)/2);
+   if(r.timeStop&&currentVariant!==r.world.variant&&r.world.duration===0)receiveWorld(r.world,r.serverTime,sent);
    receiveTimeStop(r.timeStop,r.serverTime);
-   if(timeLocked()){if(goodPoint(r.self?.pos))pos=r.self.pos.slice();clockOffset=r.serverTime-Date.now()+Math.min(1000,(Date.now()-sent)/2);delay=120;return;}
+   if(timeLocked()){if(goodPoint(r.self?.pos))pos=r.self.pos.slice();if(Number.isInteger(r.self?.life))life=r.self.life;if(Number.isFinite(r.self?.deadUntil))deadUntil=r.self.deadUntil;if(Number.isFinite(r.self?.throwAt))throwAt=r.self.throwAt;if(Number.isFinite(r.self?.cooldown))fireCooldown=r.self.cooldown;if(Array.isArray(r.self?.rocketSlots))setRocketSlots(r.self.rocketSlots,r.serverTime,r.self.rocketAuto,r.self.rocketAutoVisible);latestServerTime=Math.max(latestServerTime,r.serverTime);delay=120;return;}
+   if(timeAffected()&&goodPoint(r.self?.pos)&&Math.hypot(...sub(pos,r.self.pos))>.35)pos=r.self.pos.slice();
   if(!codePending&&epoch===codeEpoch&&typeof r.miko==='boolean')setCeremony(r.miko);
   if(!receiveWorld(r.world,r.serverTime,sent)){delay=170;return;}
   setMapRoster(r.roster);receiveFloorState(r);receiveFusuma(r.fusuma,r.serverTime);
@@ -4101,8 +4133,8 @@ function seatedViewPosition(){
  const y=b?b.getWorldPosition(local.seatScratch||(local.seatScratch=new THREE.Vector3())).y+.07*(local.wanted.height||100)/100:local.root.position.y+1.54*(local.wanted.height||100)/100;
  return [local.root.position.x,Number.isFinite(y)?clamp(y,.95,1.65):pos[1],local.root.position.z];
 }
-function updatePeople(dt){const h=heading();local.pos=pos.slice();local.yaw=h.yaw;local.pitch=h.pitch;local.walking=walking;local.seat=localSeat;local.fly=noclip;local.running=running;local.speedMultiplier=speedMultiplier;local.throwAt=throwAt;local.fireworkParty=fireworkParty;local.dead=deadUntil>Date.now()+clockOffset;if(!editing){if(local.root.parent!==scene){scene.add(local.root);}local.root.position.set(pos[0],pos[1]-EYE_HEIGHT,pos[2]);local.root.rotation.y=(shrineSeat(localSeat,currentVariant)?.yaw??h.yaw)+PI;local.root.visible=viewMode==='third'&&!local.dead;}else{if(local.root.parent!==previewScene)previewScene.add(local.root);local.root.position.set(0,0,0);local.root.rotation.y=previewYaw;local.root.visible=true;}if(local.vrm)animateEntity(local,dt,editing);else if(local.root.visible||localSeat!==null)animateProxy(local,dt,editing);alignSeatedAvatar(local,editing);
- for(const e of peers.values()){const f=timeState?1:1-Math.exp(-dt*11);if(Math.hypot(...sub(e.pos,e.target))>12)e.pos=e.target.slice();else e.pos=e.pos.map((v,i)=>v+(e.target[i]-v)*f);e.yaw+=Math.atan2(Math.sin(e.targetYaw-e.yaw),Math.cos(e.targetYaw-e.yaw))*f;e.pitch+=(e.targetPitch-e.pitch)*f;e.root.position.set(e.pos[0],e.pos[1]-EYE_HEIGHT,e.pos[2]);e.root.rotation.y=(shrineSeat(e.seat,e.variant)?.yaw??e.yaw)+PI;const d=peerDistance(e);e.root.visible=!e.dead&&e.variant===currentVariant&&d<140;if(!timeState)updatePeerAnimation(e,dt,d);if(e.root.visible)alignSeatedAvatar(e);}}
+function updatePeople(dt,worldDt=dt,realDt=dt){const h=heading();local.pos=pos.slice();local.yaw=h.yaw;local.pitch=h.pitch;local.walking=walking;local.seat=localSeat;local.fly=noclip;local.running=running;local.speedMultiplier=speedMultiplier;local.throwAt=throwAt;local.fireworkParty=fireworkParty;local.dead=deadUntil>Date.now()+clockOffset;if(!editing){if(local.root.parent!==scene){scene.add(local.root);}local.root.position.set(pos[0],pos[1]-EYE_HEIGHT,pos[2]);local.root.rotation.y=(shrineSeat(localSeat,currentVariant)?.yaw??h.yaw)+PI;local.root.visible=viewMode==='third'&&!local.dead;}else{if(local.root.parent!==previewScene)previewScene.add(local.root);local.root.position.set(0,0,0);local.root.rotation.y=previewYaw;local.root.visible=true;}if(local.vrm)animateEntity(local,dt,editing);else if(local.root.visible||localSeat!==null)animateProxy(local,dt,editing);alignSeatedAvatar(local,editing);
+ for(const [id,e] of peers){e.timeOwner=!!timeState&&id===timeState.owner;const animDt=e.timeOwner?realDt:worldDt,f=timeState&&worldTimeRate()<=0&&!e.timeOwner?1:1-Math.exp(-realDt*11);if(Math.hypot(...sub(e.pos,e.target))>12)e.pos=e.target.slice();else e.pos=e.pos.map((v,i)=>v+(e.target[i]-v)*f);e.yaw+=Math.atan2(Math.sin(e.targetYaw-e.yaw),Math.cos(e.targetYaw-e.yaw))*f;e.pitch+=(e.targetPitch-e.pitch)*f;e.root.position.set(e.pos[0],e.pos[1]-EYE_HEIGHT,e.pos[2]);e.root.rotation.y=(shrineSeat(e.seat,e.variant)?.yaw??e.yaw)+PI;const d=peerDistance(e);e.root.visible=!e.dead&&e.variant===currentVariant&&d<140;if(animDt>0)updatePeerAnimation(e,animDt,d);if(e.root.visible)alignSeatedAvatar(e);}}
 function resize(){const w=Math.max(2,canvas.clientWidth),h=Math.max(2,canvas.clientHeight),max=editing?2.1:quality==='high'?1.4:quality==='low'?.85:1.1,dpr=Math.min(devicePixelRatio||1,max,Math.sqrt((editing?2400000:1250000)/(w*h)));if(renderer.getPixelRatio()!==dpr||canvas.width!==Math.floor(w*dpr)||canvas.height!==Math.floor(h*dpr)){renderer.setPixelRatio(dpr);renderer.setSize(w,h,false);}return {w,h};}
 function setViewCamera(camera,q,f,right,off=0){let p=add(seatedViewPosition(),scale(right,off));if(viewMode==='third'){const back=norm([f[0],0,f[2]]);p=add(pos,scale(back,-3.5));p[1]+=1.1;if((indoor(currentVariant)||currentVariant===4)&&!noclip){p=pos.slice();for(let d=.2;d<=3.5;d+=.2){const trial=add(pos,scale(back,-d));if(!free(trial[0],trial[2],0))break;p=trial;}p[1]=currentVariant===4?pos[1]+.55:Math.min(BR_CEILING-.18,pos[1]+.75);}else if(currentVariant===0&&inSanctuary(pos[0],pos[2])&&!noclip&&!floorFallState){p=pos.slice();for(let d=.15;d<=3.5;d+=.15){const trial=add(pos,scale(back,-d));if(!free(trial[0],trial[2],pos[1]-EYE_HEIGHT))break;p=trial;}p[1]=pos[1]+.50;}camera.position.set(...p);camera.up.set(0,1,0);const target=add(pos,scale(back,1.6));target[1]+=f[1]*2.5-.2;camera.lookAt(...target);}else{camera.position.set(...p);camera.quaternion.set(...q);}}
 function viewWarpHit(){
@@ -4120,7 +4152,7 @@ function viewWarpHit(){
 function renderWorld(w,h){const q=orientation(),f=rot(q,[0,0,-1]),right=rot(q,X),stereo=viewMode==='vr',eyes=stereo?2:1;renderer.setScissorTest(false);renderer.setViewport(0,0,w,h);renderer.clear();renderer.setScissorTest(true);for(let i=0;i<eyes;i++){const x=Math.floor(w*i/eyes),ew=Math.floor(w*(i+1)/eyes)-x,off=stereo?(i===0?-1:1)*Number($('ipd').value)/2000:0;renderer.setViewport(x,0,ew,h);renderer.setScissor(x,0,ew,h);setViewCamera(camera,q,f,right,off);
  camera.fov=Number($('fov').value);camera.aspect=ew/h;camera.updateProjectionMatrix();if(stereo){camera.projectionMatrix.elements[8]=-camera.projectionMatrix.elements[0]*off/5;camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();}renderer.render(scene,camera);}renderer.setScissorTest(false);}
 function renderPreview(w,h){const r=window.shrineLayout.rect($('previewSlot')),left=Math.max(0,r.left),bottom=Math.max(0,h-r.bottom),ww=Math.max(2,r.width),hh=Math.max(2,r.height);renderer.setScissorTest(false);renderer.setViewport(0,0,w,h);renderer.clear();renderer.setScissorTest(true);renderer.setViewport(left,bottom,ww,hh);renderer.setScissor(left,bottom,ww,hh);const height=1.72*draft.height/100;previewCamera.position.set(0,previewClose?height*.88:height*.51,previewClose?.72:Math.max(2.45,height*1.62));previewCamera.lookAt(0,previewClose?height*.88:height*.50,0);previewCamera.aspect=ww/hh;previewCamera.updateProjectionMatrix();renderer.render(previewScene,previewCamera);renderer.setScissorTest(false);}
-function frame(now){requestAnimationFrame(frame);if(document.hidden){lastFrame=now;return;}const interval=quality==='low'?45:31;if(now-lastPaint<interval)return;const dt=Math.min(.08,Math.max(0,(now-lastFrame)/1000));lastFrame=now;lastPaint=now;try{updateTimeHud();if(timeLocked())return;if(!timeState){updateWorld();updateFloorPanels(now);updateFusuma(dt);updateFunEntrance(dt,now);if(currentVariant===4)updateTwilightLighting();updateKoiPond(dt);updatePartygoers(dt);updateShrineObjects();}move(dt);updatePeople(dt);if(voiceEnabled&&!timeState){try{updateVoiceAudio();}catch{}}updateRoomEffects(dt);updatePortalHud();if(miniEnabled){try{updateMiniMap(now);}catch(e){console.warn('minimap',e);miniEnabled=false;$('miniMapLeft').hidden=$('miniMapRight').hidden=true;say('マップを表示できませんでした');}}updateLOD(now);const {w,h}=resize();if(editing)renderPreview(w,h);else renderWorld(w,h);$('hint').textContent=!sensor||!raw?'ドラッグで見回す / センサーも利用可能':noclip?'自由移動 / 視線方向へ飛行':indoor(currentVariant)?'走る：長押し / 花火：タップ':'スマホを動かして見回す / 長押しで歩く';}catch(e){console.error('render loop',e);window.shrineFatal(e);throw e;}}
+function frame(now){requestAnimationFrame(frame);if(document.hidden){lastFrame=now;return;}const interval=quality==='low'?45:31;if(now-lastPaint<interval)return;const dt=Math.min(.08,Math.max(0,(now-lastFrame)/1000));lastFrame=now;lastPaint=now;try{updateTimeHud();if(timeLocked())return;const rate=worldTimeRate(),worldDt=dt*rate,actorDt=timeAffected()?worldDt:dt;if(!timeState)updateWorld();if(worldDt>0){updateFloorPanels(now);updateFusuma(worldDt);updateFunEntrance(worldDt,worldPerformanceNow());updateKoiPond(worldDt);updatePartygoers(worldDt);updateShrineObjects();}if(currentVariant===4)updateTwilightLighting();move(actorDt);updatePeople(actorDt,worldDt,dt);if(voiceEnabled&&!timeState){try{updateVoiceAudio();}catch{}}updateRoomEffects(dt);updatePortalHud();if(miniEnabled){try{updateMiniMap(now);}catch(e){console.warn('minimap',e);miniEnabled=false;$('miniMapLeft').hidden=$('miniMapRight').hidden=true;say('マップを表示できませんでした');}}updateLOD(now);const {w,h}=resize();if(editing)renderPreview(w,h);else renderWorld(w,h);$('hint').textContent=!sensor||!raw?'ドラッグで見回す / センサーも利用可能':noclip?'自由移動 / 視線方向へ飛行':indoor(currentVariant)?'走る：長押し / 花火：タップ':'スマホを動かして見回す / 長押しで歩く';}catch(e){console.error('render loop',e);window.shrineFatal(e);throw e;}}
 async function init(){try{const t=await import('three');THREE=t;const [gltf,vrm]=await Promise.all([import('three/addons/loaders/GLTFLoader.js'),import('@pixiv/three-vrm')]);VRMUtils=vrm.VRMUtils;loader=new gltf.GLTFLoader();loader.register(p=>new vrm.VRMLoaderPlugin(p));renderer=new THREE.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'low-power'});renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.autoClear=true;renderer.setClearColor(0xd4dfd9,1);scene=new THREE.Scene();scene.background=new THREE.Color(0xb8d1d5);scene.fog=new THREE.Fog(0xb8d1d5,45,125);previewScene=new THREE.Scene();previewScene.background=new THREE.Color(0xe0e7dd);lights(scene);lights(previewScene);camera=new THREE.PerspectiveCamera(70,1,.045,205);previewCamera=new THREE.PerspectiveCamera(36,1,.025,30);worldRoot=new THREE.Group();scene.add(worldRoot);initRoomEffects();$('loadingText').textContent='境内を組み立てています…';buildWorld();local=newEntity(config);local.full=true;bindUI();cameraMode('first');refreshSensorPrompt();if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission!=='function')enableSensor();canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();window.shrineFatal('グラフィックスの描画が中断されました。再読み込みしてください。');});$('loading').hidden=true;$('status').textContent='通信準備中';lastFrame=performance.now();requestAnimationFrame(frame);networkLoop();void checkAccount();}catch(e){window.shrineFatal(e);console.error(e);}}
 init();
 </script></body></html>
