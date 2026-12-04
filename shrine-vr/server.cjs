@@ -266,7 +266,8 @@ function rocketReadyAt(p,now,i,count){
  return now+(count<=1?total:Math.round(emerge+(total-emerge)*i/(count-1)));
 }
 function scheduleRocketRefill(p,slots,indices,now){indices.forEach((slot,i)=>{slots[slot]=rocketReadyAt(p,now,i,indices.length);});}
-function manualRocketSpeed(random=Math.random){return 13.5+5*random();}
+const ROCKET_AUTO_SPEED=12,ROCKET_FLIGHT_MS=2700,ROCKET_AIM_RANGE=32.4;
+function manualRocketSpeed(random=Math.random){return 10+4*random();}
 function rocketConfigState(p){return {rocketOrbitCount:rocketOrbitCount(p),rocketVolleyCount:rocketVolleyCount(p),rocketVolleyConfigured:rocketConfigured(p),rocketRefill:rocketRefillMode(p.rocketRefill)};}
 function newRocketSlots(p,now){const count=rocketOrbitCount(p);return Array.from({length:count},(_,i)=>rocketReadyAt(p,now,i,count));}
 function rocketSlots(p){
@@ -434,7 +435,7 @@ function launchRoom(p,now,aim){
 
 function rocketAimDistance(p,aim,rects){
  const c=Math.cos(aim.pitch),dir=[-Math.sin(aim.yaw)*c,Math.sin(aim.pitch),-Math.cos(aim.yaw)*c];
- let distance=Number.isFinite(aim.distance)?Math.max(.8,Math.min(43.2,aim.distance)):30;
+ let distance=Number.isFinite(aim.distance)?Math.max(.8,Math.min(ROCKET_AIM_RANGE,aim.distance)):25;
  const end=p.pos.map((x,i)=>x+dir[i]*distance);
  let nearest=1;for(const r of rects){const t=brRayRect(p.pos,end,r);if(t!==null&&t>.002&&t<nearest)nearest=t;}
  return Math.max(.8,distance*nearest);
@@ -449,7 +450,7 @@ function launchRocket(p,now,aim,i,distance,rects=brRects()){
  if(!brClear(p.pos,start,rects,.075))start=p.pos.slice();
  const target=rocketSpreadTarget(p.pos,aim,distance??rocketAimDistance(p,aim,rects)),v=target.map((x,k)=>x-start[k]),len=Math.hypot(...v)||1;
  const speed=manualRocketSpeed();
- fireworks.push({id:++gameSeq,owner:p.id,at:now,explodeAt:now+Math.round(43200/speed),pos:start,vel:v.map(x=>x/len*speed),rocket:true,bounces:0});
+ fireworks.push({id:++gameSeq,owner:p.id,at:now,explodeAt:now+ROCKET_FLIGHT_MS,pos:start,vel:v.map(x=>x/len*speed),rocket:true,bounces:0});
 }
 function steerRocket(q,dt,rects,people,enemies,now){
  if(dt<=0||q.deflectedUntil>now)return;
@@ -466,7 +467,7 @@ function steerRocket(q,dt,rects,people,enemies,now){
  }
  if(!target){q.homingKey=null;return;}
  q.homingKey=target.key;
- const delta=target.point.map((v,i)=>v-q.pos[i]),len=Math.hypot(...delta),speed=Math.hypot(...q.vel)||16;
+ const delta=target.point.map((v,i)=>v-q.pos[i]),len=Math.hypot(...delta),speed=Math.hypot(...q.vel)||ROCKET_AUTO_SPEED;
  if(len<.01)return;
  // Game-only steering, retaining speed and swept collision handling.
  const desired=delta.map(v=>v/len),current=q.vel.map(v=>v/speed),blend=Math.min(1,dt*18);
@@ -500,10 +501,10 @@ function tickAutoRockets(p,people,rects,now){
   let start=rocketPosition(p,i,now);if(!brClear(p.pos,start,rects,.075))start=p.pos.slice();
   const threat=target.priority===0?fireworks.find(q=>'s:'+q.id===target.key):null;
   const delta=target.point.map((x,j)=>x-start[j]);
-  if(threat){const lead=Math.min(.45,Math.hypot(...delta)/32);for(let j=0;j<3;j++)delta[j]+=threat.vel[j]*lead;}
+  if(threat){const lead=Math.min(.45,Math.hypot(...delta)/(ROCKET_AUTO_SPEED*2));for(let j=0;j<3;j++)delta[j]+=threat.vel[j]*lead;}
   const len=Math.hypot(...delta);
   if(len<.05)continue;
-  fireworks.push({id:++gameSeq,owner:p.id,at:now,explodeAt:now+2700,pos:start,vel:delta.map(v=>v/len*16),rocket:true,bounces:0,autoKey:target.key,homingKey:target.key});
+  fireworks.push({id:++gameSeq,owner:p.id,at:now,explodeAt:now+ROCKET_FLIGHT_MS,pos:start,vel:delta.map(v=>v/len*ROCKET_AUTO_SPEED),rocket:true,bounces:0,autoKey:target.key,homingKey:target.key});
   usedSlots.push(i);launched++;
  }
  if(launched){scheduleRocketRefill(p,slots,usedSlots,now);p.rocketAutoNext=now+ROCKET_AUTO_INTERVAL;}
@@ -576,11 +577,18 @@ function shotTouchesPlayer(path,p){
  return false;
 }
 
+// Conservative swept bounds: skip distant walls without changing contact tests.
+function rocketWallCandidates(a,d,rects,pad=.055){
+ const eps=1e-8,loX=Math.min(a[0],a[0]+d[0])-pad-eps,hiX=Math.max(a[0],a[0]+d[0])+pad+eps,
+ loY=Math.min(a[1],a[1]+d[1])-pad-eps,hiY=Math.max(a[1],a[1]+d[1])+pad+eps,
+ loZ=Math.min(a[2],a[2]+d[2])-pad-eps,hiZ=Math.max(a[2],a[2]+d[2])+pad+eps;
+ return rects.filter(r=>r.x+r.hx>=loX&&r.x-r.hx<=hiX&&r.z+r.hz>=loZ&&r.z-r.hz<=hiZ&&r.top>=loY&&(r.bottom||0)<=hiY);
+}
 function advanceRocket(q,dt,rects,people,now,stepStart){
  steerRocket(q,dt,rects,people,world.variant===3?partygoers:[],now);
  const a=q.pos.slice(),d=q.vel.map(v=>v*dt);let best=1,impact=false,victim=null,intercept=null;
  const consider=(t,p=null,shot=null)=>{if(t!==null&&t>=0&&t<=best){best=t;impact=true;victim=p;intercept=shot;}};
- for(const r of rects){const hit=brWallImpact(a,d,r,.055);if(hit)consider(hit.t);}
+ for(const r of rocketWallCandidates(a,d,rects)){const hit=brWallImpact(a,d,r,.055);if(hit)consider(hit.t);}
  const floor=rocketGround(a[0]+d[0],a[2]+d[2],world.variant)+.08;
  if(d[1]<0&&a[1]+d[1]<floor)consider(Math.max(0,(floor-a[1])/d[1]));
  if(!indoor(world.variant)&&a[1]+d[1]<=floor&&a[1]>rocketGround(a[0],a[2],world.variant)+.08)consider(1);
