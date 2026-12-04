@@ -47,11 +47,18 @@ function createStore(env=process.env,fetcher=globalThis.fetch){
  }
  async function rotate(row,now){
   const token=crypto.randomBytes(32).toString('hex'),h=hash(token),expires=now+TTL;
-  const r=await query('UPDATE shrine_accounts SET login_hash=?,login_expires=?,last_login=? WHERE id=? AND login_hash IS ?',[h,expires,now,row.id,row.login_hash??null],false);
+  const r=await query('UPDATE shrine_accounts SET login_hash=?,login_expires=?,last_login=? WHERE id=? AND login_hash IS ? AND password_hash=?',[h,expires,now,row.id,row.login_hash??null,row.password_hash],false);
   return r.affected===1?{token,row:{...row,login_hash:h,login_expires:expires}}:null;
+ }
+ async function changeCredentials(row,name,newPassword,now){
+  const changed=!!newPassword,token=changed?crypto.randomBytes(32).toString('hex'):null;
+  const login_hash=changed?hash(token):row.login_hash,login_expires=changed?now+TTL:Number(row.login_expires);
+  const salt=changed?crypto.randomBytes(16).toString('hex'):row.salt,password_hash=changed?await passwordHash(newPassword,salt):row.password_hash;
+  const result=await query('UPDATE OR IGNORE shrine_accounts SET name=?,name_key=?,salt=?,password_hash=?,login_hash=?,login_expires=?,updated_at=? WHERE id=? AND login_hash=? AND password_hash=?',[name.name,name.key,salt,password_hash,login_hash,login_expires,now,row.id,row.login_hash,row.password_hash],false);
+  return result.affected===1?{token,row:{...row,name:name.name,name_key:name.key,salt,password_hash,login_hash,login_expires,updated_at:now}}:null;
  }
  async function save(id,h,data,now){return (await query('UPDATE shrine_accounts SET profile_json=?,updated_at=? WHERE id=? AND login_hash=?',[data,now,id,h],false)).affected===1;}
  async function revoke(id,h){return (await query('UPDATE shrine_accounts SET login_hash=NULL,login_expires=0 WHERE id=? AND login_hash=?',[id,h],false)).affected===1;}
- return {configured,init,byName,byToken,register,rotate,save,revoke};
+ return {configured,init,byName,byToken,register,rotate,changeCredentials,save,revoke};
 }
 module.exports={createStore,cleanName,validPassword,validToken,hash,verifyPassword};

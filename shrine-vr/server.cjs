@@ -124,7 +124,7 @@ function acceptPondFeed(p,s,variant,actualVariant,now){
 }
 function bellReach(p){return p&&p.variant===0&&Array.isArray(p.pos)&&Math.hypot(p.pos[0],p.pos[2]+7.65)<=2.25&&p.pos[1]>=1.35&&p.pos[1]<=3.0&&!p.fly;}
 const PAGE=path.join(__dirname,'index.html'),PAGES_ORIGIN='https://yoshisuke1111-svg.github.io';
-function prune(now=Date.now()){for(const room of [sessions,sessionsV2])for(const [k,v] of room)if(now-v.seen>TTL){if(room===sessionsV2)queueProfile(v,true);room.delete(k);}}
+function prune(now=Date.now()){for(const room of [sessions,sessionsV2])for(const [k,v] of room)if(now-v.seen>TTL&&!v.authChanging){if(room===sessionsV2)queueProfile(v,true);room.delete(k);}}
 const clean=setInterval(prune,2000);clean.unref();
 function reply(res,status,body){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(body));}
 function validState(s){return s&&Array.isArray(s.pos)&&s.pos.length===3&&s.pos.every(x=>typeof x==='number'&&Number.isFinite(x)&&Math.abs(x)<=100000)&&typeof s.yaw==='number'&&Number.isFinite(s.yaw)&&Math.abs(s.yaw)<=Math.PI+.001&&typeof s.pitch==='number'&&Number.isFinite(s.pitch)&&Math.abs(s.pitch)<=Math.PI/2+.001&&typeof s.walking==='boolean'&&typeof s.fly==='boolean'&&(s.skin===undefined||s.skin==='miko'||s.skin==='standard');}
@@ -708,6 +708,7 @@ function snapshotProfile(p){
 }
 function queueProfile(p,force=false){
  if(!p.accountId||!p.accountHash)return Promise.resolve(true);
+ if(p.authChanging)return accountWrites.get(p.accountHash)||Promise.resolve(!p.saveError);
  const now=Date.now(),hash=p.accountHash;
  if(!force&&now-(p.lastSaveAttempt||0)<30000)return accountWrites.get(hash)||Promise.resolve(!p.saveError);
  p.lastSaveAttempt=now;
@@ -746,6 +747,7 @@ async function resumeAccount(token,now,resetArrival=false){
  if(!accountLib.validToken(token))return {status:401};
  const existing=sessionsV2.get(token);
  if(existing?.accountId&&existing.accountExpires>now){
+  if(existing.authChanging)return {status:409};
   if(resetArrival){existing.ready=false;existing.travel={variant:existing.variant,fromVariant:existing.variant,revision:++travelSeq,startsAt:0,duration:0,arrival:(existing.lastStable?.variant===existing.variant?existing.lastStable.pos:mapSpawn(existing.variant)).slice(),reason:'join'};existing.pos=existing.travel.arrival.slice();existing.secretMenu=false;existing.rocketAuto=false;existing.seat=null;existing.floorFall=null;existing.seen=now;}
   return {status:200,p:existing};
  }
@@ -766,11 +768,37 @@ function authAllowed(key,now){
  let v=authAttempts.get(key);if(!v||now-v.start>=60000){v={start:now,count:0};authAttempts.set(key,v);}
  return ++v.count<=8;
 }
+async function changeAccount(s,res,now){
+ const name=accountLib.cleanName(s.name),password=s.password,newPassword=s.newPassword;
+ if(!name||!accountLib.validPassword(password)||(newPassword!==''&&!accountLib.validPassword(newPassword))){reply(res,400,{error:'invalid credentials fields'});return;}
+ const found=await resumeAccount(s.token,now);if(!found.p){reply(res,found.status,{error:'login required'});return;}
+ const p=found.p;
+ if(p.authChanging||authBusy>=8||!authAllowed('account:'+p.accountId,now)){reply(res,429,{error:'try later'});return;}
+ authBusy++;p.authChanging=true;p.seen=now;
+ let changed=false,oldHash=p.accountHash;
+ try{
+  const row=await accountStore.byToken(oldHash,now);
+  if(!await accountLib.verifyPassword(password,row)){reply(res,401,{error:'wrong current password'});return;}
+  const pending=accountWrites.get(oldHash);if(pending&&!await pending){reply(res,503,{error:'save unavailable'});return;}
+  // A single SQL statement changes credentials while retaining the immutable ID and profile.
+  const result=await accountStore.changeCredentials(row,name,newPassword,now);
+  if(!result){reply(res,409,{error:'name taken or session changed'});return;}
+  p.name=result.row.name;p.accountHash=result.row.login_hash;p.accountExpires=Number(result.row.login_expires);
+  const token=result.token||s.token;
+  if(token!==s.token){sessionsV2.delete(s.token);sessionsV2.set(token,p);failedAccountWrites.delete(oldHash);}
+  p.secretMenu=false;p.seen=Date.now();changed=true;
+  reply(res,200,accountReply(p,token));
+ }finally{
+  p.authChanging=false;authBusy--;
+  if(changed)queueProfile(p,true);
+ }
+}
 async function handleAccount(s,res){
  const now=Date.now(),action=s?.action;
  if(action==='status'){reply(res,200,{configured:accountStore.configured});return;}
  if(!accountStore.configured){reply(res,503,{error:'database not configured'});return;}
  prune(now);
+ if(action==='change'){await changeAccount(s,res,now);return;}
  if(action==='resume'){
   const r=await resumeAccount(s.token,now,true);reply(res,r.status,r.p?accountReply(r.p,s.token):{error:'resume unavailable'});return;
  }
@@ -795,11 +823,14 @@ async function handleAccount(s,res){
    let row=await accountStore.byName(name.key);
    if(!await accountLib.verifyPassword(s.password,row)){reply(res,401,{error:'invalid credentials'});return;}
    const active=[...sessionsV2.entries()].filter(([,p])=>p.accountId===row.id);
+   if(active.some(([,p])=>p.authChanging)){reply(res,409,{error:'account changing'});return;}
    if(!active.length&&sessionsV2.size>=MAX_V2){reply(res,503,{error:'room full'});return;}
    for(const [,p] of active)if(!await queueProfile(p,true)){reply(res,503,{error:'save unavailable'});return;}
    const pending=accountWrites.get(row.login_hash);if(pending)await pending;
    const failed=failedAccountWrites.get(row.login_hash);if(failed&&!await queueProfile(failed.player,true)){reply(res,503,{error:'save unavailable'});return;}
-   row=await accountStore.byName(name.key);result=await accountStore.rotate(row,now);
+   const verifiedHash=row.password_hash;
+   row=await accountStore.byName(name.key);if(!row||row.password_hash!==verifiedHash){reply(res,409,{error:'credentials changed; retry'});return;}
+   result=await accountStore.rotate(row,now);
    if(!result){reply(res,409,{error:'login changed; retry'});return;}
    for(const [k,p] of sessionsV2)if(p.accountId===row.id)sessionsV2.delete(k);
   }
@@ -837,6 +868,7 @@ function publicV2(p){return {id:p.id,name:p.name||'',pos:p.pos,yaw:p.yaw,pitch:p
 function handleV2(s,res,route){
  const now=Date.now();prune(now);
  const token=typeof s.token==='string'?s.token:'';
+ if(sessionsV2.get(token)?.authChanging){reply(res,409,{error:'account changing'});return;}
  if(route==='/api/voice-v2'){const p=sessionsV2.get(token);if(!p){reply(res,403,{error:'join first'});return;}voiceCommand(p,s,res,now);return;}
  if(route==='/api/firework-v2'){const p=sessionsV2.get(token);if(!p){reply(res,403,{error:'join first'});return;}if(![0,2,3,4].includes(p.variant)||!travelReady(p,now)||(!indoor(p.variant)&&s.rocket!==true)){reply(res,409,{error:'not available'});return;}withRoom(p.variant,()=>roomCommand(p,s,res,now));return;}
  if(route==='/api/bell-v2'){
