@@ -249,13 +249,14 @@ const ROCKET_LAYOUT=[[-1.05,0.75,0.05],[1.05,0.75,0.05],[-0.82,0.68,0.75],[0.82,
 const ROCKET_LIMIT=100;
 // Three independently rotating tilted orbital rings. Positions and tangents are identical on server/client.
 const SUPER_GUARD_COUNT=300;
-const GUARD_RINGS=[[120,1.65,.20,.38,0],[96,2.20,-.25,-.31,Math.PI/3],[84,2.75,.30,.26,-Math.PI/3]];
+const GUARD_RINGS=[[120,1.65,.20,.38,0,3],[96,2.20,-.25,-.31,Math.PI/3,2],[84,2.75,.30,.26,-Math.PI/3,2]];
 function guardRing(i){return i<120?0:i<216?1:2;}
 function guardPose(pos,variant,i,now){
- const k=guardRing(i),[count,radius,tilt,speed,axis]=GUARD_RINGS[k],j=i-[0,120,216][k];
- const row=j%2,perRow=count/2,index=Math.floor(j/2),inside=indoor(variant);
- const r=(radius+(row===0?-.12:.12))*(inside?.82:1);
- const a=2*Math.PI*(index+row*.5)/perRow+(now*.001*speed)%(2*Math.PI)+k*.7;
+ const k=guardRing(i),[count,radius,tilt,speed,axis,rows]=GUARD_RINGS[k],j=i-[0,120,216][k];
+ const row=j%rows,perRow=count/rows,index=Math.floor(j/rows),inside=indoor(variant);
+ const spacing=rows===3?.18:.24;
+ const r=(radius+(row-(rows-1)/2)*spacing)*(inside?.82:1);
+ const a=2*Math.PI*(index+row/rows)/perRow+(now*.001*speed)%(2*Math.PI)+k*.7;
  const ca=Math.cos(a),sa=Math.sin(a),c=Math.cos(axis),s=Math.sin(axis);
  const cy=inside?Math.min(BR_CEILING-.30,Math.max(.30,pos[1]-.38)):pos[1]-.38;
  const amp=Math.sign(tilt)*Math.max(0,Math.min(Math.abs(r*Math.sin(tilt)),.92,inside?Math.min(cy-.18,BR_CEILING-.18-cy):.92));
