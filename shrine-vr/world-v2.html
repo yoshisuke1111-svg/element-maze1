@@ -3214,7 +3214,7 @@ function renderQuestMenu(){
  if(mode==='shop'){
   act('回復薬 +60 HP','3 G','buy','potion',q.gold<3);
   if(hpLocal<=1&&q.potions===0&&q.gold<3)act('応急処置 +30 HP','無料','rescue');
-  if(Object.hasOwn(q.owned,'rocket'))act('ロケ花 I を売却','50 G','sell','rocket');else act('ロケ花 I（最大1発）','100 G','buy','rocket',q.gold<100);
+  if(Object.hasOwn(q.owned,'rocket'))act('ロケ花・序 を売却','50 G','sell','rocket');else act('ロケ花・序（最大1発）','100 G','buy','rocket',q.gold<100);
   for(const [k,[label,price]] of Object.entries(Q_WEAPONS)){
    if(Object.hasOwn(q.owned,k)){act(label+'を売却',(Math.floor(price/2)+q.owned[k]*2)+' G','sell',k,Object.keys(q.owned).filter(k=>Q_WEAPONS[k]).length<=1);}
    else act(label+'を購入',price+' G','buy',k,q.gold<price);
