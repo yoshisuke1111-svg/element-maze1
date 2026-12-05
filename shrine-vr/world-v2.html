@@ -3360,13 +3360,17 @@ function questSegment(root,a,b,r1,r2,color,opt={}){
 function questItemModel(kind){
  const T=THREE,g=new T.Group(),p=(geo,col,x,y,z,opt)=>questPart(g,geo,col,x,y,z,opt);
  if(kind==='sword'){
-  const steel=0xd8e6ed,edge=0xf2f7fa;const blade=new T.Shape();blade.moveTo(-.046,.10);blade.lineTo(-.055,.64);blade.lineTo(0,.80);blade.lineTo(.055,.64);blade.lineTo(.046,.10);blade.closePath();
-  p(new T.ExtrudeGeometry(blade,{depth:.025,bevelEnabled:true,bevelSize:.008,bevelThickness:.008,bevelSegments:1,steps:1}),steel,0,0,-.012,{metalness:.27,roughness:.25});
-  p(new T.BoxGeometry(.012,.48,.035),edge,0,.36,0,{metalness:.3,roughness:.26});
-  p(new T.BoxGeometry(.24,.044,.067),0xc2a66c,0,.077,0,{metalness:.45});
-  p(new T.CylinderGeometry(.028,.032,.19,12),0x443329,0,-.045,0);
-  for(let j=0;j<6;j++)p(new T.TorusGeometry(.029,.004,5,12),0x826349,0,-.12+j*.028,0).rotation.x=Math.PI/2;
-  p(new T.SphereGeometry(.042,12,8),0xc2a66c,0,-.155,0,{metalness:.45});
+  const ys=[.14,.22,.72,.91,1.02],ws=[.045,.061,.053,.032,0],ds=[.017,.021,.018,.012,0],v=[],cols=[];
+  const colors=[0xb9cbd8,0xe8f2f8,0x93acbd,0xd7e4ed].map(x=>new T.Color(x));
+  const ring=i=>[[ws[i],ys[i],0],[0,ys[i],ds[i]],[-ws[i],ys[i],0],[0,ys[i],-ds[i]]];
+  for(let i=0;i<ys.length-1;i++){const a=ring(i),b=ring(i+1);for(let j=0;j<4;j++){const n=(j+1)%4;for(const point of [a[j],a[n],b[n],a[j],b[n],b[j]]){v.push(...point);cols.push(colors[j].r,colors[j].g,colors[j].b);}}}
+  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.setAttribute('color',new T.Float32BufferAttribute(cols,3));geo.computeVertexNormals();
+  g.add(new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,metalness:.28,roughness:.30,side:T.DoubleSide})));
+  const guard=new T.Shape();guard.moveTo(-.145,.11);guard.quadraticCurveTo(-.11,.075,-.045,.093);guard.lineTo(.045,.093);guard.quadraticCurveTo(.11,.075,.145,.11);guard.lineTo(.13,.15);guard.quadraticCurveTo(.065,.124,0,.133);guard.quadraticCurveTo(-.065,.124,-.13,.15);guard.closePath();
+  p(new T.ExtrudeGeometry(guard,{depth:.042,bevelEnabled:true,bevelSize:.008,bevelThickness:.007,bevelSegments:2,steps:1}),0xc5a675,0,0,-.021,{metalness:.37,roughness:.35});
+  p(new T.CylinderGeometry(.025,.028,.205,14),0x392d26,0,-.012,0);
+  for(let j=0;j<8;j++){const wrap=p(new T.TorusGeometry(.027,.0038,6,16),0x765540,0,-.105+j*.026,0);wrap.rotation.set(Math.PI/2,.14,0);}
+  const pommel=p(new T.SphereGeometry(.038,14,10),0xc5a675,0,-.137,0,{metalness:.35});pommel.scale.set(.92,1.14,.83);
  }else if(kind==='bow'){
   const curve=new T.CatmullRomCurve3([new T.Vector3(0,-.38,.13),new T.Vector3(0,-.29,.02),new T.Vector3(0,-.08,-.025),new T.Vector3(0,.08,-.025),new T.Vector3(0,.29,.02),new T.Vector3(0,.38,.13)]);
   p(new T.TubeGeometry(curve,28,.024,10,false),0x93643b,0,0,0);
@@ -3379,11 +3383,14 @@ function questItemModel(kind){
   p(new T.OctahedronGeometry(.12),0x9ed2ff,0,.60,0,{emissive:0x326fc4,emissiveIntensity:.8,roughness:.24});
   for(let i=0;i<3;i++){const m=p(new T.TorusGeometry(.15,.01,6,22),0xb9dfff,0,.60,0,{emissive:0x4a82c0,emissiveIntensity:.5});m.rotation.set(i*Math.PI/3,i*.7,0);}
  }else if(kind==='potion'){
-  p(new T.SphereGeometry(.079,18,12),0x78d8bc,0,0,0,{roughness:.22,metalness:.12}).scale.y=1.18;
-  p(new T.SphereGeometry(.066,16,10),0x36b67f,0,-.014,0,{emissive:0x12663e,emissiveIntensity:.25});
-  p(new T.CylinderGeometry(.035,.048,.075,12),0x9be1ce,0,.095,0,{roughness:.23});
-  p(new T.CylinderGeometry(.038,.034,.038,12),0x937047,0,.145,0);
-  p(new T.TorusGeometry(.065,.008,6,16),0xdcc395,0,-.02,0).rotation.x=Math.PI/2;
+  const profile=[[0,-.087],[.026,-.085],[.053,-.071],[.064,-.039],[.066,.005],[.058,.047],[.038,.069],[.028,.084],[.028,.128],[.035,.131],[.035,.143],[.025,.145]].map(([x,y])=>new T.Vector2(x,y));
+  const inside=[[0,-.076],[.039,-.074],[.055,-.045],[.057,.012],[.052,.035],[0,.035]].map(([x,y])=>new T.Vector2(x,y));
+  const liquid=p(new T.LatheGeometry(inside,20),0x3bbb80,0,0,0,{emissive:0x12643e,emissiveIntensity:.30,roughness:.32});g.userData.liquid=liquid;
+  const bottle=p(new T.LatheGeometry(profile,24),0xd6f9e9,0,0,0,{transparent:true,opacity:.44,depthWrite:false,roughness:.15,metalness:.08,side:T.DoubleSide});bottle.renderOrder=3;
+  g.userData.cork=p(new T.CylinderGeometry(.028,.032,.045,14),0xb28a54,0,.157,0);
+  p(new T.TorusGeometry(.035,.005,8,18),0xc9dfb6,0,.133,0).rotation.x=Math.PI/2;
+  p(new T.BoxGeometry(.07,.061,.008),0xe6d7a3,0,-.022,.061);
+  p(new T.BoxGeometry(.032,.008,.005),0x32855b,0,-.022,.067);p(new T.BoxGeometry(.008,.032,.005),0x32855b,0,-.022,.067);
  }
  return g;
 }
@@ -3407,9 +3414,9 @@ function makeQuestGrip(side='right',withArm=false){
  const thumbTip=new T.Group();thumbTip.position.y=.031;thumb.add(thumbTip);questSegment(thumbTip,[0,0,0],[0,.025,0],.010,.0075,skin);questPart(thumbTip,new T.SphereGeometry(.008,9,7),skin,0,.024,0);
  g.userData.fingers=fingers;g.userData.thumb=thumb;g.userData.thumbTip=thumbTip;if(side==='left')g.scale.x=-1;poseQuestGrip(g,1);return g;
 }
-function poseQuestGrip(g,grip){
- for(const {joint,middle,tip} of g.userData.fingers||[]){joint.rotation.x=.14+grip*1.12;middle.rotation.x=.12+grip*1.05;tip.rotation.x=.08+grip*.73;}
- if(g.userData.thumb){g.userData.thumb.rotation.x=.22+grip*.64;g.userData.thumb.rotation.z=.62+grip*.24;g.userData.thumbTip.rotation.x=.15+grip*.72;}
+function poseQuestGrip(g,grip,kind=null){
+ for(const {joint,middle,tip} of g.userData.fingers||[]){const k=grip*(kind==='potion'?.63:1);joint.rotation.x=.09+k*1.18;middle.rotation.x=.08+k*1.05;tip.rotation.x=.06+k*.78;}
+ if(g.userData.thumb){g.userData.thumb.rotation.x=.15+grip*(kind==='potion'?.39:.73);g.userData.thumb.rotation.z=.62+grip*.24;g.userData.thumbTip.rotation.x=.15+grip*.72;}
 }
 function questArrowModel(){
  const T=THREE,g=new T.Group();questSegment(g,[0,0,0],[0,0,-.64],.008,.007,0x987449);
@@ -3443,7 +3450,7 @@ function questHandPoses(state,now,yaw=0,bag=false){
  const h=questHands(bag&&questBagAnim?questBagAnim.before:state),poses={};
  const walk=bag?0:walking?Math.sin(performance.now()*.009)*.022:0;
  for(const side of QUEST_HANDS){const s=side==='right'?1:-1,kind=h[side],empty=!kind;
-  poses[side]={kind,pos:[s*(empty?.32:.30),empty?-.49:-.36,-.61+walk*s],rot:[-.10,0,-s*.13],grip:empty?.12:1,pull:0,arrow:false,charge:0,slash:0,drink:0};
+  poses[side]={kind,pos:[s*(empty?.32:.30),empty?-.49:-.36,-.61+walk*s],rot:[kind==='sword'?-.57:-.10,kind==='sword'?s*.12:0,kind==='sword'?-s*.27:-s*.13],grip:empty?.12:1,pull:0,arrow:false,charge:0,slash:0,drink:0,portal:false};
  }
  if(h.left==='bow'&&h.right==='bow'){
   const age=questAge(state,'drawAt',now),release=state.shotKind==='bow'?questAge(state,'shotAt',now):Infinity;
@@ -3472,7 +3479,7 @@ function questHandPoses(state,now,yaw=0,bag=false){
   const drink=questAge(state,'healAt',now);
   if(state?.healHand===side&&drink>=0&&drink<1.04){
    const raise=reloadEase(0,.32,drink),tilt=reloadEase(.29,.52,drink),lower=reloadEase(.72,1.04,drink);
-   p.kind='potion';p.pos=questPoseLerp([s*.30,-.36,-.61],[s*.065,-.16,-.28],raise*(1-lower));p.rot=[-.12+1.73*tilt*(1-lower),0,-s*.18];p.drink=drink;p.grip=1;
+   p.kind='potion';p.pos=questPoseLerp([s*.30,-.36,-.61],[s*.075,-.21,-.26],raise*(1-lower));p.rot=[-.12-1.95*tilt*(1-lower),0,-s*.18];p.drink=drink;p.grip=1;
    if(drink>=.88&&state.healedAt>=state.healAt){p.kind=null;p.grip=.12;}
   }
  }
@@ -3520,7 +3527,7 @@ function questAssignItem(rig,kind){
  if(rig.item)disposeQuestGroup(rig.item);rig.item=null;rig.kind=kind;rig.charge=null;
  if(!kind)return;
  const T=THREE,item=questItemModel(kind);rig.item=item;rig.g.add(item);
- item.position.set(0,kind==='potion'?.09:kind==='bow'?0:.058,.033);
+ item.position.set(0,0,kind==='bow'?-.025:0);
  if(kind==='magic'){
   const g=new T.Group();g.position.y=.61;item.add(g);
   const orb=new T.Mesh(new T.SphereGeometry(.125,16,12),new T.MeshBasicMaterial({color:0x96d8ff,transparent:true,opacity:.65,depthWrite:false,blending:T.AdditiveBlending}));g.add(orb);
@@ -3530,6 +3537,7 @@ function questAssignItem(rig,kind){
 }
 function questUpdateItemFX(rig,p){
  if(rig.kind==='bow'&&rig.item)setQuestBow(rig.item,p.pull,p.arrow);
+ if(rig.kind==='potion'&&rig.item){const {cork,liquid}=rig.item.userData,d=p.drink||0;if(cork){cork.visible=d<.28;cork.position.y=.157+reloadEase(.10,.27,d)*.10;}if(liquid){const fill=1-reloadEase(.48,.76,d);liquid.scale.y=Math.max(.01,fill);liquid.position.y=-.076*(1-fill);}}
  if(rig.charge){rig.charge.visible=p.charge>.02;rig.charge.scale.setScalar(.4+1.2*p.charge);rig.charge.rotation.set(performance.now()*.003,performance.now()*.004,0);}
 }
 function updateQuestHeld(){
@@ -3541,12 +3549,13 @@ function updateQuestHeld(){
  for(const side of QUEST_HANDS){
   const rig=questHeld.userData.hands[side],p=poses[side],s=side==='right'?1:-1;
   const hand=new T.Vector3(p.pos[0]*(questBagOpen?1:width),p.pos[1],p.pos[2]);rig.g.position.copy(hand);rig.g.rotation.set(...p.rot);rig.g.scale.setScalar(.95);
-  questAssignItem(rig,p.kind);poseQuestGrip(rig.grip,p.grip);questUpdateItemFX(rig,p);
-  const wrist=new T.Vector3(0,-.085,0).applyEuler(rig.g.rotation).add(hand);
+  questAssignItem(rig,p.kind);
+  const across=!!p.kind&&!p.portal;rig.grip.position.set(across?-s*(p.kind==='potion'?.048:.038):0,0,across?-.033:0);rig.grip.rotation.set(0,0,across?-s*Math.PI/2:0);rig.grip.updateMatrix();poseQuestGrip(rig.grip,p.grip,p.kind);questUpdateItemFX(rig,p);
+  const wrist=new T.Vector3(0,-.085,0).applyMatrix4(rig.grip.matrix).applyEuler(rig.g.rotation).add(hand);
   const shoulder=new T.Vector3(s*.235*width,-.34,.045),elbow=new T.Vector3(s*(.37*width),-.53,-.22);
   elbow.x=elbow.x*.65+wrist.x*.35;elbow.z=elbow.z*.65+wrist.z*.35;
   questLink(rig.upper,shoulder,elbow);questLink(rig.lower,elbow,wrist);rig.elbow.position.copy(elbow);
-  const cuffEnd=new T.Vector3(0,-.045,0).applyEuler(rig.g.rotation).add(hand);questLink(rig.cuff,wrist,cuffEnd);
+  const cuffEnd=new T.Vector3(0,-.045,0).applyMatrix4(rig.grip.matrix).applyEuler(rig.g.rotation).add(hand);questLink(rig.cuff,wrist,cuffEnd);
   rig.slash.visible=p.slash>.015;rig.slash.material.opacity=p.slash*.36;rig.slash.position.set(s*.08,-.12,-.89);rig.slash.rotation.set(.15,-s*.20,s*(-.7+1.5*p.slash));rig.slash.scale.setScalar(.9+p.slash*.22);
  }
 }
