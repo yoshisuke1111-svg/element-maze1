@@ -113,7 +113,7 @@ body.timeGray .controlStack .timeAction{background:#686970}
 #testBotPanel button,#testBotPanel select{font:inherit;min-width:0;padding:5px 4px;border-radius:6px;background:#e1e8ef;color:#253744;touch-action:manipulation}
 #testBotToggle{width:100%;font-weight:700!important;background:#31475be8!important;color:#fff!important;border-color:#8fb0c8}
 #testBotBody{position:absolute;bottom:100%;right:0;width:100%;max-height:64cqh;overflow:auto;overscroll-behavior:contain;background:#202e3aef;border:1px solid #9aaebf;border-radius:8px;padding:6px;margin-bottom:3px;box-shadow:0 3px 12px #0006}
-#testBotBody label{display:flex;align-items:center;gap:5px;margin:5px 0}#testBotTarget{flex:1;width:0}#testBotAuto{width:100%;margin:3px 0}#testBotStatus{font-variant-numeric:tabular-nums;font-size:10px}
+#testBotBody label{display:flex;align-items:center;gap:5px;margin:5px 0}#testBotTarget,#testBotModeA,#testBotModeB{flex:1;width:0}#testBotStart{width:100%;margin:3px 0;background:#438365!important;color:#fff!important;font-weight:700;min-height:30px}.testSetupControls{border-bottom:1px solid #7892a980;padding-bottom:5px;margin-bottom:5px}#testBotAuto{width:100%;margin:3px 0}#testBotStatus{font-variant-numeric:tabular-nums;font-size:10px}
 .testBotGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
 #testBotPanel button[aria-pressed="true"]{background:#52876a;color:white}
 body.stereo #testBotPanel{width:clamp(115px,22cqw,160px)}
@@ -1567,7 +1567,7 @@ function twilightGeometry(){
 }
 
 function inside(x,z){return currentVariant===5?Math.abs(x)<TEST_HALF-.24&&Math.abs(z)<TEST_HALF-.24:currentVariant===4?twilightInside(x,z):indoor(currentVariant)?x>-BR_HALF+.24&&x<BR_HALF-.24&&z>-BR_HALF+.24&&z<BR_HALF-.24:x>=-69&&x<=69&&z>=-69&&z<=72;}
-function free(x,z,foot=0){return inside(x,z)&&!fusumaBlocks(x,z,foot)&&!(currentVariant===0&&pondRadius(x,z)<1.035&&!onBridge(x,z))&&!solids.some(b=>(indoor(currentVariant)||currentVariant===4||foot<b.top-.035)&&Math.abs(x-b.x)<b.hx+.24&&Math.abs(z-b.z)<b.hz+.24);}
+function free(x,z,foot=0){return inside(x,z)&&!(testPartitionClosed()&&Math.abs(z)<.52)&&!fusumaBlocks(x,z,foot)&&!(currentVariant===0&&pondRadius(x,z)<1.035&&!onBridge(x,z))&&!solids.some(b=>(indoor(currentVariant)||currentVariant===4||foot<b.top-.035)&&Math.abs(x-b.x)<b.hx+.24&&Math.abs(z-b.z)<b.hz+.24);}
 function floorHeight(x,z){if(combatRoom(currentVariant)||currentVariant===4)return 0;if(currentVariant===0&&onBridge(x,z))return bridgeHeight(x);return shrineFloor(x,z);}
 const EYE_HEIGHT=1.65;
 function surfaceHeight(x,z,limit=Infinity){
@@ -1624,7 +1624,8 @@ function receiveCombatState(state){
 function stepBlastMotion(dt){
  if(dt<=0)return;
  if(noclip){
-  for(let k=0;k<3;k++){pos[k]+=blastVelocity[k]*dt;blastVelocity[k]*=Math.exp(-3.2*dt);}
+  const oldZ=pos[2];for(let k=0;k<3;k++){pos[k]+=blastVelocity[k]*dt;blastVelocity[k]*=Math.exp(-3.2*dt);}
+  if(testPartitionClosed()){const z=testPartitionZ(oldZ,pos[2]);if(z!==pos[2]){pos[2]=z;blastVelocity[2]=0;}}
   return;
  }
  blastVelocity[1]=0;
@@ -2034,7 +2035,15 @@ function fusumaBlocks(x,z,foot){
  return currentVariant===0&&fusumaClosed&&foot<FUSUMA.top&&foot+EYE_HEIGHT>FUSUMA.bottom&&Math.abs(x)<FUSUMA.hx+.24&&Math.abs(z-FUSUMA.z)<FUSUMA.hz+.24;
 }
 
-let testRoomBuilt=false;
+let testRoomBuilt=false,testPartitionMesh=null;
+function testPartitionClosed(){return currentVariant===5&&(!testBotInfo||testBotInfo.partition===true);}
+function testPartitionZ(previous,next){const side=previous<0?-1:1;return side*Math.max(.55,side*next);}
+function updateTestPartition(){
+ if(!worldRoot||!THREE)return;
+ if(currentVariant===5&&!testPartitionMesh){const T=THREE,g=new T.Group();const pane=new T.Mesh(new T.BoxGeometry(300,18,.56),new T.MeshBasicMaterial({color:0x9bc6e2,transparent:true,opacity:.27,depthWrite:false}));pane.position.y=9;g.add(pane);const edges=new T.LineSegments(new T.EdgesGeometry(pane.geometry),new T.LineBasicMaterial({color:0x96d8ff,transparent:true,opacity:.8}));edges.position.y=9;g.add(edges);const vertices=[];for(let x=-145;x<=145;x+=5)vertices.push(x,0,.295,x,18,.295,x,0,-.295,x,18,-.295);for(let y=2;y<18;y+=4)vertices.push(-150,y,.295,150,y,.295,-150,y,-.295,150,y,-.295);const lines=new T.BufferGeometry();lines.setAttribute('position',new T.Float32BufferAttribute(vertices,3));g.add(new T.LineSegments(lines,new T.LineBasicMaterial({color:0xb1dcf4,transparent:true,opacity:.48})));worldRoot.add(g);testPartitionMesh=g;}
+ if(testPartitionMesh)testPartitionMesh.visible=testPartitionClosed()&&!transitioning;
+}
+
 
 function buildTestRoom(){
  if(testRoomBuilt)return;
@@ -2074,7 +2083,7 @@ function setVariant(v){
  if(next===4)buildTwilight();if(next===5)buildTestRoom();
  if(next!==currentVariant&&localSeat!==null)leaveSeat();
  if(next!==currentVariant){scaleQueued=null;scaleInFlight=null;scalePending=false;scaleRequestId++;testBotInfo=null;testBotStamp=0;testBotPanelOpen=false;feedNonce=0;pondFeedKey='';pondFeedState={at:0,x:25,z:19,start:0};bellSeen=0;bellSeenSeq=-1;bellAt=0;voiceClearLinks();}
- currentVariant=next;updateMapGuide();solids=next===2?roomColliders():next>=3?extraSolids[next].slice():commonSolids.concat(extraSolids[next]);document.body.classList.toggle('backrooms',combatRoom(next));roofSurfaces=next>=2?[]:commonRoofs.concat(extraRoofs[next]);
+ currentVariant=next;updateTestPartition();updateMapGuide();solids=next===2?roomColliders():next>=3?extraSolids[next].slice():commonSolids.concat(extraSolids[next]);document.body.classList.toggle('backrooms',combatRoom(next));roofSurfaces=next>=2?[]:commonRoofs.concat(extraRoofs[next]);
  if(next!==4)restoreTwilightLighting();
  if(scene){const indoors=indoor(next);scene.background.set(next===3?0x9a8267:indoors?0x736c49:0xb8d1d5);scene.fog.color.set(next===3?0xc4ad87:indoors?0xb2a67c:0xb8d1d5);scene.fog.near=next===3?26:indoors?20:54;scene.fog.far=next===3?65:indoors?58:154;if(next===5){scene.background.set(0x9cabb5);scene.fog.color.set(0xaab5be);scene.fog.near=95;scene.fog.far=190;}}
  if(changedSpace){noclip=false;deadUntil=0;throwAt=0;fireCooldown=0;fireQueue=[];stop();clearRoomEffects();resetPosition();}
@@ -2542,6 +2551,7 @@ function paintMiniMap(canvas,v,view){
    miniRect(ctx,p[0],p[1],Math.max(1.2,b.hx*2*factor),Math.max(1.2,b.hz*2*factor),'#885a42');
   }
  }
+ if(v===5&&testPartitionClosed()){const a=miniMapPoint(view,-150,0),b=miniMapPoint(view,150,0);ctx.strokeStyle='#9bd6f3';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke();}
  const [px,py]=miniMapPoint(view,pos[0],pos[2]),placed=[[0,0,31,42],[MINI_SIZE-95,MINI_SIZE-25,MINI_SIZE,MINI_SIZE],[px-12,py-13,px+12,py+13]];
  const portals=MAP_PORTALS.filter(q=>q.from===v).map(q=>({x:q.x,z:q.z,text:q.label,color:'#edc785'}));
  for(const label of [...portals,...(MINI_LABELS[v]||[])])miniMapTag(ctx,view,label,placed);
@@ -2588,19 +2598,21 @@ let testBotInfo=null,testBotStamp=0,testBotPending=false,testBotPanelOpen=false;
 function receiveTestBot(value,stamp){
  if(!Number.isFinite(stamp)||stamp<testBotStamp)return;
  testBotStamp=stamp;
- testBotInfo=value&&Array.isArray(value.bots)?{winner:value.winner||null,bots:value.bots.filter(b=>['test-mob-a','test-mob-b'].includes(b.id)&&goodPoint(b.pos)&&Number.isFinite(b.hp)&&b.maxHP===5000)}:null;
+ testBotInfo=value&&Array.isArray(value.bots)?{phase:['setup','running','finished'].includes(value.phase)?value.phase:'setup',partition:value.partition!==false,winner:value.winner||null,bots:value.bots.filter(b=>['test-mob-a','test-mob-b'].includes(b.id)&&goodPoint(b.pos)&&Number.isFinite(b.hp)&&b.maxHP===5000)}:null;
+ if(testPartitionClosed()&&Math.abs(pos[2])<.55)pos[2]=testPartitionZ(pos[2],pos[2]);
+ updateTestPartition();
 }
 function selectedTestBots(){const id=$('testBotTarget')?.value||'both';return (testBotInfo?.bots||[]).filter(b=>id==='both'||b.id===id);}
 async function sendTestBot(action,extra={}){
  if(currentVariant!==5||testBotPending||!online||!token||timeState||transitioning)return;
  const auth=accountEpoch;testBotPending=true;updateTestBotHud();
- try{const r=await post('/api/rebuild-v2',{token,menuAction:'testBotControl',botAction:action,botTarget:$('testBotTarget')?.value||'both',...extra});if(auth!==accountEpoch||currentVariant!==5)return;receiveTestBot(r.testBot,r.serverTime);if(action==='shoot'&&r.launched===0)say('NPC：補充中、または発射できません');}
- catch(e){say('NPC操作に失敗しました');}
+ try{const r=await post('/api/rebuild-v2',{token,menuAction:'testBotControl',botAction:action,botTarget:$('testBotTarget')?.value||'both',...extra});if(auth!==accountEpoch||currentVariant!==5)return;receiveTestBot(r.testBot,r.serverTime);if(action==='shoot'&&r.launched===0)say('NPC：補充中、または発射できません');else if(action==='start')say('対戦スタート！');}
+ catch(e){say(e.status===409?'準備中に能力を設定し、スタートしてください':'NPC操作に失敗しました');}
  finally{testBotPending=false;updateTestBotHud();}
 }
 function buildTestBotControls(){
  const panel=document.createElement('section');panel.id='testBotPanel';panel.hidden=true;
- panel.innerHTML='<button type="button" id="testBotToggle">NPC操作 ▴</button><div id="testBotBody" hidden><div id="testBotStatus">対戦準備中</div><label>操作対象 <select id="testBotTarget"><option value="both">両方</option><option value="test-mob-a">NPC A</option><option value="test-mob-b">NPC B</option></select></label><button id="testBotAuto" type="button">フルオート OFF</button><div class="testBotGrid"><button id="testBotShoot" type="button">撃つ</button><button id="testBotFirework" type="button">花火</button><button id="testBotMove" type="button">追跡 ON</button><button id="testBotInvincible" type="button">無敵 OFF</button><button id="testBotNear" type="button">近くへ</button><button id="testBotReset" type="button">再戦・抽選</button></div></div>';
+ panel.innerHTML='<button type="button" id="testBotToggle">NPC操作 ▴</button><div id="testBotBody" hidden><div id="testBotStatus">対戦準備中</div><div class="testSetupControls"><label>Aの能力 <select id="testBotModeA"><option value="normal">通常ロケ花</option><option value="guard">超ガード</option><option value="rapid">連射型</option><option value="volley">一斉射撃型</option><option value="surround">包囲型</option></select></label><label>Bの能力 <select id="testBotModeB"><option value="normal">通常ロケ花</option><option value="guard">超ガード</option><option value="rapid">連射型</option><option value="volley">一斉射撃型</option><option value="surround">包囲型</option></select></label><button id="testBotStart" type="button">スタート</button></div><label>操作対象 <select id="testBotTarget"><option value="both">両方</option><option value="test-mob-a">NPC A</option><option value="test-mob-b">NPC B</option></select></label><button id="testBotAuto" type="button">フルオート OFF</button><div class="testBotGrid"><button id="testBotShoot" type="button">撃つ</button><button id="testBotFirework" type="button">花火</button><button id="testBotMove" type="button">追跡 ON</button><button id="testBotInvincible" type="button">無敵 OFF</button><button id="testBotNear" type="button">近くへ</button><button id="testBotReset" type="button">再戦・準備</button></div></div>';
  $('hud').append(panel);
  for(const eye of ['0','1']){
   const boss=document.createElement('section');boss.className='testBossHud';boss.dataset.eye=eye;boss.hidden=true;
@@ -2609,6 +2621,9 @@ function buildTestBotControls(){
  }
  $('testBotToggle').onclick=()=>{testBotPanelOpen=!testBotPanelOpen;updateTestBotHud();};
  $('testBotTarget').onchange=updateTestBotHud;
+ $('testBotModeA').onchange=()=>void sendTestBot('mode',{botTarget:'test-mob-a',mode:$('testBotModeA').value});
+ $('testBotModeB').onchange=()=>void sendTestBot('mode',{botTarget:'test-mob-b',mode:$('testBotModeB').value});
+ $('testBotStart').onclick=()=>void sendTestBot('start',{botTarget:'both'});
  $('testBotShoot').onclick=()=>void sendTestBot('shoot');
  $('testBotFirework').onclick=()=>void sendTestBot('firework');
  $('testBotAuto').onclick=()=>void sendTestBot('auto',{enabled:!selectedTestBots().every(b=>b.auto)});
@@ -2621,7 +2636,8 @@ function updateTestBotHud(){
  const panel=$('testBotPanel');if(!panel)return;
  const hidden=currentVariant!==5||transitioning||editing||settingsOpen||fortuneOpen||!accountReady;
  panel.hidden=hidden;
- const info=testBotInfo,bots=info?.bots||[],winner=info?.winner;
+ const info=testBotInfo,bots=info?.bots||[],winner=info?.winner,phase=info?.phase||'setup';
+ updateTestPartition();
  for(const boss of document.querySelectorAll('.testBossHud')){
   boss.hidden=hidden||bots.length!==2;
   if(boss.hidden)continue;
@@ -2632,7 +2648,7 @@ function updateTestBotHud(){
    const width=(value/50)+'%';if(fill.style.width!==width)fill.style.width=width;
    track.setAttribute('aria-valuenow',String(value));
   }
-  const result=boss.querySelector('.testBattleResult'),label=winner==='draw'?'引き分け':winner==='test-mob-a'?'NPC A 勝利':winner==='test-mob-b'?'NPC B 勝利':'';
+  const result=boss.querySelector('.testBattleResult'),label=winner==='draw'?'引き分け':winner==='test-mob-a'?'NPC A 勝利':winner==='test-mob-b'?'NPC B 勝利':phase==='setup'?'準備中 — スタート待ち':'';
   result.hidden=!label;if(result.textContent!==label)result.textContent=label;
  }
  if(hidden)return;
@@ -2640,15 +2656,19 @@ function updateTestBotHud(){
  const toggleLabel=testBotPanelOpen?'NPC操作 ▾':'NPC操作 ▴';if($('testBotToggle').textContent!==toggleLabel)$('testBotToggle').textContent=toggleLabel;
  if(body.hidden)return;
  const chosen=selectedTestBots(),disabled=testBotPending||!online||!chosen.length||!!timeState;
- const status=winner?'対戦終了 / 再戦できます':bots.length!==2?'接続中':bots.some(b=>b.auto)?'対戦中':'待機中';
+ const status=winner?'対戦終了 / 再戦できます':bots.length!==2?'接続中':phase==='running'?'対戦中':'準備中 / 仕切りあり';
  if($('testBotStatus').textContent!==status)$('testBotStatus').textContent=status;
  $('testBotTarget').disabled=disabled;
+ for(const [id,botId] of [['testBotModeA','test-mob-a'],['testBotModeB','test-mob-b']]){const el=$(id),bot=bots.find(b=>b.id===botId);if(bot&&!testBotPending&&el.value!==bot.mode)el.value=bot.mode;el.disabled=disabled||phase!=='setup';}
+ $('testBotStart').disabled=disabled||phase!=='setup';
+ const startLabel=phase==='running'?'対戦中':phase==='finished'?'対戦終了':'スタート';if($('testBotStart').textContent!==startLabel)$('testBotStart').textContent=startLabel;
  for(const id of ['testBotShoot','testBotFirework','testBotAuto','testBotMove','testBotInvincible','testBotNear','testBotReset'])$(id).disabled=disabled;
  for(const [id,key,label] of [['testBotAuto','auto','フルオート'],['testBotMove','move','追跡'],['testBotInvincible','invincible','無敵']]){
   const btn=$(id),all=chosen.length>0&&chosen.every(b=>b[key]),some=chosen.some(b=>b[key]),text=label+(all?' ON':some?' 混在':' OFF');
   if(btn.textContent!==text)btn.textContent=text;btn.setAttribute('aria-pressed',all?'true':some?'mixed':'false');
  }
- for(const id of ['testBotAuto','testBotShoot','testBotFirework'])$(id).disabled=disabled||!!winner||chosen.every(b=>b.dead);
+ for(const id of ['testBotShoot','testBotFirework','testBotNear'])$(id).disabled=disabled||phase!=='running'||chosen.every(b=>b.dead);
+ $('testBotAuto').disabled=disabled||phase==='finished';
 }
 
 function scaleValueAtPointer(x,y,rect,forced){
@@ -3699,7 +3719,7 @@ function animateEntity(e,dt,preview=false){
  }
  try{v.update(dt);}catch(err){if(!e.animError){e.animError=true;console.warn('animation',err);}}
 }
-function move(dt){if(timeLocked()){stop();return;}if(!accountReady||!$('accountModal').hidden){stop();return;}if(updateFloorFall())return;if(floorRequest()!==null){stop();return;}if(portalRequest()){stop();return;}if(localSeat!==null){walking=false;running=false;if(!editing&&!settingsOpen&&!transitioning&&(keys.w||keys.a||keys.s||keys.d||keys[' ']))leaveSeat();return;}if(deadUntil>Date.now()+clockOffset||transitioning){walking=false;running=false;return;}if(editing||settingsOpen||fortuneOpen||fortuneDrawBusy){walking=false;running=false;stepBlastMotion(dt);if(!noclip&&blastAirborne)applyGravity(dt);return;}stepBlastMotion(dt);const h=heading(),f=h.f,flat=norm([f[0],0,f[2]]),r=[-flat[2],0,flat[0]];running=combatRoom(currentVariant)&&!noclip&&(runPointer!==null||!!keys.shift);walking=walkPointer!==null||runPointer!==null||!!keys.w||!!keys.a||!!keys.s||!!keys.d;const v=add(scale(noclip?f:flat,Number(walkPointer!==null||runPointer!==null||!!keys.w)-Number(!!keys.s)),scale(r,Number(!!keys.d)-Number(!!keys.a)));if(Math.hypot(...v)>.01){const d=scale(norm(v),dt*(noclip?4.3:running?5.05:2.45)*speedMultiplier);if(noclip)pos=add(pos,d);else{
+function move(dt){if(timeLocked()){stop();return;}if(!accountReady||!$('accountModal').hidden){stop();return;}if(updateFloorFall())return;if(floorRequest()!==null){stop();return;}if(portalRequest()){stop();return;}if(localSeat!==null){walking=false;running=false;if(!editing&&!settingsOpen&&!transitioning&&(keys.w||keys.a||keys.s||keys.d||keys[' ']))leaveSeat();return;}if(deadUntil>Date.now()+clockOffset||transitioning){walking=false;running=false;return;}if(editing||settingsOpen||fortuneOpen||fortuneDrawBusy){walking=false;running=false;stepBlastMotion(dt);if(!noclip&&blastAirborne)applyGravity(dt);return;}stepBlastMotion(dt);const h=heading(),f=h.f,flat=norm([f[0],0,f[2]]),r=[-flat[2],0,flat[0]];running=combatRoom(currentVariant)&&!noclip&&(runPointer!==null||!!keys.shift);walking=walkPointer!==null||runPointer!==null||!!keys.w||!!keys.a||!!keys.s||!!keys.d;const v=add(scale(noclip?f:flat,Number(walkPointer!==null||runPointer!==null||!!keys.w)-Number(!!keys.s)),scale(r,Number(!!keys.d)-Number(!!keys.a)));if(Math.hypot(...v)>.01){const d=scale(norm(v),dt*(noclip?4.3:running?5.05:2.45)*speedMultiplier);if(noclip){const oldZ=pos[2];pos=add(pos,d);if(testPartitionClosed())pos[2]=testPartitionZ(oldZ,pos[2]);}else{
  const n=Math.max(1,Math.ceil(Math.hypot(d[0],d[2])/.14));
  for(let i=0;i<n;i++){walkAxis(d[0]/n,0);walkAxis(0,d[2]/n);if(floorRequest()!==null||portalRequest()){stop();return;}}
  }}if(!noclip){if((currentVariant<=1||currentVariant===5)&&keys[' ']&&grounded){verticalVelocity=4.2;grounded=false;}applyGravity(dt);}if(currentVariant===5&&pos.every(Number.isFinite)){pos[0]=clamp(pos[0],-149.7,149.7);pos[1]=clamp(pos[1],EYE_HEIGHT,TEST_CEILING-.23);pos[2]=clamp(pos[2],-149.7,149.7);}if(!pos.every(Number.isFinite)||Math.abs(pos[0])+Math.abs(pos[2])>1e5)resetPosition();}
