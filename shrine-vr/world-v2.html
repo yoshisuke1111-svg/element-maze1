@@ -179,7 +179,7 @@ body .controlStack .questAction[data-role="return"]{background:#77603ee8;border-
 <body><div id="gameStage"><canvas id="scene" aria-label="神社の3D世界"></canvas><div id="floorFallShade" aria-hidden="true"></div><div id="warpFlash" aria-hidden="true"></div><div id="timeWave" hidden aria-hidden="true"></div><div id="timeShield" hidden aria-hidden="true"></div>
 <div id="hud"><div id="top"><div id="brand">VR試験<small id="status">準備中</small></div><div id="topButtons"><button id="avatarOpen">アバター</button><button id="viewBtn">視点</button><button id="settingsOpen">設定</button></div></div><button id="miniMapLeft" class="miniMap" data-eye="0" type="button" hidden aria-label="ミニマップ：タップで拡大・全体切替"><span class="miniMapName"></span><canvas width="320" height="320" aria-hidden="true"></canvas><span class="miniMapMode">全体 / タップで拡大</span></button><button id="miniMapRight" class="miniMap" data-eye="1" type="button" hidden aria-label="ミニマップ：タップで拡大・全体切替"><span class="miniMapName"></span><canvas width="320" height="320" aria-hidden="true"></canvas><span class="miniMapMode">全体 / タップで拡大</span></button><div id="voiceHud"><span id="voiceHudStatus" hidden></span></div><div id="cross"></div><div id="transition" hidden></div><div id="portalHint" hidden></div><div id="hint">スマホを動かして見回す / 長押しで歩く</div><div id="permissionPrompts"><div id="sensorPrompt"><button id="sensorStart">センサーを有効化</button><small id="sensorNote">スマホの向きで視点を操作します</small></div><div id="voicePrompt" hidden><button id="voicePromptAction" type="button">ボイスチャットを有効化</button><small id="voicePromptNote" aria-live="polite"></small><button id="voicePromptDismiss" type="button" hidden>聞くだけにする</button></div></div><div id="walkControls"><button class="walkButton" data-eye="0">歩く</button><button class="walkButton" data-eye="1">歩く</button></div><div id="shrineActions"><button class="shrineInteract" data-eye="0" hidden></button><button class="shrineInteract" data-eye="1" hidden></button></div><div id="roomActions"><button class="roomAction runAction" data-eye="0">走る</button><button class="roomAction fireAction" data-eye="0">花火</button><button class="roomAction rocketAction" data-eye="0" hidden>ロケ花</button><button class="roomAction runAction" data-eye="1">走る</button><button class="roomAction fireAction" data-eye="1">花火</button><button class="roomAction rocketAction" data-eye="1" hidden>ロケ花</button></div></div><div id="deathScreen" hidden><div><strong>DEAD</strong><small id="deathCountdown">リスポーン準備中</small></div></div>
 <div id="accountEditModal" class="modal" hidden><div class="card accountCard"><h1>アカウント変更</h1><p>名前を変更してもアイテム、能力、実績はそのまま残ります。</p><form id="accountEditForm"><label class="line">名前<input id="editAccountName" type="text" lang="ja" maxlength="24" autocomplete="username" required></label><label class="line">現在のパスワード<input id="editCurrentPassword" type="password" maxlength="128" minlength="8" autocomplete="current-password" required></label><label class="line">新しいパスワード（変更する場合のみ）<input id="editNewPassword" type="password" maxlength="128" minlength="8" autocomplete="new-password" placeholder="変更しないなら空欄"></label><label class="line">新しいパスワード（確認）<input id="editConfirmPassword" type="password" maxlength="128" autocomplete="new-password"></label><p id="accountEditNotice" role="status"></p><div class="row"><button class="primary" type="submit">変更を保存</button><button id="accountEditClose" type="button">閉じる</button></div></form></div></div><div id="accountModal" class="modal" hidden><div class="card accountCard"><h1>プレイヤー登録・ログイン</h1><p id="accountNotice" role="status">保存接続を確認しています…</p><form id="accountForm"><label class="line">名前<input id="accountName" type="text" lang="ja" maxlength="24" autocomplete="username" required placeholder="日本語も使用可能"></label><label class="line">パスワード<input id="accountPassword" type="password" maxlength="128" minlength="8" autocomplete="current-password" required placeholder="8文字以上"></label><div class="row"><button class="primary" type="submit" value="login">ログイン</button><button type="submit" value="register">新規登録</button></div></form><div class="row"><button id="accountRetry" type="button">接続を再確認</button><button id="accountGuest" type="button" hidden>保存なしで遊ぶ</button></div><p class="credits">同じ名前とパスワードで別の端末からも続きができます。パスワードを忘れると復元できないため、保管してください。</p></div></div><div id="settings" class="modal" hidden><div class="card"><h1>設定</h1><div class="row"><button id="accountManage" type="button">保存ログイン</button><button id="accountEditOpen" type="button" hidden>名前・パスワード変更</button><small id="accountInfo">未接続</small></div><div class="row"><button id="third">三人称</button><button id="first">一人称</button><button id="vr" type="button" aria-pressed="false">VR OFF</button></div><p>スマホの向きで360°見回せます。画面ドラッグで基準の向きを調整でき、センサーなしでも操作できます。VRは座って短時間でお試しください。</p><div class="row"><button id="sensor">センサーを有効化</button><button id="resetPos">入口に戻る</button></div><label class="line">画面の向き<select id="screenLayout"><option value="auto">端末に合わせる（通常）</option><option value="landscape">横画面固定</option></select></label><p class="credits">スマホは初期状態で横画面固定です。端末の回転ロックが縦でもゲームだけ横向きになります。必要なら端末に合わせる設定に変更できます。</p><label class="line">視野角<input id="fov" type="range" min="55" max="95" value="70"></label><label class="line">目の間隔<input id="ipd" type="range" min="50" max="75" value="64"></label><label class="line">描画品質<select id="quality"><option value="low">軽量（30m・3人）</option><option value="medium" selected>標準（60m・5人）</option><option value="high">高品質（100m・9人）</option></select></label><p>距離が離れても髪型・服装・体格を残した軽量表示になります。近距離では元のモデルを表示します。端末が重い場合は軽量を選んでください。</p><p id="mapGuide">マップの入口を歩いて通ると、自分だけ移動します。</p><form id="codeForm"><label for="code" style="font-size:13px">コード入力</label><div class="row" style="margin:6px 0"><input id="code" type="text" inputmode="text" lang="ja" maxlength="80" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="コード"><button type="submit">入力</button></div></form><section id="secretMenu" hidden><h2>追加操作</h2><label class="line">操作対象<select id="moveScope"><option value="self">自分だけ</option><option value="one">指定の参加者</option><option value="all">オンライン全員</option></select></label><label id="moveTargetRow" class="line" hidden>参加者<select id="moveTarget"><option value="">参加者を選択</option></select></label><div class="row"><button type="button" data-menu-action="garden">神社</button><button type="button" data-menu-action="backrooms">バックルーム</button></div><div class="row"><button type="button" data-menu-action="fun">Level Fun</button><button type="button" data-menu-action="twilight">通路</button></div><div class="row"><button type="button" data-menu-action="map" id="mapMenu">マップ OFF</button><button type="button" data-menu-action="fly" id="flyMenu">自由移動 OFF</button></div><div class="row"><button type="button" data-menu-action="invincible" id="invincibleMenu">無敵 OFF</button></div><div class="row"><button type="button" data-menu-action="speed2" id="speed2Menu">移動速度2倍 OFF</button><button type="button" data-menu-action="speed3" id="speed3Menu">移動速度3倍 OFF</button></div><div class="row"><button type="button" data-menu-action="rocket" id="rocketMenu">ロケ花 OFF</button><button type="button" data-menu-action="rocketAutoDisplay" id="rocketAutoMenu">フルオート表示 OFF</button></div><div class="row"><button type="button" data-menu-action="superGuard" id="superGuardMenu">超ガード OFF</button></div><div class="row"><button type="button" data-menu-action="attackRapid" id="attackRapidMenu">超攻撃・連射 OFF</button><button type="button" data-menu-action="attackVolley" id="attackVolleyMenu">超攻撃・一斉 OFF</button><button type="button" data-menu-action="attackSurround" id="attackSurroundMenu">超攻撃・包囲 OFF</button></div><div id="rocketConfigBox" style="border:1px solid #c1cbb8;border-radius:8px;padding:10px;margin:8px 0"><strong style="font-size:13px">ロケ花の個別設定</strong><p id="rocketConfigSummary" class="credits">浮遊30 / 発射7〜9</p><label class="line" for="rocketOrbitInput">浮遊数（0〜100）<input id="rocketOrbitInput" type="number" min="0" max="100" step="1" inputmode="numeric" value="30"></label><label class="line" for="rocketVolleyInput">同時発射（0〜100）<input id="rocketVolleyInput" type="number" min="0" max="100" step="1" inputmode="numeric" value="8"></label><label class="line" for="rocketRefillInput">満タンまでの補充時間<select id="rocketRefillInput"><option value="fast">速い（2秒）</option><option value="normal" selected>普通（5秒）</option><option value="slow">遅い（10秒）</option></select></label><button type="button" id="rocketConfigApply">選択した対象に適用</button><p class="credits">浮遊数0で展開解除、発射数0で発射停止。残数と部屋の処理上限に応じて発射します。</p></div><div class="row"><button type="button" data-menu-action="avatar" id="avatarMenu">専用アバター OFF</button><button type="button" data-menu-action="timeStop" id="timeStopMenu">時止め OFF</button></div><div class="row"><button type="button" data-menu-action="timeScale" id="timeScaleMenu">時間操作 OFF</button><button type="button" data-menu-action="timeIndividual" id="timeIndividualMenu">個別時間操作 OFF</button></div><div class="row"><button type="button" data-menu-action="fusuma" id="fusumaMenu">襖を閉じる</button><button type="button" data-menu-action="teleport" id="teleportMenu">テレポート OFF</button></div><p class="credits">選択した対象に操作を適用します。襖は全員共通・専用アバターは1人限定です。</p><button id="secretClose" type="button">追加操作を隠す</button></section><p id="settingsStatus" class="message"></p><section id="voiceSettings"><h2>ボイスチャット</h2><div class="row"><button id="voiceMic" type="button" aria-pressed="false">マイク OFF</button></div><p id="voiceStatus" class="message" aria-live="polite">自動参加の準備中</p><p class="credits">オンライン時は自動で聞くだけの状態で参加します。マイクは初期OFFで、ONにしたときだけ近く（約40m以内）の参加者に声が届きます。音声が止まっているときは画面をタップしてください。画面を離れるとマイクは停止し、戻ると聞くだけで再接続します。音声はゲーム側で録音・保存しません。ブラウザ間で直接通信するため、接続相手に通信先IPが伝わる場合があります。</p></section><p id="mazeStatus" class="message" hidden></p><div class="row"><button id="fortuneResults">おみくじ結果</button></div><div class="row"><button id="settingsClose" class="primary">戻る</button><a href="./" style="font-size:12px;text-align:center">旧版へ</a></div><p class="credits">Prototype 67 / 作成者：鈾</p></div></div>
-<div id="fortuneModal" class="modal" hidden><div class="card"><h1 id="fortuneTitle">おみくじ</h1><div id="fortuneLatest" class="fortuneSlip" hidden><div class="fortuneRank" id="fortuneRank"></div><p id="fortuneText" style="white-space:pre-line"></p></div><div id="fortuneHistory" hidden></div><p id="fortuneNotice" class="credits"></p><div class="row"><button class="primary" id="fortuneClose">閉じる</button></div></div></div><div id="editor" hidden><div id="previewSlot"><div id="previewNote">ドラッグで回転・顔アップ切替</div></div><div id="editPanel"><div id="editHeader"><h1>アバター編集</h1><button id="random">おまかせ</button></div><p>完成した顔・髪型・衣装から素体を選び、色と身長を調整できます。</p><label class="line">素体<select id="preset"><option value="0">千駄ヶ谷 渋</option><option value="1">千駄ヶ谷 篠</option><option value="2">桜田 史利矢</option><option value="3">Vivi</option><option value="4">Vita</option><option value="5">Victoria Rubin</option><option value="6">女性・髪型サンプル</option><option value="7">男性・髪型サンプル</option></select></label><p id="modelStatus" class="message">モデル準備中</p><p id="specialStatus" class="message" hidden></p><div class="row"><button id="front">正面</button><button id="closeup">顔アップ</button><button id="fullbody">全身</button></div>
+<div id="fortuneModal" class="modal" hidden><div class="card"><h1 id="fortuneTitle">おみくじ</h1><div id="fortuneLatest" class="fortuneSlip" hidden><div class="fortuneRank" id="fortuneRank"></div><p id="fortuneText" style="white-space:pre-line"></p></div><div id="fortuneHistory" hidden></div><p id="fortuneNotice" class="credits"></p><div class="row"><button class="primary" id="fortuneClose">閉じる</button></div></div></div><div id="editor" hidden><div id="previewSlot"><div id="previewNote">ドラッグで回転・顔アップ切替</div><div id="previewWaiting" style="position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;font-size:14px;color:#53645c;text-align:center" hidden>モデルを読み込み中…</div></div><div id="editPanel"><div id="editHeader"><h1>アバター編集</h1><button id="random">おまかせ</button></div><p>完成した顔・髪型・衣装から素体を選び、色と身長を調整できます。</p><label class="line">素体<select id="preset"><option value="0">千駄ヶ谷 渋</option><option value="1">千駄ヶ谷 篠</option><option value="2">桜田 史利矢</option><option value="3">Vivi</option><option value="4">Vita</option><option value="5">Victoria Rubin</option><option value="6">女性・髪型サンプル</option><option value="7">男性・髪型サンプル</option></select></label><p id="modelStatus" class="message">モデル準備中</p><p id="specialStatus" class="message" hidden></p><div class="row"><button id="front">正面</button><button id="closeup">顔アップ</button><button id="fullbody">全身</button></div>
 <h2>見た目</h2><div class="colorrow"><label for="hair">髪</label><input id="hair" type="color" value="#ffffff"><button data-default="hair">元の色</button></div><div class="colorrow"><label for="eyes">瞳</label><input id="eyes" type="color" value="#ffffff"><button data-default="eyes">元の色</button></div><div class="colorrow"><label for="outfit">衣装</label><input id="outfit" type="color" value="#ffffff"><button data-default="outfit">元の色</button></div><div class="colorrow"><label for="skin">肌</label><input id="skin" type="color" value="#ffffff"><button data-default="skin">元の色</button></div><p id="colorStatus" class="credits">素材に対応した項目だけ反映されます。色は元のテクスチャに重ねます。</p><label class="line">身長 <output id="heightLabel">100%</output><input id="height" type="range" min="85" max="115" value="100" style="grid-column:1/-1"></label><label class="line">表情<select id="expression"><option value="neutral">通常</option><option value="happy">笑顔</option><option value="surprised">驚き</option><option value="sad">悲しい</option><option value="angry">怒り</option></select></label><label class="line">手の形<select id="handPose"><option value="relaxed">自然な手</option><option value="open">パー</option><option value="fist">軽く握る</option><option value="peace">ピース（右手）</option></select></label>
 <h2>保存枠</h2><div id="slots"><button data-save="1">保存 1</button><button data-save="2">保存 2</button><button data-save="3">保存 3</button><button data-load="1">読込 1</button><button data-load="2">読込 2</button><button data-load="3">読込 3</button></div><p class="credits">端末内に保存。適用すると同じ設定がオンラインの参加者にも共有されます。</p><p class="credits">VRoid 旧ベータCC0モデル（pixiv Inc.） / <a href="https://vroid.pixiv.help/hc/ja/articles/4402614652569" target="_blank" rel="noopener">利用条件</a> / <a href="https://github.com/madjin/vrm-samples" target="_blank" rel="noopener">配布元</a>。Three.js / @pixiv/three-vrm（MIT）。衣装・顔パーツの自由な交換は次段階です。</p><div class="apply"><button id="cancel">取消</button><button id="apply" class="primary">適用して戻る</button></div></div></div>
 <div id="toast" hidden></div><div id="loading"><div><h1>VR試験</h1><p id="loadingText">3D空間を準備しています…</p><button id="reload" hidden>再読み込み</button></div></div></div>
@@ -2115,7 +2115,7 @@ let questArenaTheme=1;
 function questSceneryLight(v,n=1){
  if(!scene||currentVariant!==v)return;
  const t=v===7?{sky:0xbfd7d4,fog:0xc4d4c6}:QUEST_ARENA_THEMES[n-1]||QUEST_ARENA_THEMES[0];
- scene.background.set(t.sky);scene.fog.color.set(t.fog);scene.fog.near=v===7?32:29;scene.fog.far=v===7?108:86;
+ scene.background.set(t.sky);scene.fog.color.set(t.fog);scene.fog.near=v===7?44:38;scene.fog.far=v===7?125:110;
 }
 function questStaticRandom(seed){
  let s=seed>>>0;return ()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;};
@@ -2240,6 +2240,7 @@ function questStall(x,z,cloth,shade,kind){
   }
  }
 }
+function questGrass(x,z,size,col,seed){for(let i=0;i<5;i++){const a=i*2.39996+seed,dx=Math.cos(a),dz=Math.sin(a),r=size*(.18+i*.055),bx=x+dx*r,bz=z+dz*r,w=size*.08;tri([bx-dz*w,.025,bz+dx*w],[bx+dz*w,.025,bz-dx*w],[bx+dx*size*.33,.025+size*(.65+i*.08),bz+dz*size*.33],col);}}
 function questBuildCamp(){
  const rnd=questStaticRandom(671902);
  box(0,-.12,0,120,.24,120,'#748551');
@@ -2259,6 +2260,8 @@ function questBuildCamp(){
   if(Math.hypot(x/26,(z-38)/20)<1.0)continue;
   disk(x,z,1.1+rnd()*3,1.0+rnd()*2.6,['#647745','#83925d','#6b7e4d'][i%3],.014+(i%4)*.001,9);
  }
+ for(let i=0;i<160;i++){const x=(rnd()-.5)*54,z=16+rnd()*42;if(Math.abs(x)<4.8||Math.abs(z-42)<3.1||Math.hypot(x+12,z-40)<4||Math.hypot(x-12,z-40)<4||Math.hypot(x,z-29)<4)continue;questGrass(x,z,.22+rnd()*.44,['#566e42','#8a995d','#a0a572'][i%3],i);if(i%9===0)questStone(x+.35,.015,z,.18+rnd()*.21,'#8b8c79',i);}
+ for(const [x,z] of [[-9,50],[9,50],[-19,35],[19,35],[-10,19],[10,19]]){questPine(x,z,3.8,'#405e42','#6b8650');block(x,z,.22,.22,4);}
  questStall(0,40,'#b78b4c','#806137','accept');
  questStall(-12,40,'#6c8462','#48664e','shop');
  questStall(12,40,'#a5684b','#734833','forge');
@@ -2316,6 +2319,9 @@ function questBuildArena(n){
   if(Math.hypot(x,z-25)<4)continue;
   disk(x,z,r,r*(.42+rnd()*.7),i%3===0?t.edge:t.patch,.010+i%6*.002,9);
  }
+ for(let i=0;i<220;i++){const x=(rnd()-.5)*72,z=(rnd()-.5)*72;if(Math.hypot(x,z-25)<4)continue;const s=.12+rnd()*.30;if(n===1||n===4)questGrass(x,z,s*1.45,i%2?t.edge:t.rock,i);else if(n===3&&i%3===0)questGem(x,z,s*1.15,'#568da9','#a6d9e2',i);else if(i%3===0)questStone(x,.015,z,s,t.rock,i);else disk(x,z,s*1.8,s*.8,t.edge,.022,6);}
+ // Near-field, non-blocking environmental detail along the starting route.
+ for(let i=0;i<16;i++){const x=(i%2?1:-1)*(5.5+rnd()*3),z=27-Math.floor(i/2)*4;if(n===1||n===4){questGrass(x,z,.65,t.edge,i);questGrass(x+.35,z+.3,.43,t.rock,i+2);}else if(n===3){questGem(x,z,.34,'#65a1bd','#aed8e2',i);}else{questStone(x,.02,z,.35,t.rock,i);}}
  disk(0,25,3.9,3.4,t.patch,.026,22);
  for(let i=0;i<10;i++){const a=i*2*Math.PI/10;disk(Math.cos(a)*3.4,25+Math.sin(a)*3.0,.24,.24,t.rock,.028,6);}
  // Keep obstacles outside the playable boundary: the server uses an open arena.
@@ -3135,13 +3141,14 @@ function questLookStation(){
  return best;
 }
 function openQuestMenu(mode){
+ if(mode==='bag'){openQuestBag();return;}if(questBagOpen)closeQuestBag();
  if(!accountReady||transitioning||editing||settingsOpen||fortuneOpen||timeState||deadUntil>Date.now()+clockOffset)return;
  if(mode==='look'){const station=questLookStation();if(!station)return;mode=station[0];}
  if(mode==='status'&&currentVariant!==8||mode==='bag'&&currentVariant!==7||!['status','bag'].includes(mode)&&currentVariant!==7)return;
  questOpenMode=mode;questDifficulty='';questSelected=0;questMessage='';questMenuKey='';fortuneOpen=true;stop();$('questPanel').hidden=false;renderQuestMenu();
 }
 function closeQuestMenu(){
- if(!questOpenMode)return;
+ if(questBagOpen)closeQuestBag();if(!questOpenMode)return;
  questOpenMode='';questDifficulty='';questSelected=0;questMenuKey='';questMessage='';fortuneOpen=false;if($('questPanel'))$('questPanel').hidden=true;stop();
 }
 async function questRequest(action,number){
@@ -3152,10 +3159,10 @@ async function questRequest(action,number){
   if(r.world){closeQuestMenu();receiveWorld(r.world,r.serverTime,sent);}
   if(r.rpg)questRpg=r.rpg;if(Number.isFinite(r.hp))hpLocal=r.hp;
   questMessage=action==='fire'||action==='accept'||action==='return'?'':action==='heal'?'回復しました':'完了しました';
-  if(!questOpenMode&&action==='heal')say('HPを回復しました');
+  if(!questOpenMode&&action==='heal')say('HPを回復しました');return true;
  }catch(e){
   questMessage=e.status===422?(action==='accept'?'体力1では依頼を受けられません。先に回復してください。':'HP・所持金・経験値・回復薬を確認してください。'):e.status===409?'現在は移動・操作できません。':e.status===429?'攻撃の準備中です。':'施設に近づいてください。';
-  if(!questOpenMode&&action!=='fire')say(questMessage);
+  if(!questOpenMode&&action!=='fire')say(questMessage);return false;
  }finally{questPending=false;questMenuKey='';if(questOpenMode)renderQuestMenu();}
 }
 function renderQuestMenu(){
@@ -3182,11 +3189,11 @@ function renderQuestMenu(){
   act('回復薬 +60 HP','3 G','buy','potion',q.gold<3);
   if(hpLocal<=1&&q.potions===0&&q.gold<3)act('応急処置 +30 HP','無料','rescue');
   for(const [k,[label,price]] of Object.entries(Q_WEAPONS)){
-   if(Object.hasOwn(q.owned,k)){act(label+(q.weapon===k?'（装備中）':'を装備'),'','equip',k,q.weapon===k);act(label+'を売却',(Math.floor(price/2)+q.owned[k]*2)+' G','sell',k,Object.keys(q.owned).length<=1);}
+   if(Object.hasOwn(q.owned,k)){act(label+'を売却',(Math.floor(price/2)+q.owned[k]*2)+' G','sell',k,Object.keys(q.owned).length<=1);}
    else act(label+'を購入',price+' G','buy',k,q.gold<price);
   }
  }
- if(mode==='forge')for(const [k,n] of Object.entries(q.owned)){act(Q_WEAPONS[k][0]+' +'+n+' → +'+(n+1),(4+n*3)+' G','upgrade',k,q.gold<4+n*3||n>=20);if(q.weapon!==k)act(Q_WEAPONS[k][0]+'を装備','','equip',k);}
+ if(mode==='forge')for(const [k,n] of Object.entries(q.owned)){act(Q_WEAPONS[k][0]+' +'+n+' → +'+(n+1),(4+n*3)+' G','upgrade',k,q.gold<4+n*3||n>=20);}
  if(mode==='train')for(const [k,n] of Object.entries(q.stats))act(Q_STATS[k]+' Lv.'+n+' → '+(n+1),(3+n*2)+' EXP','train',k,q.exp<3+n*2||n>=20);
  if(mode==='bag'){
   progress.hidden=false;progress.textContent='装備：'+(Q_WEAPONS[q.weapon]?.[0]||'')+' +'+(q.owned[q.weapon]||0)+'\n回復薬：'+q.potions+' 個\n'+Object.entries(q.owned).map(([k,n])=>(Q_WEAPONS[k]?.[0]||k)+' +'+n).join(' / ');
@@ -3199,15 +3206,22 @@ function renderQuestMenu(){
  }
 }
 function updateQuestActions(reception,arena,allowed){
- const q=questRpg,info=questInfo,station=reception&&allowed?questLookStation():null,completed=!!info?.completed;
- const settings=$('questSettings');if(settings)settings.hidden=!(allowed&&(reception||arena));
+ const q=questRpg,info=questInfo,station=reception&&allowed&&!questBagOpen?questLookStation():null,completed=!!info?.completed;
+ const settings=$('questSettings');if(settings)settings.hidden=!(allowed&&(reception||arena)&&!questBagOpen);
  for(const b of document.querySelectorAll('.questAction')){
   const role=b.dataset.role;let show=false,label='',disabled=questPending||!online;
-  if(allowed&&reception&&role==='look'&&station){show=true;label=({accept:'依頼を見る',shop:'売買する',forge:'武器強化',train:'能力強化'})[station[0]];}
-  if(allowed&&(arena||reception)&&role==='status'){show=true;label=arena?'依頼状況':'持ち物';disabled=false;}
-  if(allowed&&arena&&role==='fire'&&q&&!completed&&q.weapon!=='sword'){show=true;label=q.weapon==='bow'?'弓を放つ':'魔法を発動';}
-  if(allowed&&arena&&role==='heal'&&q?.potions>0){show=true;label='回復薬 '+q.potions;disabled=disabled||hpLocal>=PLAYER_MAX_HP;}
-  if(allowed&&arena&&role==='return'&&(completed||questVisualFault)){show=true;label='拠点へ帰還';}
+  if(allowed&&(arena||reception)&&questBagOpen){
+   const item=questBagItems[questBagIndex];
+   if(role==='bag'){show=true;label='亜空間を閉じる';disabled=!!questBagAnim;}
+   if(role==='next'){show=true;label='次の持ち物';disabled=!!questBagAnim||questBagItems.length<2;}
+   if(role==='take'){show=true;label=item?item.label+'を取る':'空';disabled=disabled||!!questBagAnim||!item||(item.key==='potion'?hpLocal>=PLAYER_MAX_HP:item.key===q?.weapon);}
+  }else{
+   if(allowed&&reception&&role==='look'&&station){show=true;label=({accept:'依頼を見る',shop:'売買する',forge:'武器強化',train:'能力強化'})[station[0]];}
+   if(allowed&&arena&&role==='status'){show=true;label='依頼状況';disabled=false;}
+   if(allowed&&(arena||reception)&&role==='bag'){show=true;label='亜空間';disabled=disabled||!q;}
+   if(allowed&&arena&&role==='fire'&&q&&!completed&&q.weapon!=='sword'){show=true;label=q.weapon==='bow'?'弓を放つ':'魔法を発動';}
+   if(allowed&&role==='return'&&(reception||arena&&(completed||questVisualFault))){show=true;label=reception?'神社へ戻る':'拠点へ帰還';}
+  }
   b.hidden=!show;b.disabled=disabled;if(label&&b.textContent!==label)b.textContent=label;
  }
 }
@@ -3228,23 +3242,161 @@ function updateQuestShots(dt){
  }
  for(const [id,o] of questShots)if(!seen.has(id)){o.removeFromParent();o.geometry.dispose();o.material.dispose();questShots.delete(id);}
 }
-function clearQuestHeld(){if(!questHeld)return;questHeld.removeFromParent();questHeld.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});questHeld=null;questHeldKind='';}
+// One shared visual language for stored equipment and the item in the player's hand.
+let questBagOpen=false,questBagRoot=null,questBagItems=[],questBagIndex=0,questBagAnim=null,questBagAnchor=null,questBagHand=null,questBagStarted=0,questBagKey='',questPotionUntil=0;
+function disposeQuestGroup(g){
+ if(!g)return;g.removeFromParent();const gs=new Set(),ms=new Set();
+ g.traverse(o=>{if(o.isMesh){gs.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])ms.add(m);}});
+ for(const geo of gs)geo.dispose();for(const m of ms){m.map?.dispose();m.dispose();}
+}
+function questPart(root,geo,color,x=0,y=0,z=0,opt={}){
+ const T=THREE,m=new T.Mesh(geo,new T.MeshStandardMaterial({color,roughness:.65,...opt}));m.position.set(x,y,z);root.add(m);return m;
+}
+function questSegment(root,a,b,r1,r2,color,opt={}){
+ const T=THREE,A=new T.Vector3(...a),B=new T.Vector3(...b),v=B.clone().sub(A);
+ const m=questPart(root,new T.CylinderGeometry(r2,r1,v.length(),12),color,0,0,0,opt);
+ m.position.copy(A).lerp(B,.5);m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());return m;
+}
+function questItemModel(kind){
+ const T=THREE,g=new T.Group(),p=(geo,col,x,y,z,opt)=>questPart(g,geo,col,x,y,z,opt);
+ if(kind==='sword'){
+  const steel=0xd8e6ed,edge=0xf2f7fa;const blade=new T.Shape();blade.moveTo(-.046,.10);blade.lineTo(-.055,.64);blade.lineTo(0,.80);blade.lineTo(.055,.64);blade.lineTo(.046,.10);blade.closePath();
+  p(new T.ExtrudeGeometry(blade,{depth:.025,bevelEnabled:true,bevelSize:.008,bevelThickness:.008,bevelSegments:1,steps:1}),steel,0,0,-.012,{metalness:.52,roughness:.25});
+  p(new T.BoxGeometry(.012,.48,.035),edge,0,.36,0,{metalness:.6,roughness:.26});
+  p(new T.BoxGeometry(.24,.044,.067),0xc2a66c,0,.077,0,{metalness:.45});
+  p(new T.CylinderGeometry(.028,.032,.19,12),0x443329,0,-.045,0);
+  for(let j=0;j<6;j++)p(new T.TorusGeometry(.029,.004,5,12),0x826349,0,-.12+j*.028,0).rotation.x=Math.PI/2;
+  p(new T.SphereGeometry(.042,12,8),0xc2a66c,0,-.155,0,{metalness:.45});
+ }else if(kind==='bow'){
+  const curve=new T.CatmullRomCurve3([new T.Vector3(.01,-.38,0),new T.Vector3(.17,-.28,0),new T.Vector3(.27,-.06,0),new T.Vector3(.27,.06,0),new T.Vector3(.17,.28,0),new T.Vector3(.01,.38,0)]);
+  p(new T.TubeGeometry(curve,24,.021,8,false),0x93643b,0,0,0);
+  questSegment(g,[.01,-.38,0],[.01,.38,0],.004,.004,0xe2d8ba);
+  p(new T.CylinderGeometry(.032,.032,.11,10),0x4d392b,.265,0,0);
+  questSegment(g,[-.13,0,.01],[.36,0,.01],.009,.006,0x9e7748);
+  const tip=p(new T.ConeGeometry(.024,.085,4),0xb7c9ce,.39,0,.01);tip.rotation.z=-Math.PI/2;
+  for(const z of [-.025,.045])p(new T.BoxGeometry(.075,.042,.006),0xd7bd83,-.105,0,z);
+  g.position.x=-.265;
+ }else if(kind==='magic'){
+  p(new T.CylinderGeometry(.027,.034,.64,12),0x493960,0,.18,0);
+  for(const y of [.03,.41,.48])p(new T.TorusGeometry(.035,.008,6,14),0xd7c28c,0,y,0).rotation.x=Math.PI/2;
+  p(new T.OctahedronGeometry(.12),0x9ed2ff,0,.60,0,{emissive:0x326fc4,emissiveIntensity:.8,roughness:.24});
+  for(let i=0;i<3;i++){const m=p(new T.TorusGeometry(.15,.01,6,22),0xb9dfff,0,.60,0,{emissive:0x4a82c0,emissiveIntensity:.5});m.rotation.set(i*Math.PI/3,i*.7,0);}
+ }else if(kind==='potion'){
+  p(new T.SphereGeometry(.079,18,12),0x78d8bc,0,0,0,{roughness:.22,metalness:.12}).scale.y=1.18;
+  p(new T.SphereGeometry(.066,16,10),0x36b67f,0,-.014,0,{emissive:0x12663e,emissiveIntensity:.25});
+  p(new T.CylinderGeometry(.035,.048,.075,12),0x9be1ce,0,.095,0,{roughness:.23});
+  p(new T.CylinderGeometry(.038,.034,.038,12),0x937047,0,.145,0);
+  p(new T.TorusGeometry(.065,.008,6,16),0xdcc395,0,-.02,0).rotation.x=Math.PI/2;
+ }
+ return g;
+}
+function makeQuestGrip(){
+ const T=THREE,g=new T.Group(),skin=local?.fallback?.userData?.mats?.skin?.color?.getHex()??0xe5bc9f,cloth=local?.fallback?.userData?.mats?.cloth?.color?.getHex()??0xe8dfd1;
+ questSegment(g,[.015,-.42,.015],[0,-.09,0],.060,.040,cloth);
+ questSegment(g,[0,-.12,0],[0,-.065,0],.045,.040,0xf2eee4);
+ questSegment(g,[0,-.075,0],[0,-.012,0],.032,.029,skin);
+ const palm=questPart(g,new T.SphereGeometry(1,16,10),skin,0,.015,.003);palm.scale.set(.041,.054,.020);
+ const fingers=[];
+ for(let i=0;i<4;i++){
+  const x=(i-1.5)*.018,len=[.047,.056,.053,.042][i],r=[.009,.0095,.009,.008][i],f=new T.Group();f.position.set(x,.052-(i===3?.008:0),.005);g.add(f);
+  const joint=new T.Group();f.add(joint);questSegment(joint,[0,0,0],[0,len*.49,0],r,r*.91,skin);
+  const middle=new T.Group();middle.position.y=len*.49;joint.add(middle);questPart(middle,new T.SphereGeometry(r*.93,9,7),skin);
+  questSegment(middle,[0,0,0],[0,len*.30,0],r*.9,r*.76,skin);
+  const tip=new T.Group();tip.position.y=len*.30;middle.add(tip);questPart(tip,new T.SphereGeometry(r*.76,9,7),skin,0,len*.09,0).scale.y=1.65;
+  fingers.push({joint,middle,tip});
+ }
+ const thumb=new T.Group();thumb.position.set(-.035,.002,.011);thumb.rotation.z=.70;g.add(thumb);
+ questSegment(thumb,[0,0,0],[0,.031,0],.013,.010,skin);
+ const thumbTip=new T.Group();thumbTip.position.y=.031;thumb.add(thumbTip);questSegment(thumbTip,[0,0,0],[0,.025,0],.010,.0075,skin);questPart(thumbTip,new T.SphereGeometry(.008,9,7),skin,0,.024,0);
+ g.userData.fingers=fingers;g.userData.thumb=thumb;g.userData.thumbTip=thumbTip;poseQuestGrip(g,1);return g;
+}
+function poseQuestGrip(g,grip){
+ for(const {joint,middle,tip} of g.userData.fingers||[]){joint.rotation.x=.14+grip*1.12;middle.rotation.x=.12+grip*1.05;tip.rotation.x=.08+grip*.73;}
+ if(g.userData.thumb){g.userData.thumb.rotation.x=.22+grip*.64;g.userData.thumb.rotation.z=.62+grip*.24;g.userData.thumbTip.rotation.x=.15+grip*.72;}
+}
+function clearQuestHeld(){disposeQuestGroup(questHeld);questHeld=null;questHeldKind='';}
 function updateQuestHeld(){
- if(!questRpg||currentVariant!==8||!effectRoot||viewMode==='third'||editing||deadUntil>Date.now()+clockOffset){if(questHeld)questHeld.visible=false;return;}
- const T=THREE,kind=questRpg.weapon;
+ const active=questRpg&&(currentVariant===8||currentVariant===7&&performance.now()<questPotionUntil)&&effectRoot&&!questBagOpen&&!editing&&!settingsOpen&&!transitioning&&viewMode!=='third'&&deadUntil<=Date.now()+clockOffset;
+ if(!active){if(questHeld)questHeld.visible=false;return;}
+ const T=THREE,kind=performance.now()<questPotionUntil?'potion':questRpg.weapon;
  if(!questHeld||questHeldKind!==kind){
   clearQuestHeld();questHeld=new T.Group();questHeldKind=kind;effectRoot.add(questHeld);
-  const part=(g,col,x,y,z)=>{const m=new T.Mesh(g,new T.MeshBasicMaterial({color:col}));m.position.set(x,y,z);questHeld.add(m);return m;};
-  part(new T.CapsuleGeometry(.09,.17,3,8),0xe6bd9e,0,-.14,0).rotation.z=.5;
-  if(kind==='sword'){part(new T.BoxGeometry(.055,.66,.035),0xdbe7ee,0,.4,0);part(new T.ConeGeometry(.045,.13,4),0xdbe7ee,0,.795,0);part(new T.BoxGeometry(.24,.045,.08),0xa88c52,0,.07,0);part(new T.CylinderGeometry(.045,.045,.18,8),0x514238,0,-.025,0);}
-  else if(kind==='bow'){part(new T.TorusGeometry(.32,.035,6,20,Math.PI),0x9f6f43,0,.12,0).rotation.z=Math.PI/2;part(new T.CylinderGeometry(.008,.008,.64,5),0xeee0b7,0,.12,0);}
-  else {part(new T.SphereGeometry(.115,12,8),0x8ec6ff,0,.17,-.04);part(new T.TorusGeometry(.16,.014,6,18),0xcee8ff,0,.17,-.04);}
+  const hand=makeQuestGrip(),item=questItemModel(kind);questHeld.add(hand,item);
+  item.position.set(kind==='bow'?-.265:0,.038,.022);if(kind==='potion')item.position.y=.095;
  }
- questHeld.visible=true;const q=new T.Quaternion(...orientation()),offset=new T.Vector3(.31,-.34,-.66).applyQuaternion(q);
- questHeld.position.set(...pos).add(offset);questHeld.quaternion.copy(q);const age=(Date.now()+clockOffset-(kind==='sword'?questRpg.swingAt:questRpg.shotAt))/1000;
- if(age>=0&&age<.48){const k=Math.sin(Math.PI*age/.48);questHeld.rotateX(-k*(kind==='sword'?1.4:.45));questHeld.rotateZ(k*(kind==='sword'?1.35:.12));}
- else questHeld.rotateZ(-.2);
+ const q=new T.Quaternion(...orientation()),aspect=(canvas.clientWidth/Math.max(1,canvas.clientHeight))/(viewMode==='vr'?2:1),k=Math.min(1,Math.max(.52,aspect/.9));
+ const offset=new T.Vector3(.29*k,-.34,-.64).applyQuaternion(q);
+ questHeld.visible=true;questHeld.scale.setScalar(.90);questHeld.position.set(...pos).add(offset);questHeld.quaternion.copy(q);
+ const age=(Date.now()+clockOffset-(kind==='sword'?questRpg.swingAt:questRpg.shotAt))/1000;
+ if(kind==='potion'){const left=clamp((questPotionUntil-performance.now())/900,0,1);questHeld.translateY(.17*Math.sin(Math.PI*left));questHeld.rotateZ(-.4-1.0*Math.sin(Math.PI*left));}
+ else if(age>=0&&age<.48){const t=Math.sin(Math.PI*age/.48);questHeld.rotateX(-t*(kind==='sword'?1.4:.45));questHeld.rotateZ(t*(kind==='sword'?1.35:.12));}
+ else questHeld.rotateZ(-.18);
 }
+function questBagEntries(){
+ if(!questRpg)return [];
+ return [...Object.keys(questRpg.owned||{}).filter(k=>Q_WEAPONS[k]).map(k=>({key:k,label:Q_WEAPONS[k][0],equipped:k===questRpg.weapon})),...(questRpg.potions>0?[{key:'potion',label:'回復薬 ×'+questRpg.potions}]:[])];
+}
+function rebuildQuestBag(){
+ if(!questBagOpen||!effectRoot)return;
+ disposeQuestGroup(questBagRoot);questBagRoot=null;questBagItems=questBagEntries();questBagIndex=Math.min(questBagIndex,Math.max(0,questBagItems.length-1));
+ const T=THREE,g=new T.Group();questBagRoot=g;effectRoot.add(g);
+ const basic=(geo,col,x=0,y=0,z=0)=>{const m=new T.Mesh(geo,new T.MeshBasicMaterial({color:col,side:T.DoubleSide}));m.position.set(x,y,z);g.add(m);return m;};
+ basic(new T.CircleGeometry(.42,64),0x090914,0,0,-.070);
+ for(let i=0;i<4;i++){const ring=basic(new T.TorusGeometry(.42+i*.012,.006,6,64),[0xb9a2db,0x67547d,0xa18bc6,0x393149][i],0,0,-.005+i*.003);ring.scale.y=.91;}
+ for(let i=0;i<2;i++)basic(new T.BoxGeometry(.57,.022,.055),0x51445d,0,i===0?-.015:-.31,-.015);
+ const slots=[];
+ for(let i=0;i<questBagItems.length;i++){
+  const item=questBagItems[i],slot=new T.Group();slot.position.set((i%2?1:-1)*.167,i<2?.165:-.17,.015);g.add(slot);
+  const model=questItemModel(item.key);model.scale.setScalar(item.key==='potion'?.86:item.key==='bow'?.35:.30);if(item.key==='sword'||item.key==='magic')model.position.y=-.06;else if(item.key==='bow')model.position.x=-.035;slot.add(model);
+  const outline=new T.Mesh(new T.TorusGeometry(.125,.006,5,30),new T.MeshBasicMaterial({color:0xffdb92}));outline.position.z=-.012;slot.add(outline);outline.visible=i===questBagIndex;
+  slots.push({slot,model,outline});
+ }
+ g.userData.slots=slots;questBagHand=makeQuestGrip();g.add(questBagHand);questBagHand.visible=false;
+ questBagKey=JSON.stringify(questBagEntries());g.scale.setScalar(.01);
+}
+function openQuestBag(){
+ if(![7,8].includes(currentVariant)||!questRpg||!accountReady||editing||settingsOpen||fortuneOpen||transitioning||timeState||deadUntil>Date.now()+clockOffset)return;
+ if(questBagOpen){if(!questBagAnim)closeQuestBag();return;}
+ const T=THREE,q=new T.Quaternion(...orientation()),aspect=(canvas.clientWidth/Math.max(1,canvas.clientHeight))/(viewMode==='vr'?2:1),k=Math.min(1,Math.max(.55,aspect/.95));
+ questBagAnchor={q,center:new T.Vector3(.27*k,-.22,-1.03).applyQuaternion(q).add(new T.Vector3(...pos)),k};
+ questBagOpen=true;questBagIndex=0;questBagStarted=performance.now();questBagAnim=null;stop();rebuildQuestBag();
+ say('亜空間：持ち物を選んで取り出す');
+}
+function closeQuestBag(){
+ questBagOpen=false;questBagAnim=null;questBagItems=[];questBagAnchor=null;questBagKey='';disposeQuestGroup(questBagRoot);questBagRoot=null;questBagHand=null;stop();
+}
+function nextQuestBag(){if(!questBagOpen||questBagAnim||!questBagItems.length)return;questBagIndex=(questBagIndex+1)%questBagItems.length;questBagManualUntil=performance.now()+3500;}
+function takeQuestBag(){
+ if(!questBagOpen||questBagAnim||questPending||!online)return;
+ const item=questBagItems[questBagIndex];if(!item||item.key===questRpg.weapon||item.key==='potion'&&hpLocal>=PLAYER_MAX_HP)return;
+ questBagAnim={key:item.key,index:questBagIndex,at:performance.now(),drawn:false};
+}
+function updateQuestBag(){
+ if(!questBagOpen)return;
+ if(!questBagRoot||!questBagAnchor||!questRpg){closeQuestBag();return;}
+ if(!questBagAnim&&questBagKey!==JSON.stringify(questBagEntries()))rebuildQuestBag();
+ const T=THREE,g=questBagRoot,{q,center,k}=questBagAnchor,age=performance.now()-questBagStarted;
+ g.position.copy(center);g.quaternion.copy(q);g.scale.setScalar(k*Math.max(.01,reloadEase(0,230,age)));
+ const slots=g.userData.slots||[];
+ for(let i=0;i<slots.length;i++){const s=slots[i];s.outline.visible=i===questBagIndex;s.model.visible=!(questBagAnim?.drawn&&questBagAnim.index===i);}
+ if(!questBagAnim){
+  // The center of the view selects an actual physical object. The next button is
+  // also available for narrow stereo views and touch-only controls.
+  g.updateMatrixWorld(true);const eye=new T.Vector3(...pos),dir=new T.Vector3(...heading().f);
+  let best=-1,score=.10;
+  for(let i=0;i<slots.length;i++){const d=slots[i].slot.getWorldPosition(new T.Vector3()).sub(eye),t=d.dot(dir);if(t<=0)continue;const dist=d.addScaledVector(dir,-t).length();if(dist<score){score=dist;best=i;}}
+  if(best>=0&&performance.now()>(questBagManualUntil||0))questBagIndex=best;
+  return;
+ }
+ const anim=questBagAnim,t=(performance.now()-anim.at)/1000,s=slots[anim.index];
+ if(!s){closeQuestBag();return;}
+ const hand=questBagHand,from=new T.Vector3(.29,-.39,.30),target=s.slot.position.clone().add(new T.Vector3(0,-.022,.025));
+ hand.visible=true;hand.scale.setScalar(.72);hand.position.copy(from).lerp(target,reloadEase(0,.33,t)*(1-reloadEase(.46,.85,t)));hand.rotation.set(-.45,0,-.18);poseQuestGrip(hand,.12+.88*reloadEase(.25,.45,t));
+ if(t>=.38&&!anim.drawn){anim.drawn=true;const item=questItemModel(anim.key);item.name='drawnQuestItem';item.position.set(anim.key==='bow'?-.265:0,.035,.025);item.scale.setScalar(anim.key==='potion'?1:.65);hand.add(item);}
+ if(t>=.86){const key=anim.key;closeQuestBag();void questRequest(key==='potion'?'heal':'equip',key==='potion'?undefined:key).then(ok=>{if(ok&&key==='potion')questPotionUntil=performance.now()+900;});}
+}
+let questBagManualUntil=0;
+
 function makeQuestEnemy(type){
  const T=THREE,g=new T.Group(),owned=[],mats=[];
  const material=(color,emissive=0)=>{const m=new T.MeshStandardMaterial({color,emissive,emissiveIntensity:.35,roughness:.42});mats.push(m);return m;};
@@ -3278,7 +3430,7 @@ function makeQuestEnemy(type){
 }
 function removeQuestEnemy(o){o.g.removeFromParent();o.beam.removeFromParent();for(const geo of o.owned)geo.dispose();for(const m of o.mats)m.dispose();for(const m of [o.bg,o.fill,o.beam]){m.geometry.dispose();m.material.dispose();}}
 function clearQuestEnemies(){for(const o of questObjects.values())removeQuestEnemy(o);questObjects.clear();}
-function disposeQuestVisuals(){closeQuestMenu();clearQuestEnemies();clearQuestShots();clearQuestHeld();disposeQuestBoards();questInfo=null;questRpg=null;questMenuKey='';questVisualFault=false;questCompletionSeen=false;}
+function disposeQuestVisuals(){closeQuestMenu();questPotionUntil=0;clearQuestEnemies();clearQuestShots();clearQuestHeld();disposeQuestBoards();questInfo=null;questRpg=null;questMenuKey='';questVisualFault=false;questCompletionSeen=false;}
 function receiveQuestRoom(room){
  if(currentVariant!==7&&currentVariant!==8)return;
  questInfo=room.quest||null;
@@ -3294,11 +3446,12 @@ function updateQuest(dt){
  const ready=inQuest&&accountReady&&!editing&&!settingsOpen&&!transitioning&&!timeState&&deadUntil<=Date.now()+clockOffset;
  if(questOpenMode&&(!ready||(questOpenMode==='status'?!arena:!reception)))closeQuestMenu();
  if(questOpenMode)renderQuestMenu();
+ if(questBagOpen&&(!ready||fortuneOpen))closeQuestBag();if(questBagOpen)updateQuestBag();
  updateQuestActions(reception,arena,ready&&!fortuneOpen);
  if(!reception&&questBoards.length)disposeQuestBoards();
  if(reception&&!questBoards.length)buildQuestBoards();
  if(arena&&questInfo){if(questInfo.completed&&!questCompletionSeen){questCompletionSeen=true;say('依頼達成　報酬 '+(questInfo.number+10)+' G');}else if(!questInfo.completed)questCompletionSeen=false;}
- if(!arena){questCompletionSeen=false;if(questObjects.size)clearQuestEnemies();if(questShots.size)clearQuestShots();if(questHeld)questHeld.visible=false;return;}
+ if(!arena){questCompletionSeen=false;if(questObjects.size)clearQuestEnemies();if(questShots.size)clearQuestShots();updateQuestHeld();return;}
  updateQuestShots(dt);updateQuestHeld();
  for(const o of questObjects.values()){
   if(!o.data||!o.target)continue;const e=o.data,k=Math.min(1,dt*9);o.g.position.lerp(new THREE.Vector3(...o.target),k);o.g.rotation.y=e.yaw||0;
@@ -3335,7 +3488,7 @@ function setupControlStacks(){
   target.addEventListener('change',()=>void changeScale({target:target.value}));
   $('hud').append(panel);
   const warp=document.createElement('button');warp.className='roomAction teleportAction';warp.dataset.eye=eye;warp.type='button';warp.textContent='テレポート';warp.hidden=true;warp.onclick=teleport;stack.append(warp);
-  for(const [role,label,action] of [['look','施設を利用',()=>openQuestMenu('look')],['fire','攻撃',()=>questRequest('fire')],['heal','回復薬',()=>questRequest('heal')],['status','依頼状況',()=>openQuestMenu(currentVariant===8?'status':'bag')],['return','拠点へ帰還',()=>questRequest('return')]]){
+  for(const [role,label,action] of [['look','施設を利用',()=>openQuestMenu('look')],['fire','攻撃',()=>questRequest('fire')],['bag','亜空間',openQuestBag],['next','次の持ち物',nextQuestBag],['take','取り出す',takeQuestBag],['status','依頼状況',()=>openQuestMenu('status')],['return','拠点へ帰還',()=>questRequest('return')]]){
    const b=document.createElement('button');b.type='button';b.className='roomAction questAction';b.dataset.role=role;b.dataset.eye=eye;b.textContent=label;b.hidden=true;b.onclick=action;stack.append(b);
   }
   for(const selector of ['.walkButton']){
@@ -3665,7 +3818,7 @@ function bindUI(){
  canvas.addEventListener('pointermove',e=>{if(!lookDrag||lookDrag.id!==e.pointerId)return;const revision=window.shrineLayout.revision;if(revision===lookDrag.revision){const [dx,dy]=window.shrineLayout.delta(e.clientX-lookDrag.x,e.clientY-lookDrag.y);dragView(dx,dy);}lookDrag.x=e.clientX;lookDrag.y=e.clientY;lookDrag.revision=revision;});
  for(const ev of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(ev,e=>{if(lookDrag?.id===e.pointerId)lookDrag=null;});
  let pd=null;const slot=$('previewSlot');slot.onpointerdown=e=>{e.preventDefault();pd={id:e.pointerId,x:e.clientX,y:e.clientY};slot.setPointerCapture(e.pointerId);};slot.onpointermove=e=>{if(pd&&e.pointerId===pd.id){const [dx]=window.shrineLayout.delta(e.clientX-pd.x,e.clientY-pd.y);previewYaw+=dx*.009;pd.x=e.clientX;pd.y=e.clientY;}};for(const ev of ['pointerup','pointercancel','lostpointercapture'])slot.addEventListener(ev,()=>pd=null);
- window.addEventListener('keydown',e=>{if(e.key==='Escape'){if(fortuneOpen)closeFortune();else if(editing)endEditor(false);else if(settingsOpen)closeSettings();else openSettings();return;}if(editing||settingsOpen||fortuneOpen)return;const k=e.key.toLowerCase();if(k==='t'&&!e.repeat){void activateTimeStop();e.preventDefault();return;}if(k==='e'&&!e.repeat){if(currentVariant===7)openQuestMenu('look');else if(currentVariant===8)openQuestMenu('status');else useShrineAction();e.preventDefault();return;}if(k==='f'&&!e.repeat){if(currentVariant===8)void questRequest('fire');else if(currentVariant!==7)throwFirework();e.preventDefault();return;}keys[k]=true;if(['w','a','s','d',' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();});
+ window.addEventListener('keydown',e=>{if(e.key==='Escape'){if(questBagOpen){closeQuestBag();return;}if(fortuneOpen)closeFortune();else if(editing)endEditor(false);else if(settingsOpen)closeSettings();else openSettings();return;}if(editing||settingsOpen||fortuneOpen)return;const k=e.key.toLowerCase();if(k==='t'&&!e.repeat){void activateTimeStop();e.preventDefault();return;}if(k==='e'&&!e.repeat){if(currentVariant===7)openQuestMenu('look');else if(currentVariant===8)openQuestMenu('status');else useShrineAction();e.preventDefault();return;}if(k==='f'&&!e.repeat){if(currentVariant===8)void questRequest('fire');else if(currentVariant!==7)throwFirework();e.preventDefault();return;}keys[k]=true;if(['w','a','s','d',' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();});
  window.addEventListener('keyup',e=>delete keys[e.key.toLowerCase()]);window.addEventListener('blur',stop);document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
 }
 function lights(sc){sc.add(new THREE.HemisphereLight(0xf5f8ff,0xc1b9a2,1.45));const sun=new THREE.DirectionalLight(0xfff2d5,1.85);sun.position.set(-9,15,12);sc.add(sun);const fill=new THREE.DirectionalLight(0xc9e1ff,.45);fill.position.set(5,4,-8);sc.add(fill);}
@@ -3766,15 +3919,15 @@ function animateProxy(e,dt,preview=false){
  for(const l of p.legs){l.l.rotation.x=step*l.sign;l.knee.rotation.x=Math.max(0,-swing*l.sign)*(run?.48:.28);}
  if(seated){for(const l of p.legs){l.l.rotation.x=-1.49;l.knee.rotation.x=1.49;}for(const a of p.arms){a.a.rotation.x=-.22;a.el.rotation.x=-1.15;}p.parts.position.y=0;}
  p.hakama.rotation.z=swing*.015;
- if(!preview&&!seated&&combatRoom(currentVariant)){const st=entityReloadState(e),a=p.arms.find(a=>a.sign===-1);if(a&&st.throwing){a.a.rotation.x=-.65;a.el.rotation.x=-1.05;}else if(a&&!e.fireworkParty){const T=THREE,b=reloadBasis(e),axis=new T.Vector3(0,-1,0),rest=new T.Quaternion();reloadArmIK({b:a.a,axis,rest},{b:a.el,axis,rest},a.el.localToWorld(new T.Vector3(0,-.265,.008)),reloadTarget(e,st),new T.Vector3(0,-1,0).addScaledVector(b.right,.65));}}
+ if(!preview&&!seated&&combatRoom(currentVariant)&&currentVariant!==8){const st=entityReloadState(e),a=p.arms.find(a=>a.sign===-1);if(a&&st.throwing){a.a.rotation.x=-.65;a.el.rotation.x=-1.05;}else if(a&&!e.fireworkParty){const T=THREE,b=reloadBasis(e),axis=new T.Vector3(0,-1,0),rest=new T.Quaternion();reloadArmIK({b:a.a,axis,rest},{b:a.el,axis,rest},a.el.localToWorld(new T.Vector3(0,-.265,.008)),reloadTarget(e,st),new T.Vector3(0,-1,0).addScaledVector(b.right,.65));}}
 }
 function disposeProxy(group){group.userData.seatedSkirt?.geometry.dispose();for(const m of Object.values(group.userData.mats||{}))m.dispose();}
 
-function newEntity(cfg,rootScene=scene){const root=new THREE.Group(),fallback=placeholder(cleanConfig(cfg));root.add(fallback);rootScene.add(root);return {root,fallback,vrm:null,model:-1,wanted:cleanConfig(cfg),materialList:[],generation:0,failedModel:-1,baseScale:1,baseMin:0,phase:Math.random()*7,pitch:0,yaw:0,pos:[0,EYE_HEIGHT,24],target:[0,EYE_HEIGHT,24],targetYaw:0,targetPitch:0,walking:false,fly:false,lastAnimate:0,disposed:false,full:true};}
+function newEntity(cfg,rootScene=scene){const root=new THREE.Group(),fallback=placeholder(cleanConfig(cfg));fallback.visible=false;root.add(fallback);rootScene.add(root);return {root,fallback,vrm:null,model:-1,wanted:cleanConfig(cfg),materialList:[],generation:0,failedModel:-1,baseScale:1,baseMin:0,phase:Math.random()*7,pitch:0,yaw:0,pos:[0,EYE_HEIGHT,24],target:[0,EYE_HEIGHT,24],targetYaw:0,targetPitch:0,walking:false,fly:false,lastAnimate:0,disposed:false,full:true};}
 function classify(m){const n=(m.name||'').toLowerCase();if(/hair|髪/.test(n))return 'hair';if(/iris|irises|瞳/.test(n))return 'eyes';if(/skin|肌/.test(n)&&!/eyelash|eye_?line|mouth|lip|sclera/.test(n))return 'skin';if(/cloth|outfit|uniform|tops|bottom|skirt|pants|shoe|socks|onepiece|dress|costume|服/.test(n))return 'outfit';return '';}
-function setEntityConfig(e,c){if(!e||e.disposed)return;const next=cleanConfig(c),changed=modelKey(next)!==modelKey(e.wanted);if(changed){e.generation++;e.failedModel=-1;if(e.vrm&&(next.miko!==e.wanted.miko))clearVrm(e);}e.wanted=next;updateProxy(e.fallback,next);if(e.vrm&&e.model===modelKey(next))applyLook(e);}
+function setEntityConfig(e,c){if(!e||e.disposed)return;const next=cleanConfig(c),changed=modelKey(next)!==modelKey(e.wanted);if(changed){e.generation++;e.failedModel=-1;if(e.vrm&&(next.miko!==e.wanted.miko))clearVrm(e);}e.wanted=next;updateProxy(e.fallback,next);e.fallback.visible=false;if(e.vrm){e.vrm.scene.visible=e.model===modelKey(next);if(e.vrm.scene.visible)applyLook(e);}}
 function applyLook(e){if(!e.vrm)return;const cfg=e.wanted,scale=e.baseScale*cfg.height/100;e.vrm.scene.scale.setScalar(scale);e.vrm.scene.position.y=-e.baseMin*scale;for(const row of e.materialList){const val=cfg[row.cat];if(val&&val!=='default')row.m.color.set(val);else row.m.color.copy(row.base);if(row.shade&&row.m.shadeColorFactor){if(val&&val!=='default')row.m.shadeColorFactor.set(val).multiplyScalar(.65);else row.m.shadeColorFactor.copy(row.shade);}}}
-function clearVrm(e){if(!e.vrm)return;e.root.remove(e.vrm.scene);try{VRMUtils.deepDispose(e.vrm.scene);}catch(err){console.warn(err);}e.vrm=null;e.model=-1;e.materialList=[];e.fingers=null;e.arms=null;e.fallback.visible=true;}
+function clearVrm(e){if(!e.vrm)return;e.root.remove(e.vrm.scene);try{VRMUtils.deepDispose(e.vrm.scene);}catch(err){console.warn(err);}e.vrm=null;e.model=-1;e.materialList=[];e.fingers=null;e.arms=null;e.fallback.visible=false;}
 function disposeEntity(e){removeReloadFX(e);if(e.rocketFX){e.rocketFX.root.removeFromParent();e.rocketFX.rockets.dispose?.();}e.disposed=true;e.generation++;clearVrm(e);disposeProxy(e.fallback);e.root.removeFromParent();}
 
 function removeOutlines(vrm){
@@ -4353,7 +4506,7 @@ function animateEntity(e,dt,preview=false){
  }
  try{v.update(dt);}catch(err){if(!e.animError){e.animError=true;console.warn('animation',err);}}
 }
-function move(dt){if(timeLocked()){stop();return;}if(!accountReady||!$('accountModal').hidden){stop();return;}if(updateFloorFall())return;if(floorRequest()!==null){stop();return;}if(portalRequest()){stop();return;}if(localSeat!==null){walking=false;running=false;if(!editing&&!settingsOpen&&!transitioning&&(keys.w||keys.a||keys.s||keys.d||keys[' ']))leaveSeat();return;}if(deadUntil>Date.now()+clockOffset||transitioning){walking=false;running=false;return;}if(editing||settingsOpen||fortuneOpen||fortuneDrawBusy){walking=false;running=false;stepBlastMotion(dt);if(!noclip&&blastAirborne)applyGravity(dt);return;}stepBlastMotion(dt);const h=heading(),f=h.f,flat=norm([f[0],0,f[2]]),r=[-flat[2],0,flat[0]];running=combatRoom(currentVariant)&&!noclip&&(runPointer!==null||!!keys.shift);walking=walkPointer!==null||runPointer!==null||!!keys.w||!!keys.a||!!keys.s||!!keys.d;const v=add(scale(noclip?f:flat,Number(walkPointer!==null||runPointer!==null||!!keys.w)-Number(!!keys.s)),scale(r,Number(!!keys.d)-Number(!!keys.a)));if(Math.hypot(...v)>.01){const d=scale(norm(v),dt*(noclip?4.3:running?5.05:2.45)*speedMultiplier);if(noclip){const oldZ=pos[2];pos=add(pos,d);if(testPartitionClosed())pos[2]=testPartitionZ(oldZ,pos[2]);}else{
+function move(dt){if(timeLocked()){stop();return;}if(!accountReady||!$('accountModal').hidden){stop();return;}if(updateFloorFall())return;if(floorRequest()!==null){stop();return;}if(portalRequest()){stop();return;}if(localSeat!==null){walking=false;running=false;if(!editing&&!settingsOpen&&!transitioning&&(keys.w||keys.a||keys.s||keys.d||keys[' ']))leaveSeat();return;}if(deadUntil>Date.now()+clockOffset||transitioning){walking=false;running=false;return;}if(editing||settingsOpen||fortuneOpen||questBagOpen||fortuneDrawBusy){walking=false;running=false;stepBlastMotion(dt);if(!noclip&&blastAirborne)applyGravity(dt);return;}stepBlastMotion(dt);const h=heading(),f=h.f,flat=norm([f[0],0,f[2]]),r=[-flat[2],0,flat[0]];running=combatRoom(currentVariant)&&!noclip&&(runPointer!==null||!!keys.shift);walking=walkPointer!==null||runPointer!==null||!!keys.w||!!keys.a||!!keys.s||!!keys.d;const v=add(scale(noclip?f:flat,Number(walkPointer!==null||runPointer!==null||!!keys.w)-Number(!!keys.s)),scale(r,Number(!!keys.d)-Number(!!keys.a)));if(Math.hypot(...v)>.01){const d=scale(norm(v),dt*(noclip?4.3:running?5.05:2.45)*speedMultiplier);if(noclip){const oldZ=pos[2];pos=add(pos,d);if(testPartitionClosed())pos[2]=testPartitionZ(oldZ,pos[2]);}else{
  const n=Math.max(1,Math.ceil(Math.hypot(d[0],d[2])/.14));
  for(let i=0;i<n;i++){walkAxis(d[0]/n,0);walkAxis(0,d[2]/n);if(floorRequest()!==null||portalRequest()){stop();return;}}
  }}if(!noclip){if((currentVariant<=1||currentVariant===5||quietRoom(currentVariant))&&keys[' ']&&grounded){verticalVelocity=4.2;grounded=false;}applyGravity(dt);}if(extraRoom(currentVariant)&&pos.every(Number.isFinite)){const r=extraRoomSpec(currentVariant),lim=r.half-.30;pos[0]=clamp(pos[0],-lim,lim);pos[1]=clamp(pos[1],EYE_HEIGHT,r.ceiling-.23);pos[2]=clamp(pos[2],-lim,lim);}if(currentVariant===5&&pos.every(Number.isFinite)){pos[0]=clamp(pos[0],-149.7,149.7);pos[1]=clamp(pos[1],EYE_HEIGHT,TEST_CEILING-.23);pos[2]=clamp(pos[2],-149.7,149.7);}if(!pos.every(Number.isFinite)||Math.abs(pos[0])+Math.abs(pos[2])>1e5)resetPosition();}
@@ -4373,6 +4526,7 @@ function fireReloadState(age,party=false,hasThrown=true){
  return {open,reach,taken:age>=1.12,held:throwing||age>=1.12,throwing,reloading:age>=RELEASE_TIME&&age<RELOAD_TIME};
 }
 function entityReloadState(e,now=peerClock(e)){
+ if(currentVariant===7||currentVariant===8)return {open:0,reach:0,taken:false,held:false,throwing:false,reloading:false};
  return fireReloadState((now-(e.throwAt||0))/1000,e.fireworkParty===true,!!e.throwAt);
 }
 function reloadBasis(e){
@@ -4458,6 +4612,7 @@ function avatarReloadHand(e){
  const a=e.fallback.userData.arms.find(a=>a.sign===-1);return a?a.el.localToWorld(new T.Vector3(0,-.265,.008)):reloadBasis(e).ready;
 }
 function updateReloadFX(e,now){
+ if(currentVariant===7||currentVariant===8){if(e.reloadFX)e.reloadFX.root.visible=false;return;}
  const visible=combatRoom(currentVariant)&&!transitioning&&!editing&&!e.dead&&(e===local||e.root.visible&&e.variant===currentVariant&&peerDistance(e)<25);
  const st=entityReloadState(e,now);
  if(!visible||(!st.held&&st.open<=.002)){if(e.reloadFX)e.reloadFX.root.visible=false;return;}
@@ -5179,7 +5334,7 @@ async function networkLoop(){
  let delay=260;const authEpoch=accountEpoch;
  try{
   const h=heading(),sent=Date.now(),epoch=codeEpoch,seatRequest=localSeat,seatVersion=seatEpoch,feedRequest=feedNonce,sentToken=token,rev=worldState.revision;
-  const r=await post('/api/presence-v2',{token,pos:pos.slice(),yaw:h.yaw,pitch:h.pitch,walking:walking&&!editing&&!settingsOpen,fly:noclip,avatar:config,variant:currentVariant,travelRevision:rev,portal:portalRequest(),floorNoclip:floorRequest(),running,life,viewMode,seat:seatRequest,feed:feedRequest,feedYaw,rocketAutoPaused:editing||fortuneOpen||transitioning||!!floorFallState,rapidPaused:document.hidden||editing||settingsOpen||fortuneOpen||transitioning||!!timeState||deadUntil>Date.now()+clockOffset});
+  const r=await post('/api/presence-v2',{token,pos:pos.slice(),yaw:h.yaw,pitch:h.pitch,walking:walking&&!editing&&!settingsOpen,fly:noclip,avatar:config,variant:currentVariant,travelRevision:rev,portal:portalRequest(),floorNoclip:floorRequest(),running,life,viewMode,seat:seatRequest,feed:feedRequest,feedYaw,rocketAutoPaused:editing||fortuneOpen||questBagOpen||transitioning||!!floorFallState,rapidPaused:document.hidden||editing||settingsOpen||fortuneOpen||questBagOpen||transitioning||!!timeState||deadUntil>Date.now()+clockOffset});
   if(authEpoch!==accountEpoch)return;
    if(typeof r.token!=='string'||!Array.isArray(r.players)||!validWorld(r.world))throw Error('invalid response');
   if(r.token!==sentToken){resetCombatState();resetTimeState();lastArrivalKey='';lastWorldKey='';latestServerTime=0;voiceClearLinks();life=0;rocketStamp=0;superGuardLocal=false;rocketNormalLocal=false;superAttackLocal=null;rapidOn=false;rapidPending=false;rapidStamp=0;rocketSlotsLocal=[];rocketStartsLocal=[];rocketAutoLocal=false;rocketAutoVisible=false;rocketOrbitLocal=30;rocketVolleyLocal=8;rocketVolleyConfiguredLocal=false;rocketRefillLocal='normal';abilityStamp=0;invincibleLocal=false;speedMultiplier=1;setMiniMap(false);setTeleport(false);setFly(false);setSecretMenu(false);}
@@ -5375,7 +5530,7 @@ function viewWarpHit(){
 }
 function renderWorld(w,h){const q=orientation(),f=rot(q,[0,0,-1]),right=rot(q,X),stereo=viewMode==='vr',eyes=stereo?2:1;renderer.setScissorTest(false);renderer.setViewport(0,0,w,h);renderer.clear();renderer.setScissorTest(true);for(let i=0;i<eyes;i++){const x=Math.floor(w*i/eyes),ew=Math.floor(w*(i+1)/eyes)-x,off=stereo?(i===0?-1:1)*Number($('ipd').value)/2000:0;renderer.setViewport(x,0,ew,h);renderer.setScissor(x,0,ew,h);setViewCamera(camera,q,f,right,off);
  camera.fov=Number($('fov').value);camera.aspect=ew/h;camera.updateProjectionMatrix();if(stereo){camera.projectionMatrix.elements[8]=-camera.projectionMatrix.elements[0]*off/5;camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();}renderer.render(scene,camera);}renderer.setScissorTest(false);}
-function renderPreview(w,h){const r=window.shrineLayout.rect($('previewSlot')),left=Math.max(0,r.left),bottom=Math.max(0,h-r.bottom),ww=Math.max(2,r.width),hh=Math.max(2,r.height);renderer.setScissorTest(false);renderer.setViewport(0,0,w,h);renderer.clear();renderer.setScissorTest(true);renderer.setViewport(left,bottom,ww,hh);renderer.setScissor(left,bottom,ww,hh);const height=1.72*draft.height/100;previewCamera.position.set(0,previewClose?height*.88:height*.51,previewClose?.72:Math.max(2.45,height*1.62));previewCamera.lookAt(0,previewClose?height*.88:height*.50,0);previewCamera.aspect=ww/hh;previewCamera.updateProjectionMatrix();renderer.render(previewScene,previewCamera);renderer.setScissorTest(false);}
+function renderPreview(w,h){const ready=!!local?.vrm&&local.model===modelKey(local.wanted),waiting=$('previewWaiting');if(waiting){waiting.hidden=ready;waiting.textContent=local?.failedModel===modelKey(local?.wanted||draft)?'モデルの読み込みに失敗しました':'モデルを読み込み中…';}if(local?.fallback)local.fallback.visible=false;const r=window.shrineLayout.rect($('previewSlot')),left=Math.max(0,r.left),bottom=Math.max(0,h-r.bottom),ww=Math.max(2,r.width),hh=Math.max(2,r.height);renderer.setScissorTest(false);renderer.setViewport(0,0,w,h);renderer.clear();renderer.setScissorTest(true);renderer.setViewport(left,bottom,ww,hh);renderer.setScissor(left,bottom,ww,hh);const height=1.72*draft.height/100;previewCamera.position.set(0,previewClose?height*.88:height*.51,previewClose?.72:Math.max(2.45,height*1.62));previewCamera.lookAt(0,previewClose?height*.88:height*.50,0);previewCamera.aspect=ww/hh;previewCamera.updateProjectionMatrix();renderer.render(previewScene,previewCamera);renderer.setScissorTest(false);}
 function frame(now){requestAnimationFrame(frame);if(document.hidden||graphicsLost){lastFrame=now;return;}const interval=quality==='low'?45:31;if(now-lastPaint<interval)return;const elapsed=now-lastFrame,frameStart=performance.now(),dt=Math.min(.08,Math.max(0,elapsed/1000));lastFrame=now;lastPaint=now;try{updateTimeHud();if(timeLocked())return;const rate=scaledWorldRate(),worldDt=dt*rate,actorDt=dt*scaledSelfRate();if(!timeState)updateWorld();if(worldDt>0){updateFloorPanels(now);updateFusuma(worldDt);updateFunEntrance(worldDt,worldPerformanceNow());updateKoiPond(worldDt);updatePartygoers(worldDt);updateShrineObjects();}if(currentVariant===4)updateTwilightLighting();const moveSteps=Math.max(1,Math.ceil(actorDt/.045));for(let i=0;i<moveSteps;i++)move(actorDt/moveSteps);updatePeople(actorDt,worldDt,dt);if(voiceEnabled&&!timeState){try{updateVoiceAudio();}catch{}}updateRoomEffects(dt);updatePortalHud();if(miniEnabled){try{updateMiniMap(now);}catch(e){console.warn('minimap',e);miniEnabled=false;$('miniMapLeft').hidden=$('miniMapRight').hidden=true;say('マップを表示できませんでした');}}updateLOD(now);const {w,h}=resize();if(editing)renderPreview(w,h);else renderWorld(w,h);tuneQuestRendering(performance.now()-frameStart,elapsed,w,h);$('hint').textContent=!sensor||!raw?'ドラッグで見回す / センサーも利用可能':noclip?'自由移動 / 視線方向へ飛行':combatRoom(currentVariant)?'走る：長押し / 花火：タップ':'スマホを動かして見回す / 長押しで歩く';}catch(e){console.error('render loop',e);if(currentVariant===8&&!questVisualFault){questVisualFault=true;clearQuestEnemies();clearQuestShots();clearQuestHeld();questMessage='描画を簡易化しました。拠点へ戻って再入場できます。';return;}window.shrineFatal(e);}}
 async function init(){try{const t=await import('three');THREE=t;const [gltf,vrm]=await Promise.all([import('three/addons/loaders/GLTFLoader.js'),import('@pixiv/three-vrm')]);VRMUtils=vrm.VRMUtils;loader=new gltf.GLTFLoader();loader.register(p=>new vrm.VRMLoaderPlugin(p));renderer=new THREE.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'low-power'});renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.autoClear=true;renderer.setClearColor(0xd4dfd9,1);scene=new THREE.Scene();scene.background=new THREE.Color(0xb8d1d5);scene.fog=new THREE.Fog(0xb8d1d5,45,125);previewScene=new THREE.Scene();previewScene.background=new THREE.Color(0xe0e7dd);lights(scene);lights(previewScene);camera=new THREE.PerspectiveCamera(70,1,.045,205);previewCamera=new THREE.PerspectiveCamera(36,1,.025,30);worldRoot=new THREE.Group();scene.add(worldRoot);initRoomEffects();$('loadingText').textContent='境内を組み立てています…';buildWorld();local=newEntity(config);local.full=true;bindUI();cameraMode('first');refreshSensorPrompt();if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission!=='function')enableSensor();canvas.addEventListener('webglcontextlost',e=>{
  e.preventDefault();graphicsLost=true;graphicsRecovery=true;questRenderKey='';stop();
