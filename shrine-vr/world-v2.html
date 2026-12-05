@@ -133,12 +133,15 @@ body .controlStack .scaleAction.active{background:#7258a4;border-color:#e3d5ff}
 body.stereo .scalePanel[data-eye="0"]{left:25%;width:min(300px,42%)}
 body.stereo .scalePanel[data-eye="1"]:not([hidden]){display:block;left:75%;width:min(300px,42%)}
 .scaleLine{display:flex;align-items:center;justify-content:space-between;gap:7px}
-.scaleLine input[type=range]{flex:1;min-width:50px;height:21px;accent-color:#b4a2f1;touch-action:none}
+.scaleLine input[type=range]{flex:1;min-width:50px;height:30px;accent-color:#b4a2f1;touch-action:none;pointer-events:auto;cursor:ew-resize;user-select:none;-webkit-user-select:none}
+.scalePresets{display:flex;gap:4px;margin:2px 0 5px}.scalePresets button{flex:1;min-width:0;min-height:25px;padding:3px 2px;border:1px solid #a9b4d4;border-radius:5px;background:#374159;color:#f3f5ff;font-size:10px;white-space:nowrap;touch-action:manipulation}
+.scalePresets button[aria-pressed="true"]{background:#7258a4;border-color:#ded3ff}
+body .controlStack .scaleAction{touch-action:manipulation}
 .scaleLine output{min-width:48px;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
 .scalePanel label{display:flex;gap:4px;align-items:center;font-size:11px}
 .scalePanel select{max-width:58%;min-width:0;padding:2px 4px;font-size:11px}
 .scaleMarks{display:flex;justify-content:space-between;margin:0 53px 2px 0;color:#bbc6df;font-size:10px}
-@container game (max-height:320px){.scalePanel{top:27px;padding:4px 7px}.scaleLine input[type=range]{height:16px}.scaleMarks{font-size:9px;margin-bottom:0}}
+@container game (max-height:320px){.scalePanel{top:27px;padding:4px 7px}.scaleLine input[type=range]{height:25px}.scalePresets{gap:2px;margin:0 0 3px}.scalePresets button{min-height:23px;font-size:9px;padding:2px 1px}}
 body .controlStack:has(.scaleAction:not([hidden])) button{height:clamp(23px,7.1cqh,39px)!important}
 
 @media(prefers-reduced-motion:reduce){#timeWave{background:transparent}}
@@ -2061,7 +2064,7 @@ function setVariant(v){
  const next=[0,2,3,4,5].includes(v)?v:0,changedSpace=next!==currentVariant&&(currentVariant>=2||next>=2);
  if(next===4)buildTwilight();if(next===5)buildTestRoom();
  if(next!==currentVariant&&localSeat!==null)leaveSeat();
- if(next!==currentVariant){testBotInfo=null;testBotStamp=0;testBotPanelOpen=false;feedNonce=0;pondFeedKey='';pondFeedState={at:0,x:25,z:19,start:0};bellSeen=0;bellSeenSeq=-1;bellAt=0;voiceClearLinks();}
+ if(next!==currentVariant){scaleQueued=null;scaleInFlight=null;scalePending=false;scaleRequestId++;testBotInfo=null;testBotStamp=0;testBotPanelOpen=false;feedNonce=0;pondFeedKey='';pondFeedState={at:0,x:25,z:19,start:0};bellSeen=0;bellSeenSeq=-1;bellAt=0;voiceClearLinks();}
  currentVariant=next;updateMapGuide();solids=next===2?roomColliders():next>=3?extraSolids[next].slice():commonSolids.concat(extraSolids[next]);document.body.classList.toggle('backrooms',combatRoom(next));roofSurfaces=next>=2?[]:commonRoofs.concat(extraRoofs[next]);
  if(next!==4)restoreTwilightLighting();
  if(scene){const indoors=indoor(next);scene.background.set(next===3?0x9a8267:indoors?0x736c49:0xb8d1d5);scene.fog.color.set(next===3?0xc4ad87:indoors?0xb2a67c:0xb8d1d5);scene.fog.near=next===3?26:indoors?20:54;scene.fog.far=next===3?65:indoors?58:154;if(next===5){scene.background.set(0x9cabb5);scene.fog.color.set(0xaab5be);scene.fog.near=95;scene.fog.far=190;}}
@@ -2617,6 +2620,62 @@ function updateTestBotHud(){
  }
 }
 
+
+function scaleValueAtPointer(x,y,rect,forced){
+ const length=forced?rect.height:rect.width;
+ const along=forced?y-rect.top:x-rect.left;
+ if(!Number.isFinite(length)||length<1)return 0;
+ const padding=Math.min(10,length*.1);
+ const fraction=clamp((along-padding)/Math.max(1,length-2*padding),0,1);
+ return Math.round(fraction*200-100);
+}
+function bindScaleRange(range,out){
+ let drag=null,revision='',lastTouch=0;
+ function setAt(x,y){
+  const v=scaleValueAtPointer(x,y,range.getBoundingClientRect(),window.shrineLayout.forced);
+  range.value=String(v);out.textContent=scaleLabel(rateFromSlider(v));
+ }
+ function start(id,x,y){
+  if(drag!==null||timeState||!activeScale()?.self)return false;
+  drag=id;revision=window.shrineLayout.revision;range.dataset.dragging='1';setAt(x,y);return true;
+ }
+ function move(id,x,y){
+  if(drag!==id)return false;
+  if(revision!==window.shrineLayout.revision){finish(id,false);return false;}
+  setAt(x,y);return true;
+ }
+ function finish(id,commit,x,y){
+  if(drag!==id)return false;
+  if(revision!==window.shrineLayout.revision)commit=false;
+  if(commit&&Number.isFinite(x)&&Number.isFinite(y))setAt(x,y);
+  const rate=rateFromSlider(Number(range.value));
+  drag=null;delete range.dataset.dragging;
+  if(commit)void changeScale({rate});
+  else updateScaleHud();
+  return true;
+ }
+ if(window.PointerEvent){
+  range.addEventListener('pointerdown',e=>{
+   if(e.button!==0||!start(e.pointerId,e.clientX,e.clientY))return;
+   e.preventDefault();e.stopPropagation();try{range.setPointerCapture(e.pointerId);}catch{}
+  },{passive:false});
+  range.addEventListener('pointermove',e=>{if(move(e.pointerId,e.clientX,e.clientY)){e.preventDefault();e.stopPropagation();}},{passive:false});
+  range.addEventListener('pointerup',e=>{if(finish(e.pointerId,true,e.clientX,e.clientY)){e.preventDefault();e.stopPropagation();try{range.releasePointerCapture(e.pointerId);}catch{}}},{passive:false});
+  range.addEventListener('pointercancel',e=>finish(e.pointerId,false));
+  range.addEventListener('lostpointercapture',e=>finish(e.pointerId,false));
+ }else{
+  // Older Android WebViews may implement touch events but not PointerEvent.
+  range.addEventListener('touchstart',e=>{const t=e.changedTouches[0];if(t&&start(t.identifier,t.clientX,t.clientY)){lastTouch=Date.now();e.preventDefault();e.stopPropagation();}},{passive:false});
+  range.addEventListener('touchmove',e=>{const t=Array.from(e.changedTouches).find(t=>t.identifier===drag);if(t&&move(t.identifier,t.clientX,t.clientY)){e.preventDefault();e.stopPropagation();}},{passive:false});
+  range.addEventListener('touchend',e=>{const t=Array.from(e.changedTouches).find(t=>t.identifier===drag);if(t&&finish(t.identifier,true,t.clientX,t.clientY)){lastTouch=Date.now();e.preventDefault();e.stopPropagation();}},{passive:false});
+  range.addEventListener('touchcancel',()=>{if(drag!==null)finish(drag,false);});
+ }
+ // Native keyboard and accessibility input remain supported.
+ range.addEventListener('input',()=>{out.textContent=scaleLabel(rateFromSlider(Number(range.value)));if(drag===null)range.dataset.nativeEditing='1';});
+ range.addEventListener('change',()=>{delete range.dataset.nativeEditing;if(drag===null&&Date.now()-lastTouch>400)void changeScale({rate:rateFromSlider(Number(range.value))});});
+ range.addEventListener('blur',()=>{delete range.dataset.nativeEditing;});
+}
+
 function setupControlStacks(){
  buildTestBotControls();
  for(const eye of ['0','1']){
@@ -2633,10 +2692,10 @@ function setupControlStacks(){
    const b=document.createElement('button');b.type='button';b.className='roomAction scaleAction';b.dataset.mode=mode;b.dataset.eye=eye;b.textContent=label+' OFF';b.hidden=true;b.onclick=()=>void toggleScale(mode);stack.append(b);
   }
   const panel=document.createElement('section');panel.className='scalePanel';panel.dataset.eye=eye;panel.hidden=true;
-  panel.innerHTML='<div class="scaleLine"><strong>時間速度</strong><input class="scaleRange" type="range" min="-100" max="100" step="1" value="0" aria-label="時間速度"><output>1×</output></div><div class="scaleMarks"><span>0.01×</span><span>1×</span><span>10×</span></div><div class="scaleLine"><label><input class="scaleSelf" type="checkbox">自分にも適用</label><select class="scaleTarget" aria-label="通常速度を維持する対象" hidden></select></div>';
+  panel.innerHTML='<div class="scaleLine"><strong>時間速度</strong><input class="scaleRange" type="range" min="-100" max="100" step="1" value="0" aria-label="時間速度"><output>1×</output></div><div class="scalePresets" aria-label="倍率を直接選択"><button type="button" data-rate="0.01">0.01×</button><button type="button" data-rate="0.1">0.1×</button><button type="button" data-rate="1">1×</button><button type="button" data-rate="2">2×</button><button type="button" data-rate="10">10×</button></div><div class="scaleLine"><label><input class="scaleSelf" type="checkbox">自分にも適用</label><select class="scaleTarget" aria-label="通常速度を維持する対象" hidden></select></div>';
   const range=panel.querySelector('.scaleRange'),out=panel.querySelector('output'),self=panel.querySelector('.scaleSelf'),target=panel.querySelector('.scaleTarget');
-  range.addEventListener('input',()=>{out.textContent=scaleLabel(rateFromSlider(Number(range.value)));});
-  range.addEventListener('change',()=>void changeScale({rate:rateFromSlider(Number(range.value))}));
+  bindScaleRange(range,out);
+  for(const button of panel.querySelectorAll('.scalePresets button'))button.onclick=()=>void changeScale({rate:Number(button.dataset.rate)});
   self.addEventListener('change',()=>void changeScale({includeSelf:self.checked}));
   target.addEventListener('change',()=>void changeScale({target:target.value}));
   $('hud').append(panel);
@@ -2667,7 +2726,7 @@ function setSecretMenu(on){
  refreshAbilityMenu();
 }
 let abilityStamp=0,invincibleLocal=false,speedMultiplier=1,timeEnabled=false,timeReadyAt=0,timeState=null,timeStamp=0,timePending=false,timeWaveAt=0,timeMicWasEnabled=false,timeWasLocked=false,timeView=null;
-let scaleEnabled=false,scaleIndividualEnabled=false,scaleState=null,scaleStamp=0,scalePending=false,scaleRateDraft=1,scaleSelfDraft=false,scaleTargetDraft='';
+let scaleEnabled=false,scaleIndividualEnabled=false,scaleState=null,scaleStamp=0,scalePending=false,scaleRateDraft=1,scaleSelfDraft=false,scaleTargetDraft='',scaleQueued=null,scaleRequestId=0,scaleInFlight=null;
 const ABILITY_LABELS={timeScale:['timeScaleMenu','時間操作'],timeIndividual:['timeIndividualMenu','個別時間操作'],map:['mapMenu','マップ'],fly:['flyMenu','自由移動'],timeStop:['timeStopMenu','時止め'],invincible:['invincibleMenu','無敵'],speed2:['speed2Menu','移動速度2倍'],speed3:['speed3Menu','移動速度3倍'],teleport:['teleportMenu','テレポート'],rocket:['rocketMenu','ロケ花'],superGuard:['superGuardMenu','超ガード'],attackRapid:['attackRapidMenu','超攻撃・連射'],attackVolley:['attackVolleyMenu','超攻撃・一斉'],attackSurround:['attackSurroundMenu','超攻撃・包囲'],rocketAutoDisplay:['rocketAutoMenu','フルオート表示'],avatar:['avatarMenu','専用アバター']};
 function localAbilities(){return {map:miniEnabled,fly:noclip,timeStop:timeEnabled,timeScale:scaleEnabled,timeIndividual:scaleIndividualEnabled,invincible:invincibleLocal,speed2:speedMultiplier===2,speed3:speedMultiplier===3,teleport:teleportEnabled,rocket:superGuardLocal||superAttackLocal?rocketNormalLocal:!!rocketSlotsLocal.length,superGuard:superGuardLocal,superAttack:superAttackLocal,attackRapid:superAttackLocal==='rapid',attackVolley:superAttackLocal==='volley',attackSurround:superAttackLocal==='surround',rocketAutoDisplay:rocketAutoVisible,avatar:mikoEnabled,rocketOrbitCount:rocketOrbitLocal,rocketVolleyCount:rocketVolleyLocal,rocketVolleyConfigured:rocketVolleyConfiguredLocal,rocketRefill:rocketRefillLocal};}
 let rocketInputSelection='';
@@ -2707,7 +2766,7 @@ function scaleOffsetNow(now=Date.now()+clockOffset){const s=activeScale();return
 function receiveScale(value,stamp){
  if(!Number.isFinite(stamp)||stamp<scaleStamp||!value||![0,2,3,4,5].includes(value.variant)||!Number.isFinite(value.rate)||value.rate<.01||value.rate>10||!Number.isFinite(value.selfRate)||value.selfRate<.01||value.selfRate>10)return;
  scaleStamp=stamp;scaleState=value;
- if(value.self&&value.owner){scaleRateDraft=value.rate;scaleSelfDraft=value.includeSelf;scaleTargetDraft=value.target||scaleTargetDraft;}
+ if(value.self&&value.owner&&!scalePending&&!scaleQueued){scaleRateDraft=value.rate;scaleSelfDraft=value.includeSelf;scaleTargetDraft=value.target||scaleTargetDraft;}
 }
 function scaleTargets(){const list=mapRoster.filter(p=>p.variant===currentVariant&&!p.moving);if(currentVariant===5&&testBotInfo)list.push({id:testBotInfo.id,name:'テストNPC',variant:5,moving:false});return list;}
 function updateScaleHud(){
@@ -2722,25 +2781,52 @@ function updateScaleHud(){
   panel.hidden=!active||!!timeState||transitioning||editing||settingsOpen;
   if(panel.hidden)continue;
   const r=panel.querySelector('.scaleRange'),o=panel.querySelector('output'),self=panel.querySelector('.scaleSelf'),target=panel.querySelector('.scaleTarget');
-  if(document.activeElement!==r&&!scalePending){r.value=String(sliderFromRate(s.rate));o.textContent=scaleLabel(s.rate);}
-  if(!scalePending)self.checked=s.includeSelf;
-  self.disabled=scalePending;target.disabled=scalePending;target.hidden=mode!=='individual';
+  const pending=scaleQueued||scaleInFlight,shownRate=pending?.options?.rate??s.rate,shownSelf=pending?.options?.includeSelf??s.includeSelf;
+  if(!r.dataset.dragging&&!r.dataset.nativeEditing){const v=String(sliderFromRate(shownRate));if(r.value!==v)r.value=v;const label=scaleLabel(shownRate);if(o.textContent!==label)o.textContent=label;}
+  if(self.checked!==shownSelf)self.checked=shownSelf;
+  self.disabled=!!timeState;target.disabled=!!timeState;target.hidden=mode!=='individual';
+  for(const btn of panel.querySelectorAll('.scalePresets button')){const on=Number(btn.dataset.rate)===shownRate;btn.setAttribute('aria-pressed',String(on));}
   if(mode==='individual'){
    const people=scaleTargets(),sig=JSON.stringify(people.map(p=>[p.id,p.name]));
    if(target.dataset.sig!==sig){target.dataset.sig=sig;target.replaceChildren();for(const p of people){const opt=document.createElement('option');opt.value=p.id;opt.textContent=p.name||'参加者 '+p.id.slice(0,5);target.append(opt);}}
-   if(!scalePending)target.value=s.target||'';
+   const selected=pending?.options?.target??s.target??'';if(document.activeElement!==target&&target.value!==selected)target.value=selected;
   }
  }
 }
 async function sendScale(mode,enabled,options={}){
- if(scalePending||!online||!token||timeState)return;
- const s=activeScale(),rate=options.rate??(s?.self?s.rate:scaleRateDraft),includeSelf=options.includeSelf??(s?.self?s.includeSelf:scaleSelfDraft);
- let target=options.target??(s?.self&&s.target?s.target:scaleTargetDraft);
- if(mode==='individual'&&enabled){const people=scaleTargets();if(!people.some(p=>p.id===target))target=people[0]?.id;if(!target){say('同じマップにいる対象を選んでください');return;}}
- const auth=accountEpoch;scalePending=true;
- try{const r=await post('/api/rebuild-v2',{token,menuAction:'timeScaleControl',enabled,mode,rate,includeSelf,target});if(auth!==accountEpoch)return;receiveScale(r.timeScale,r.serverTime);if(!enabled)say('時間操作 OFF');}
- catch(e){say(e.status===409?'別の時間操作が発動中、または使用できません':'時間操作を変更できませんでした');}
- finally{scalePending=false;updateScaleHud();}
+ if(!online||!token||timeState||transitioning)return;
+ const current=activeScale(),base=scaleQueued?.options||scaleInFlight?.options||{};
+ const rate=options.rate??base.rate??(current?.self?current.rate:scaleRateDraft);
+ const includeSelf=options.includeSelf??base.includeSelf??(current?.self?current.includeSelf:scaleSelfDraft);
+ let target=options.target??base.target??(current?.self&&current.target?current.target:scaleTargetDraft);
+ if(mode==='individual'&&enabled){
+  const people=scaleTargets();
+  if(!people.some(p=>p.id===target))target=people[0]?.id;
+  if(!target){say('同じマップにいる対象を選んでください');return;}
+ }
+ const auth=accountEpoch,variant=currentVariant;
+ const request={mode,enabled,options:{rate,includeSelf,target},auth,variant};
+ if(scalePending){scaleQueued=request;updateScaleHud();return;}
+ const requestId=++scaleRequestId;
+ scaleInFlight=request;scalePending=true;updateScaleHud();
+ try{
+  const sent=Date.now(),r=await post('/api/rebuild-v2',{token,menuAction:'timeScaleControl',enabled,mode,rate,includeSelf,target});
+  if(auth!==accountEpoch||variant!==currentVariant||requestId!==scaleRequestId)return;
+  if(Number.isFinite(r.serverTime))clockOffset=r.serverTime-Date.now()+Math.min(1000,(Date.now()-sent)/2);
+  receiveScale(r.timeScale,r.serverTime);
+  if(!enabled)say('時間操作 OFF');
+ }catch(e){
+  if(auth!==accountEpoch||requestId!==scaleRequestId)return;
+  say(e.status===403?'時間操作の権限を設定から有効にしてください':e.status===400?'時間操作の対象を確認してください':e.status===409?'他の時間操作が発動中、または使用できません':e.status===423?'時間停止中は変更できません':'時間操作の通信に失敗しました');
+ }finally{
+  if(requestId===scaleRequestId){
+   scalePending=false;scaleInFlight=null;
+   const next=scaleQueued;scaleQueued=null;
+   const actual=activeScale();if(actual?.self){scaleRateDraft=actual.rate;scaleSelfDraft=actual.includeSelf;scaleTargetDraft=actual.target||scaleTargetDraft;}
+   if(next&&next.auth===accountEpoch&&next.variant===currentVariant&&online&&!timeState&&!transitioning)void sendScale(next.mode,next.enabled,next.options);
+   else updateScaleHud();
+  }
+ }
 }
 function toggleScale(mode){const s=activeScale();return sendScale(mode,!(s?.self&&s.mode===mode));}
 function changeScale(options){const s=activeScale();if(s?.self&&s.mode)return sendScale(s.mode,true,options);}
@@ -2786,7 +2872,7 @@ function endTimeVisual(){
 function resetTimeState(){
  if(timeState)endTimeVisual();
  timeEnabled=false;timeReadyAt=0;timeStamp=0;timePending=false;
- scaleEnabled=false;scaleIndividualEnabled=false;scaleState=null;scaleStamp=0;scalePending=false;scaleRateDraft=1;scaleSelfDraft=false;scaleTargetDraft='';
+ scaleEnabled=false;scaleIndividualEnabled=false;scaleState=null;scaleStamp=0;scalePending=false;scaleQueued=null;scaleInFlight=null;scaleRequestId++;scaleRateDraft=1;scaleSelfDraft=false;scaleTargetDraft='';
 }
 function receiveTimeStop(value,stamp){
  if(!Number.isFinite(stamp)||stamp<timeStamp)return;
@@ -2856,7 +2942,7 @@ function applyAbilityState(state,stamp,settled=true){
  if(typeof state.teleport==='boolean')setTeleport(state.teleport);
  if(typeof state.avatar==='boolean')setCeremony(state.avatar);
  if(typeof state.superGuard==='boolean')superGuardLocal=state.superGuard;
- if(Object.hasOwn(state,'superAttack')){superAttackLocal=attackMode(state.superAttack);if(superAttackLocal!=='rapid'){rapidOn=false;rapidStamp=Math.max(rapidStamp,stamp);}}
+ if(Object.prototype.hasOwnProperty.call(state,'superAttack')){superAttackLocal=attackMode(state.superAttack);if(superAttackLocal!=='rapid'){rapidOn=false;rapidStamp=Math.max(rapidStamp,stamp);}}
  if(typeof state.rapidOn==='boolean'&&stamp>=rapidStamp){rapidStamp=stamp;rapidOn=superAttackLocal==='rapid'&&state.rapidOn;}
  if(typeof state.rocket==='boolean')rocketNormalLocal=state.rocket;
  if(Number.isInteger(state.rocketOrbitCount))rocketOrbitLocal=clamp(state.rocketOrbitCount,0,100);
@@ -4082,7 +4168,7 @@ function rocketLayoutAt(i){
  return [Math.sin(angle)*r,[.43,-.15,-.69][ring],Math.cos(angle)*r];
 }
 const ROCKET_REFILL_MS=Object.freeze({fast:2000,normal:5000,slow:10000});
-function rocketRefillMode(v){return typeof v==='string'&&Object.hasOwn(ROCKET_REFILL_MS,v)?v:'normal';}
+function rocketRefillMode(v){return typeof v==='string'&&Object.prototype.hasOwnProperty.call(ROCKET_REFILL_MS,v)?v:'normal';}
 function rocketRefillDuration(v){return ROCKET_REFILL_MS[rocketRefillMode(v)];}
 function rocketEmergeDuration(v){return Math.round(rocketRefillDuration(v)*.25);}
 function rocketRefillLabel(v){return {fast:'速い（2秒）',normal:'普通（5秒）',slow:'遅い（10秒）'}[rocketRefillMode(v)];}
