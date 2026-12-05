@@ -3346,7 +3346,7 @@ async function questHandAction(side){
 
 function disposeQuestGroup(g){
  if(!g)return;g.removeFromParent();const gs=new Set(),ms=new Set();
- g.traverse(o=>{if(o.isMesh){gs.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])ms.add(m);}});
+ g.traverse(o=>{if(o.isMesh||o.isPoints){gs.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])ms.add(m);}});
  for(const geo of gs)geo.dispose();for(const m of ms){m.map?.dispose();m.dispose();}
 }
 function questPart(root,geo,color,x=0,y=0,z=0,opt={}){
@@ -3440,10 +3440,10 @@ function questBagEntries(){
  return [...Object.keys(questRpg.owned||{}).filter(k=>Q_WEAPONS[k]).map(k=>({key:k,label:Q_WEAPONS[k][0]})),...(questRpg.potions>0?[{key:'potion',label:'回復薬'}]:[]),{key:'empty',label:'収納'}];
 }
 function questPortalTransform(){
- const aspect=(canvas.clientWidth/Math.max(1,canvas.clientHeight))/(viewMode==='vr'?2:1),k=Math.min(1,Math.max(.55,aspect/.95));return {offset:[.24*k,-.18,-1.07],k};
+ const aspect=(canvas.clientWidth/Math.max(1,canvas.clientHeight))/(viewMode==='vr'?2:1),k=Math.min(1,Math.max(.55,aspect/.95));return {offset:[.30*k,-.25,-.88],k};
 }
 function questBagSlotPosition(key){
- const i=questBagItems.findIndex(x=>x.key===key),slot=i>=0?[(i%2?1:-1)*.165,i<2?.15:-.16,.035]:[0,-.05,.035],p=questPortalTransform();
+ const i=questBagItems.findIndex(x=>x.key===key),slot=i>=0?[(i%2?1:-1)*.14,i<2?.12:-.14,-.31]:[0,-.05,-.31],p=questPortalTransform();
  return p.offset.map((x,j)=>x+slot[j]*p.k);
 }
 function questHandPoses(state,now,yaw=0,bag=false){
@@ -3487,16 +3487,17 @@ function questHandPoses(state,now,yaw=0,bag=false){
   const a=questBagAnim,t=Math.max(0,(performance.now()-a.at)/1000);
   for(const m of a.moves){
    if(t<m.start)continue;
-   const u=t-m.start,p=poses[m.side],s=m.side==='right'?1:-1,target=questBagSlotPosition(m.key);
-   const rest=[s*.30,-.36,-.61];
+   const u=t-m.start,p=poses[m.side],s=m.side==='right'?1:-1,target=questBagSlotPosition(m.key),rest=[s*.30,-.36,-.61];
+   const ready=[m.key==='sword'?-.57:-.10,m.key==='sword'?s*.12:0,-s*.20],inside=[-Math.PI/2,0,-s*.05];
    if(m.type==='stow'){
-    p.kind=u<.24?m.key:null;p.pos=questPoseLerp(rest,target,reloadEase(0,.21,u)*(1-reloadEase(.28,.43,u)));p.rot=[-.25,0,-s*.17];p.grip=u<.24?1:.10;
-    if(u>=.43){p.pos=[s*.32,-.49,-.61];p.rot=[-.1,0,-s*.13];}
+    const reach=reloadEase(0,.31,u)*(1-reloadEase(.44,.79,u));
+    p.kind=u<.41?m.key:null;p.pos=questPoseLerp(rest,target,reach);p.rot=questPoseLerp(ready,inside,reach);p.grip=u<.41?1:.08;p.portal=u<.79;p.reach=reach;
+    if(u>=.79){p.pos=[s*.32,-.49,-.61];p.rot=[-.1,0,-s*.13];}
     if(m.key==='bow'){poses.right.kind=null;poses.right.grip=.1;}
    }else{
-    const reach=reloadEase(0,.23,u)*(1-reloadEase(.29,.51,u));
-    p.kind=u>=.25?m.key:null;p.pos=questPoseLerp(rest,target,reach);p.rot=[-.27*(1-reloadEase(.29,.51,u)),0,-s*.13];p.grip=u>=.25?1:.12;
-    if(u>=.51&&m.key==='bow'){p.pos=[-.12,-.30,-.72];p.rot=[0,0,-.035];poses.right.kind=null;poses.right.pos=[.24,-.43,-.59];poses.right.grip=.12;}
+    const reach=reloadEase(0,.35,u)*(1-reloadEase(.56,.99,u));
+    p.kind=u>=.46?m.key:null;p.pos=questPoseLerp(rest,target,reach);p.rot=questPoseLerp(ready,inside,reach);p.grip=u>=.46?1:.08;p.portal=u<.99;p.reach=reach;
+    if(u>=.99&&m.key==='bow'){p.pos=[-.12,-.30,-.72];p.rot=[0,0,-.035];poses.right.kind=null;poses.right.pos=[.24,-.43,-.59];poses.right.grip=.12;}
    }
   }
  }
@@ -3540,6 +3541,14 @@ function questUpdateItemFX(rig,p){
  if(rig.kind==='potion'&&rig.item){const {cork,liquid}=rig.item.userData,d=p.drink||0;if(cork){cork.visible=d<.28;cork.position.y=.157+reloadEase(.10,.27,d)*.10;}if(liquid){const fill=1-reloadEase(.48,.76,d);liquid.scale.y=Math.max(.01,fill);liquid.position.y=-.076*(1-fill);}}
  if(rig.charge){rig.charge.visible=p.charge>.02;rig.charge.scale.setScalar(.4+1.2*p.charge);rig.charge.rotation.set(performance.now()*.003,performance.now()*.004,0);}
 }
+let questPortalPlane=null;
+function questClipHand(rig,enabled){
+ const T=THREE;
+ if(enabled&&questBagRoot){questPortalPlane=questPortalPlane||new T.Plane();questPortalPlane.setFromNormalAndCoplanarPoint(new T.Vector3(0,0,1).applyQuaternion(questBagRoot.quaternion),questBagRoot.position);}
+ const planes=enabled&&questBagRoot&&questPortalPlane?[questPortalPlane]:[];
+ const apply=o=>{if(!o?.isMesh)return;for(const m of Array.isArray(o.material)?o.material:[o.material]){if((m.clippingPlanes?.length||0)!==planes.length){m.clippingPlanes=planes;m.needsUpdate=true;}else if(planes.length)m.clippingPlanes=planes;}};
+ rig.g.traverse(apply);apply(rig.lower);apply(rig.cuff);apply(rig.elbow);
+}
 function updateQuestHeld(){
  const active=!!questRpg&&[7,8].includes(currentVariant)&&effectRoot&&!editing&&!settingsOpen&&!fortuneOpen&&!transitioning&&viewMode!=='third'&&deadUntil<=Date.now()+clockOffset;
  if(!active){if(questHeld)questHeld.visible=false;return;}
@@ -3550,12 +3559,13 @@ function updateQuestHeld(){
   const rig=questHeld.userData.hands[side],p=poses[side],s=side==='right'?1:-1;
   const hand=new T.Vector3(p.pos[0]*(questBagOpen?1:width),p.pos[1],p.pos[2]);rig.g.position.copy(hand);rig.g.rotation.set(...p.rot);rig.g.scale.setScalar(.95);
   questAssignItem(rig,p.kind);
-  const across=!!p.kind&&!p.portal;rig.grip.position.set(across?-s*(p.kind==='potion'?.048:.038):0,0,across?-.033:0);rig.grip.rotation.set(0,0,across?-s*Math.PI/2:0);rig.grip.updateMatrix();poseQuestGrip(rig.grip,p.grip,p.kind);questUpdateItemFX(rig,p);
+  const across=!!p.kind&&!(p.portal&&(p.reach||0)>.65);rig.grip.position.set(across?-s*(p.kind==='potion'?.048:.038):0,0,across?-.033:0);rig.grip.rotation.set(0,0,across?-s*Math.PI/2:0);rig.grip.updateMatrix();poseQuestGrip(rig.grip,p.grip,p.kind);questUpdateItemFX(rig,p);
   const wrist=new T.Vector3(0,-.085,0).applyMatrix4(rig.grip.matrix).applyEuler(rig.g.rotation).add(hand);
   const shoulder=new T.Vector3(s*.235*width,-.34,.045),elbow=new T.Vector3(s*(.37*width),-.53,-.22);
   elbow.x=elbow.x*.65+wrist.x*.35;elbow.z=elbow.z*.65+wrist.z*.35;
   questLink(rig.upper,shoulder,elbow);questLink(rig.lower,elbow,wrist);rig.elbow.position.copy(elbow);
   const cuffEnd=new T.Vector3(0,-.045,0).applyMatrix4(rig.grip.matrix).applyEuler(rig.g.rotation).add(hand);questLink(rig.cuff,wrist,cuffEnd);
+  questClipHand(rig,!!p.portal&&questBagOpen);
   rig.slash.visible=p.slash>.015;rig.slash.material.opacity=p.slash*.36;rig.slash.position.set(s*.08,-.12,-.89);rig.slash.rotation.set(.15,-s*.20,s*(-.7+1.5*p.slash));rig.slash.scale.setScalar(.9+p.slash*.22);
  }
 }
@@ -3580,17 +3590,24 @@ function rebuildQuestBag(){
  if(!questBagOpen||!effectRoot)return;
  disposeQuestGroup(questBagRoot);questBagRoot=null;questBagItems=questBagEntries().filter(e=>e.key!=='empty');
  const T=THREE,g=new T.Group();questBagRoot=g;effectRoot.add(g);
- const basic=(geo,col,x=0,y=0,z=0,opt={})=>{const m=new T.Mesh(geo,new T.MeshBasicMaterial({color:col,side:T.DoubleSide,...opt}));m.position.set(x,y,z);g.add(m);return m;};
- basic(new T.CircleGeometry(.40,64),0x090914,0,0,-.070);
- for(let i=0;i<3;i++){const ring=basic(new T.TorusGeometry(.40+i*.013,.007,6,64),[0xb9a2db,0x67547d,0xa18bc6][i],0,0,-.005+i*.003);ring.scale.y=.91;}
- const halo=basic(new T.RingGeometry(.437,.457,64),0xa187d0,0,0,-.008,{transparent:true,opacity:.26,depthWrite:false});g.userData.halo=halo;
- for(let i=0;i<2;i++)basic(new T.BoxGeometry(.57,.022,.055),0x51445d,0,i===0?-.015:-.31,-.015);
+ const N=72,pt=(i,r,z)=>{const a=i*2*Math.PI/N,j=1+.058*Math.sin(a*7+.3)+.025*Math.cos(a*13)+.017*Math.sin(a*21);return [Math.cos(a)*r*j,Math.sin(a)*r*j*.89,z];};
+ function band(r1,z1,r2,z2,color,opt={}){
+  const v=[];for(let i=0;i<N;i++){const j=(i+1)%N,a=pt(i,r1,z1),b=pt(j,r1,z1),c=pt(j,r2,z2),d=pt(i,r2,z2);v.push(...a,...b,...c,...a,...c,...d);}
+  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.computeVertexNormals();const m=new T.Mesh(geo,new T.MeshBasicMaterial({color,side:T.DoubleSide,...opt}));g.add(m);return m;
+ }
+ const back=new T.Mesh(new T.CircleGeometry(.36,64),new T.MeshBasicMaterial({color:0x030309,side:T.DoubleSide}));back.position.z=-.57;back.scale.y=.89;g.add(back);
+ band(.40,0,.35,-.26,0x120d1d);band(.35,-.26,.36,-.57,0x080611);
+ band(.40,0,.423,.008,0x292039);band(.422,.008,.437,.016,0x9a88be);band(.437,.016,.452,.006,0x483657,{transparent:true,opacity:.84,depthWrite:false});
+ const halo=new T.Group();g.add(halo);g.userData.halo=halo;
+ for(let j=0;j<7;j++){const v=[],start=j*2*Math.PI/7;for(let i=0;i<11;i++){const a=start+i*.057,b=a+.057,r=.46+.014*Math.sin(i*.8+j),r2=.46+.014*Math.sin((i+1)*.8+j),p=(a,r)=>[Math.cos(a)*r,Math.sin(a)*r*.89,.022];v.push(...p(a,r),...p(b,r2),...p(b,r2+.006),...p(a,r),...p(b,r2+.006),...p(a,r+.006));}const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v,3));halo.add(new T.Mesh(geo,new T.MeshBasicMaterial({color:j%2?0xb9abd8:0x6d548b,transparent:true,opacity:.78,side:T.DoubleSide,depthWrite:false})));}
+ const stars=[];for(let i=0;i<18;i++){const a=i*2.39996,rr=.06+(i%7)*.037;stars.push(Math.cos(a)*rr,Math.sin(a)*rr*.84,-.54+(i%4)*.024);}
+ const sg=new T.BufferGeometry();sg.setAttribute('position',new T.Float32BufferAttribute(stars,3));g.add(new T.Points(sg,new T.PointsMaterial({color:0xa89acd,size:.012,sizeAttenuation:true})));
  const slots=[];
  for(let i=0;i<questBagItems.length;i++){
-  const entry=questBagItems[i],slot=new T.Group();slot.position.set((i%2?1:-1)*.165,i<2?.15:-.16,.035);g.add(slot);
-  const model=questItemModel(entry.key);model.scale.setScalar(entry.key==='potion'?.86:entry.key==='bow'?.37:.30);
+  const entry=questBagItems[i],slot=new T.Group();slot.position.set((i%2?1:-1)*.14,i<2?.12:-.14,-.31);g.add(slot);
+  const model=questItemModel(entry.key);model.scale.setScalar(entry.key==='potion'?.84:entry.key==='bow'?.32:.23);
   if(entry.key==='sword'||entry.key==='magic')model.position.y=-.06;slot.add(model);
-  const outline=new T.Mesh(new T.TorusGeometry(.12,.005,6,28),new T.MeshBasicMaterial({color:0x83718f,transparent:true,opacity:.6}));slot.add(outline);
+  const outline=new T.Mesh(new T.CircleGeometry(.065,20),new T.MeshBasicMaterial({color:0x83718f,transparent:true,opacity:.15,depthWrite:false,side:T.DoubleSide}));outline.position.z=-.035;slot.add(outline);
   slots.push({entry,slot,model,outline});
  }
  g.userData.slots=slots;questBagKey=JSON.stringify(questBagItems.map(e=>e.key));g.scale.setScalar(.01);
@@ -3608,9 +3625,9 @@ function closeQuestBag(){
 }
 function questPlanSwitch(h,side,key){
  const other=side==='right'?'left':'right',moves=[];let t=0;
- const stow=(s,k)=>{if(!k||moves.some(m=>m.type==='stow'&&m.key===k))return;moves.push({type:'stow',side:k==='bow'?'left':s,key:k,start:t});t+=.43;};
+ const stow=(s,k)=>{if(!k||moves.some(m=>m.type==='stow'&&m.key===k))return;moves.push({type:'stow',side:k==='bow'?'left':s,key:k,start:t});t+=.79;};
  stow(side,h[side]);if(key==='bow'||h[other]===key)stow(other,h[other]);
- if(key!=='empty'){moves.push({type:'draw',side:key==='bow'?'left':side,key,start:t});t+=.51;}
+ if(key!=='empty'){moves.push({type:'draw',side:key==='bow'?'left':side,key,start:t});t+=.99;}
  return {moves,duration:t};
 }
 function takeQuestBag(key){
@@ -3629,9 +3646,9 @@ function updateQuestBag(){
  const a=questBagAnim,h=questHands(a?.before||questRpg),t=a?(performance.now()-a.at)/1000:0;
  for(const slot of g.userData.slots){
   const key=slot.entry.key;let stored=!Object.values(h).includes(key);
-  for(const m of a?.moves||[])if(m.key===key&&t>=m.start+(m.type==='stow'?.24:.25))stored=m.type==='stow';
+  for(const m of a?.moves||[])if(m.key===key&&t>=m.start+(m.type==='stow'?.41:.46))stored=m.type==='stow';
   slot.model.visible=stored;
-  slot.outline.material.color.setHex(a&&a.key===key?0xf4d39c:!stored?0xc4ad71:0x83718f);slot.outline.material.opacity=a&&a.key===key?1:.55;
+  slot.outline.material.color.setHex(a&&a.key===key?0xf4d39c:!stored?0xc4ad71:0x83718f);slot.outline.material.opacity=a&&a.key===key?.32:.08;
  }
  if(a&&a.closingAt){const f=1-reloadEase(0,190,performance.now()-a.closingAt);g.scale.multiplyScalar(Math.max(.001,f));if(f<=.001)closeQuestBag();return;}
  if(a&&t>=a.duration&&!a.sent){a.sent=true;void questRequest('equip',a.key,a.side).then(ok=>{if(questBagAnim!==a)return;if(ok)a.closingAt=performance.now();else{questBagAnim=null;rebuildQuestBag();}});}
@@ -5805,7 +5822,7 @@ function renderWorld(w,h){const q=orientation(),f=rot(q,[0,0,-1]),right=rot(q,X)
  camera.fov=Number($('fov').value);camera.aspect=ew/h;camera.updateProjectionMatrix();if(stereo){camera.projectionMatrix.elements[8]=-camera.projectionMatrix.elements[0]*off/5;camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();}renderer.render(scene,camera);}renderer.setScissorTest(false);}
 function renderPreview(w,h){const ready=!!local?.vrm&&local.model===modelKey(local.wanted),waiting=$('previewWaiting');if(waiting){waiting.hidden=ready;waiting.textContent=local?.failedModel===modelKey(local?.wanted||draft)?'モデルの読み込みに失敗しました':'モデルを読み込み中…';}if(local?.fallback)local.fallback.visible=false;const r=window.shrineLayout.rect($('previewSlot')),left=Math.max(0,r.left),bottom=Math.max(0,h-r.bottom),ww=Math.max(2,r.width),hh=Math.max(2,r.height);renderer.setScissorTest(false);renderer.setViewport(0,0,w,h);renderer.clear();renderer.setScissorTest(true);renderer.setViewport(left,bottom,ww,hh);renderer.setScissor(left,bottom,ww,hh);const height=1.72*draft.height/100;previewCamera.position.set(0,previewClose?height*.88:height*.51,previewClose?.72:Math.max(2.45,height*1.62));previewCamera.lookAt(0,previewClose?height*.88:height*.50,0);previewCamera.aspect=ww/hh;previewCamera.updateProjectionMatrix();renderer.render(previewScene,previewCamera);renderer.setScissorTest(false);}
 function frame(now){requestAnimationFrame(frame);if(document.hidden||graphicsLost){lastFrame=now;return;}const interval=quality==='low'?45:31;if(now-lastPaint<interval)return;const elapsed=now-lastFrame,frameStart=performance.now(),dt=Math.min(.08,Math.max(0,elapsed/1000));lastFrame=now;lastPaint=now;try{updateTimeHud();if(timeLocked())return;const rate=scaledWorldRate(),worldDt=dt*rate,actorDt=dt*scaledSelfRate();if(!timeState)updateWorld();if(worldDt>0){updateFloorPanels(now);updateFusuma(worldDt);updateFunEntrance(worldDt,worldPerformanceNow());updateKoiPond(worldDt);updatePartygoers(worldDt);updateShrineObjects();}if(currentVariant===4)updateTwilightLighting();const moveSteps=Math.max(1,Math.ceil(actorDt/.045));for(let i=0;i<moveSteps;i++)move(actorDt/moveSteps);updatePeople(actorDt,worldDt,dt);if(voiceEnabled&&!timeState){try{updateVoiceAudio();}catch{}}updateRoomEffects(dt);updatePortalHud();if(miniEnabled){try{updateMiniMap(now);}catch(e){console.warn('minimap',e);miniEnabled=false;$('miniMapLeft').hidden=$('miniMapRight').hidden=true;say('マップを表示できませんでした');}}updateLOD(now);const {w,h}=resize();if(editing)renderPreview(w,h);else renderWorld(w,h);tuneQuestRendering(performance.now()-frameStart,elapsed,w,h);$('hint').textContent=!sensor||!raw?'ドラッグで見回す / センサーも利用可能':noclip?'自由移動 / 視線方向へ飛行':combatRoom(currentVariant)?'走る：長押し / 花火：タップ':'スマホを動かして見回す / 長押しで歩く';}catch(e){console.error('render loop',e);if(currentVariant===8&&!questVisualFault){questVisualFault=true;clearQuestEnemies();clearQuestShots();clearQuestHeld();questMessage='描画を簡易化しました。拠点へ戻って再入場できます。';return;}window.shrineFatal(e);}}
-async function init(){try{const t=await import('three');THREE=t;const [gltf,vrm]=await Promise.all([import('three/addons/loaders/GLTFLoader.js'),import('@pixiv/three-vrm')]);VRMUtils=vrm.VRMUtils;loader=new gltf.GLTFLoader();loader.register(p=>new vrm.VRMLoaderPlugin(p));renderer=new THREE.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'low-power'});renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.autoClear=true;renderer.setClearColor(0xd4dfd9,1);scene=new THREE.Scene();scene.background=new THREE.Color(0xb8d1d5);scene.fog=new THREE.Fog(0xb8d1d5,45,125);previewScene=new THREE.Scene();previewScene.background=new THREE.Color(0xe0e7dd);lights(scene);lights(previewScene);camera=new THREE.PerspectiveCamera(70,1,.045,205);previewCamera=new THREE.PerspectiveCamera(36,1,.025,30);worldRoot=new THREE.Group();scene.add(worldRoot);initRoomEffects();$('loadingText').textContent='境内を組み立てています…';buildWorld();local=newEntity(config);local.full=true;bindUI();cameraMode('first');refreshSensorPrompt();if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission!=='function')enableSensor();canvas.addEventListener('webglcontextlost',e=>{
+async function init(){try{const t=await import('three');THREE=t;const [gltf,vrm]=await Promise.all([import('three/addons/loaders/GLTFLoader.js'),import('@pixiv/three-vrm')]);VRMUtils=vrm.VRMUtils;loader=new gltf.GLTFLoader();loader.register(p=>new vrm.VRMLoaderPlugin(p));renderer=new THREE.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'low-power'});renderer.localClippingEnabled=true;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.autoClear=true;renderer.setClearColor(0xd4dfd9,1);scene=new THREE.Scene();scene.background=new THREE.Color(0xb8d1d5);scene.fog=new THREE.Fog(0xb8d1d5,45,125);previewScene=new THREE.Scene();previewScene.background=new THREE.Color(0xe0e7dd);lights(scene);lights(previewScene);camera=new THREE.PerspectiveCamera(70,1,.045,205);previewCamera=new THREE.PerspectiveCamera(36,1,.025,30);worldRoot=new THREE.Group();scene.add(worldRoot);initRoomEffects();$('loadingText').textContent='境内を組み立てています…';buildWorld();local=newEntity(config);local.full=true;bindUI();cameraMode('first');refreshSensorPrompt();if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission!=='function')enableSensor();canvas.addEventListener('webglcontextlost',e=>{
  e.preventDefault();graphicsLost=true;graphicsRecovery=true;questRenderKey='';stop();
  window.shrineFatal('描画が中断されました。復旧を試みています。再読み込みも可能です。');
  });canvas.addEventListener('webglcontextrestored',()=>{
