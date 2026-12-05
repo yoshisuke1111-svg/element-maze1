@@ -467,7 +467,7 @@ function updateShrineObjects(){
 }
 
 let rocketRefillLocal='normal';
-let superGuardLocal=false,rocketNormalLocal=false,superAttackLocal=null,rapidPointer=null;
+let superGuardLocal=false,rocketNormalLocal=false,superAttackLocal=null,rapidOn=false,rapidPending=false,rapidStamp=0;
 let rocketSlotsLocal=[],rocketStartsLocal=[],rocketPending=false,rocketStamp=0,rocketAutoLocal=false,rocketAutoVisible=false,rocketOrbitLocal=30,rocketVolleyLocal=8,rocketVolleyConfiguredLocal=false;let runPointer=null,running=false,life=0,deadUntil=0,throwAt=0,fireCooldown=0,firePending=false,localImmuneUntil=0,fireworkParty=false,partyStamp=0,fireQueue=[];
 let massFlightMesh=null;
 const MAX_MASS_FLIGHT=1000,MAX_ROOM_SHOTS=1192;
@@ -2497,7 +2497,7 @@ function refreshRocketConfigMenu(scope,target,chosen){
  const first=chosen[0]||{},same=valid&&chosen.every(a=>a.rocketOrbitCount===first.rocketOrbitCount&&a.rocketVolleyCount===first.rocketVolleyCount&&a.rocketVolleyConfigured===first.rocketVolleyConfigured&&rocketRefillMode(a.rocketRefill)===rocketRefillMode(first.rocketRefill));
  const guardActive=chosen.some(a=>a.superGuard===true);
  const attackActive=chosen.some(a=>attackMode(a.superAttack));
- const label=(attackActive?'超攻撃中：浮遊500 / 一斉200・包囲500（追尾60m） / 通常設定：':guardActive?'超ガード中：浮遊300（3＋2＋2列・立体回転）・自動迎撃 / 通常設定：':'')+(valid?(same?'現在：浮遊 '+first.rocketOrbitCount+' / 発射 '+(first.rocketVolleyConfigured===false?'7〜9（初期値）':first.rocketVolleyCount)+' / 補充 '+rocketRefillLabel(first.rocketRefill):'現在：参加者ごとに異なる設定'):'現在の設定を取得中');
+ const label=(attackActive?'超攻撃中：浮遊500 / 連射2〜3本/0.1秒・一斉200・包囲500（追尾60m） / 通常設定：':guardActive?'超ガード中：浮遊300（3＋2＋2列・立体回転）・自動迎撃 / 通常設定：':'')+(valid?(same?'現在：浮遊 '+first.rocketOrbitCount+' / 発射 '+(first.rocketVolleyConfigured===false?'7〜9（初期値）':first.rocketVolleyCount)+' / 補充 '+rocketRefillLabel(first.rocketRefill):'現在：参加者ごとに異なる設定'):'現在の設定を取得中');
  if(summary.textContent!==label)summary.textContent=label;
  apply.disabled=scope==='one'&&!target;
  const key=scope+':'+target;
@@ -2620,7 +2620,8 @@ function applyAbilityState(state,stamp,settled=true){
  if(typeof state.teleport==='boolean')setTeleport(state.teleport);
  if(typeof state.avatar==='boolean')setCeremony(state.avatar);
  if(typeof state.superGuard==='boolean')superGuardLocal=state.superGuard;
- if(Object.hasOwn(state,'superAttack')){superAttackLocal=attackMode(state.superAttack);if(superAttackLocal!=='rapid')rapidPointer=null;}
+ if(Object.hasOwn(state,'superAttack')){superAttackLocal=attackMode(state.superAttack);if(superAttackLocal!=='rapid'){rapidOn=false;rapidStamp=Math.max(rapidStamp,stamp);}}
+ if(typeof state.rapidOn==='boolean'&&stamp>=rapidStamp){rapidStamp=stamp;rapidOn=superAttackLocal==='rapid'&&state.rapidOn;}
  if(typeof state.rocket==='boolean')rocketNormalLocal=state.rocket;
  if(Number.isInteger(state.rocketOrbitCount))rocketOrbitLocal=clamp(state.rocketOrbitCount,0,100);
  if(Number.isInteger(state.rocketVolleyCount))rocketVolleyLocal=clamp(state.rocketVolleyCount,0,100);
@@ -2694,15 +2695,8 @@ function bindUI(){
  for(const b of document.querySelectorAll('.fireAction'))b.addEventListener('click',throwFirework);
  for(const b of document.querySelectorAll('.rocketAction')){
   b.addEventListener('contextmenu',e=>e.preventDefault());
-  b.addEventListener('pointerdown',e=>{
-   if(superAttackLocal!=='rapid'||rapidPointer!==null||b.disabled||e.button!==0)return;
-   e.preventDefault();rapidPointer=e.pointerId;b.setPointerCapture(e.pointerId);void fireRockets();
-  });
-  for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,e=>{if(rapidPointer===e.pointerId)rapidPointer=null;});
-  b.addEventListener('click',e=>{if(superAttackLocal!=='rapid'||e.detail===0)void fireRockets();});
+  b.addEventListener('click',()=>{if(superAttackLocal==='rapid')void toggleRapidAttack();else void fireRockets();});
  }
- window.addEventListener('blur',()=>{rapidPointer=null;});
- document.addEventListener('visibilitychange',()=>{if(document.hidden)rapidPointer=null;});
  for(const b of document.querySelectorAll('.walkButton')){b.addEventListener('contextmenu',e=>e.preventDefault());b.addEventListener('pointerdown',e=>{if(walkPointer!==null||editing||settingsOpen||fortuneOpen||transitioning||deadUntil>Date.now()+clockOffset||e.button!==0)return;e.preventDefault();if(localSeat!==null)leaveSeat();walkPointer=e.pointerId;b.setPointerCapture(e.pointerId);b.classList.add('active');});for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,e=>{if(e.pointerId===walkPointer){walkPointer=null;b.classList.remove('active');}});}
  canvas.addEventListener('contextmenu',e=>e.preventDefault());
  let lookDrag=null;
@@ -3872,6 +3866,18 @@ async function toggleRocketAuto(){
  try{const r=await post('/api/firework-v2',{token,rocket:true,auto:!rocketAutoLocal});setRocketSlots(r.rocketSlots,r.serverTime,r.rocketAuto,r.rocketAutoVisible,r.rocketStarts);say(rocketAutoLocal?'フルオート ON':'フルオート OFF');}
  catch(e){say('フルオートを切り替えられませんでした');}finally{rocketPending=false;}
 }
+async function toggleRapidAttack(){
+ if(rapidPending||superAttackLocal!=='rapid'||!online||!token||transitioning||editing||settingsOpen||timeState||deadUntil>Date.now()+clockOffset)return;
+ const sentToken=token,sentEpoch=accountEpoch,want=!rapidOn;rapidPending=true;
+ try{
+  const aim=heading(),r=await post('/api/firework-v2',{token,rocket:true,rapid:want,aim:{yaw:aim.yaw,pitch:aim.pitch}});
+  if(token!==sentToken||accountEpoch!==sentEpoch||superAttackLocal!=='rapid')return;
+  if(Number.isFinite(r.serverTime)&&r.serverTime>=rapidStamp&&typeof r.rapidOn==='boolean'){rapidStamp=r.serverTime;rapidOn=r.rapidOn;}
+  setRocketSlots(r.rocketSlots,r.serverTime,r.rocketAuto,r.rocketAutoVisible,r.rocketStarts);
+  say(rapidOn?'連射 ON':'連射 OFF');
+ }catch(e){say('連射を切り替えられませんでした');}
+ finally{if(token===sentToken&&accountEpoch===sentEpoch)rapidPending=false;}
+}
 async function fireRockets(){
  if(timeAffected())return;
  const now=Date.now()+clockOffset;
@@ -4005,7 +4011,7 @@ function updateRoomEffects(dt){
  if(dead)$('deathCountdown').textContent='リスポーンまで '+Math.max(1,Math.ceil((deadUntil-now)/1000))+' 秒';
  for(const b of document.querySelectorAll('.fireAction')){b.disabled=timeAffected()||!active||dead||transitioning||!online||(!fireworkParty&&(firePending||fireCooldown>now));const text=!fireworkParty&&fireCooldown>now?'取り出し '+Math.max(.1,(fireCooldown-now)/1000).toFixed(1)+'s':'花火';if(b.textContent!==text)b.textContent=text;}
  for(const b of document.querySelectorAll('.teleportAction')){b.hidden=!teleportEnabled;b.disabled=!!timeState||!online||dead||transitioning||teleportPending||now<teleportReadyAt;}
- for(const b of document.querySelectorAll('.rocketAction')){const ready=rocketSlotsLocal.filter(t=>t<=now).length;b.hidden=!rocketSlotsLocal.length;const required=superAttackLocal==='surround'?500:superAttackLocal==='volley'?200:1;b.disabled=timeAffected()||(!superAttackLocal&&(!ready||rocketVolleyLocal===0))||(superAttackLocal!=='rapid'&&(ready<required||rocketPending))||dead||transitioning||!online;const label=(superAttackLocal?({rapid:'連射 ',volley:'一斉200 / ',surround:'包囲500 / '}[superAttackLocal]):superGuardLocal?'超ガード ':'ロケ花 ')+ready;if(b.textContent!==label)b.textContent=label;}
+ for(const b of document.querySelectorAll('.rocketAction')){const ready=rocketSlotsLocal.filter(t=>t<=now).length;b.hidden=!rocketSlotsLocal.length;const required=superAttackLocal==='surround'?500:superAttackLocal==='volley'?200:1;b.disabled=timeAffected()||(!superAttackLocal&&(!ready||rocketVolleyLocal===0))||(superAttackLocal==='rapid'?rapidPending:ready<required||rocketPending)||dead||transitioning||!online;const label=(superAttackLocal?({rapid:'連射 '+(rapidOn?'ON':'OFF')+' / ',volley:'一斉200 / ',surround:'包囲500 / '}[superAttackLocal]):superGuardLocal?'超ガード ':'ロケ花 ')+ready;b.classList.toggle('active',superAttackLocal==='rapid'&&rapidOn);if(superAttackLocal==='rapid')b.setAttribute('aria-pressed',String(rapidOn));else b.removeAttribute('aria-pressed');if(b.textContent!==label)b.textContent=label;}
  for(const row of document.querySelectorAll('.rocketControlRow')){row.hidden=!rocketSlotsLocal.length&&!rocketAutoVisible;row.classList.toggle('singleRocketControl',!rocketSlotsLocal.length||!rocketAutoVisible||!!superAttackLocal);}
  for(const b of document.querySelectorAll('.rocketAutoAction')){b.hidden=!rocketAutoVisible||!!superAttackLocal;b.disabled=!!timeState||!rocketSlotsLocal.length||rocketVolleyLocal===0||rocketPending||dead||transitioning||!online;b.setAttribute('aria-pressed',String(rocketAutoLocal));const label='フルオート '+(rocketAutoLocal?'ON':'OFF');if(b.textContent!==label)b.textContent=label;}
  if(!effectRoot)return;effectRoot.visible=!transitioning;
@@ -4050,7 +4056,7 @@ function updateAccountInfo(info){
 function enterAccount(r){
  if(typeof r?.token!=='string'||typeof r.name!=='string')throw Error('invalid account response');
  token=r.token;accountNameLocal=r.name;accountEpoch++;accountReady=true;online=false;resetTimeState();
- lastArrivalKey='';lastWorldKey='';latestServerTime=0;life=0;rocketStamp=0;abilityStamp=0;superGuardLocal=false;rocketNormalLocal=false;superAttackLocal=null;rapidPointer=null;rocketSlotsLocal=[];rocketStartsLocal=[];rocketAutoLocal=false;rocketAutoVisible=false;rocketOrbitLocal=30;rocketVolleyLocal=8;rocketVolleyConfiguredLocal=false;rocketRefillLocal='normal';invincibleLocal=false;speedMultiplier=1;setSecretMenu(false);setTeleport(false);setFly(false);setMiniMap(false);setCeremony(false);
+ lastArrivalKey='';lastWorldKey='';latestServerTime=0;life=0;rocketStamp=0;abilityStamp=0;superGuardLocal=false;rocketNormalLocal=false;superAttackLocal=null;rapidOn=false;rapidPending=false;rapidStamp=0;rocketSlotsLocal=[];rocketStartsLocal=[];rocketAutoLocal=false;rocketAutoVisible=false;rocketOrbitLocal=30;rocketVolleyLocal=8;rocketVolleyConfiguredLocal=false;rocketRefillLocal='normal';invincibleLocal=false;speedMultiplier=1;setSecretMenu(false);setTeleport(false);setFly(false);setMiniMap(false);setCeremony(false);
  if(r.avatar){config=cleanConfig(r.avatar);config.miko=false;draft={...config};if(local)setEntityConfig(local,effective(config));}
  store('shrine.v2.account',{token:r.token,name:r.name});$('accountName').value=r.name;$('accountPassword').value='';
  $('accountModal').hidden=true;updateAccountInfo(r.account||{name:r.name});stop();
@@ -4122,10 +4128,10 @@ async function networkLoop(){
  let delay=260;const authEpoch=accountEpoch;
  try{
   const h=heading(),sent=Date.now(),epoch=codeEpoch,seatRequest=localSeat,seatVersion=seatEpoch,feedRequest=feedNonce,sentToken=token,rev=worldState.revision;
-  const r=await post('/api/presence-v2',{token,pos:pos.slice(),yaw:h.yaw,pitch:h.pitch,walking:walking&&!editing&&!settingsOpen,fly:noclip,avatar:config,variant:currentVariant,travelRevision:rev,portal:portalRequest(),floorNoclip:floorRequest(),running,life,viewMode,seat:seatRequest,feed:feedRequest,feedYaw,rocketAutoPaused:editing||fortuneOpen||transitioning||!!floorFallState,rapidHeld:superAttackLocal==='rapid'&&rapidPointer!==null&&!editing&&!settingsOpen&&!fortuneOpen&&!transitioning&&!timeState&&deadUntil<=Date.now()+clockOffset});
+  const r=await post('/api/presence-v2',{token,pos:pos.slice(),yaw:h.yaw,pitch:h.pitch,walking:walking&&!editing&&!settingsOpen,fly:noclip,avatar:config,variant:currentVariant,travelRevision:rev,portal:portalRequest(),floorNoclip:floorRequest(),running,life,viewMode,seat:seatRequest,feed:feedRequest,feedYaw,rocketAutoPaused:editing||fortuneOpen||transitioning||!!floorFallState,rapidPaused:document.hidden||editing||settingsOpen||fortuneOpen||transitioning||!!timeState||deadUntil>Date.now()+clockOffset});
   if(authEpoch!==accountEpoch)return;
    if(typeof r.token!=='string'||!Array.isArray(r.players)||!validWorld(r.world))throw Error('invalid response');
-  if(r.token!==sentToken){resetTimeState();lastArrivalKey='';lastWorldKey='';latestServerTime=0;voiceClearLinks();life=0;rocketStamp=0;superGuardLocal=false;rocketNormalLocal=false;superAttackLocal=null;rapidPointer=null;rocketSlotsLocal=[];rocketStartsLocal=[];rocketAutoLocal=false;rocketAutoVisible=false;rocketOrbitLocal=30;rocketVolleyLocal=8;rocketVolleyConfiguredLocal=false;rocketRefillLocal='normal';abilityStamp=0;invincibleLocal=false;speedMultiplier=1;setMiniMap(false);setTeleport(false);setFly(false);setSecretMenu(false);}
+  if(r.token!==sentToken){resetTimeState();lastArrivalKey='';lastWorldKey='';latestServerTime=0;voiceClearLinks();life=0;rocketStamp=0;superGuardLocal=false;rocketNormalLocal=false;superAttackLocal=null;rapidOn=false;rapidPending=false;rapidStamp=0;rocketSlotsLocal=[];rocketStartsLocal=[];rocketAutoLocal=false;rocketAutoVisible=false;rocketOrbitLocal=30;rocketVolleyLocal=8;rocketVolleyConfiguredLocal=false;rocketRefillLocal='normal';abilityStamp=0;invincibleLocal=false;speedMultiplier=1;setMiniMap(false);setTeleport(false);setFly(false);setSecretMenu(false);}
   token=r.token;online=true;updateAccountInfo(r.account);
    clockOffset=r.serverTime-Date.now()+Math.min(1000,(Date.now()-sent)/2);
    if(r.timeStop&&currentVariant!==r.world.variant&&r.world.duration===0)receiveWorld(r.world,r.serverTime,sent);
