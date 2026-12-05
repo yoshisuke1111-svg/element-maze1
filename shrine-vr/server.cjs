@@ -953,6 +953,7 @@ function roomSnapshot(now){
 function killInRoom(p,now){if((p.variant!==8&&p.invincible===true)||p.deadUntil||p.immuneUntil>now)return null;if(p.accountId)p.deaths=(p.deaths||0)+1;p.hp=0;p.healAfter=0;resetBlast(p);p.flyEnabled=false;p.fly=false;p.deadUntil=now+2600;p.rapidEnabled=false;if(timeScales.get(p.variant)?.owner===p.id)timeScales.delete(p.variant);p.seat=null;p.throwAt=0;p.releaseAt=0;p.pendingThrows=[];if(rocketSlots(p).length)p.rocketSlots=newRocketSlots(p,now+2600);p.running=false;p.walking=false;if(p.accountId){p.lastStable={variant:p.variant,pos:mapSpawn(p.variant)};queueProfile(p,true);}return {id:p.id,pos:[p.pos[0],Math.max(.05,p.pos[1]-1.65),p.pos[2]]};}
 function explodeRoom(q,now,people,rects,hit){
  if(q.exploded)return;q.exploded=true;deflectFireworks(q,now,rects);
+ if(world.variant===7){roomEvents.push({id:++gameSeq,at:now,pos:q.pos.slice(),victims:[],massRocket:q.massRocket===true});if(roomEvents.length>48)roomEvents.splice(0,roomEvents.length-48);return;}
  if(world.variant===8){questExplosion(q,hit,now,rects);roomEvents.push({id:++gameSeq,at:now,pos:q.pos.slice(),victims:[],massRocket:q.massRocket===true});if(roomEvents.length>48)roomEvents.splice(0,roomEvents.length-48);return;}
  if(world.variant===3)for(const e of partygoers)if(Math.hypot(e.pos[0]-q.pos[0],e.pos[2]-q.pos[2])<2.8&&brClear(q.pos,[e.pos[0],1,e.pos[2]],rects)){e.stun=now+6000;e.chase=false;e.path=[];e.next=0;}
  const victims=[];for(const p of people){
@@ -1138,7 +1139,7 @@ function autoTargets(p,people,rects,now){
   targets.push({key,point,priority,dist});
  };
  for(const q of fireworks)if(interceptionThreat(p.id,q,now))add('s:'+q.id,q.pos.slice(),0);
- for(const other of people)if(world.variant!==8&&other!==p&&(!p.bot||other.bot)&&!other.deadUntil&&!(other.immuneUntil>now))add('p:'+other.id,[other.pos[0],other.pos[1]-.60,other.pos[2]],1);
+ for(const other of people)if(world.variant!==8&&world.variant!==7&&other!==p&&(!p.bot||other.bot)&&!other.deadUntil&&!(other.immuneUntil>now))add('p:'+other.id,[other.pos[0],other.pos[1]-.60,other.pos[2]],1);
  if(world.variant===8)for(const e of questEnemies())add('e:'+e.id,[e.pos[0],1.05,e.pos[2]],1);
  if(world.variant===3)for(const e of partygoers)if(e.stun<=now)add('e:'+e.id,[e.pos[0],1.05,e.pos[2]],1);
  return targets.sort((a,b)=>a.priority-b.priority||a.dist-b.dist);
@@ -1294,7 +1295,7 @@ function rocketWallCandidates(a,d,rects,pad=.055){
  return rects.filter(r=>r.x+r.hx>=loX&&r.x-r.hx<=hiX&&r.z+r.hz>=loZ&&r.z-r.hz<=hiZ&&r.top>=loY&&(r.bottom||0)<=hiY);
 }
 function advanceRocket(q,dt,rects,people,now,stepStart){
- steerRocket(q,dt,rects,world.variant===8?(q.questReflect?people.filter(p=>p.id===q.questReflect):[]):people,world.variant===8?(q.questReflect?[]:questEnemies()):world.variant===3?partygoers:[],now);
+ steerRocket(q,dt,rects,world.variant===7?[]:world.variant===8?(q.questReflect?people.filter(p=>p.id===q.questReflect):[]):people,world.variant===8?(q.questReflect?[]:questEnemies()):world.variant===3?partygoers:[],now);
  if(q.exploded)return false;
  const a=q.pos.slice(),d=q.vel.map(v=>v*dt);let best=1,impact=false,victim=null,intercept=null;
  const consider=(t,p=null,shot=null)=>{if(t!==null&&t>=0&&t<=best){best=t;impact=true;victim=p;intercept=shot;}};
@@ -1302,11 +1303,11 @@ function advanceRocket(q,dt,rects,people,now,stepStart){
  const floor=rocketGround(a[0]+d[0],a[2]+d[2],world.variant)+.08;
  if(d[1]<0&&a[1]+d[1]<floor)consider(Math.max(0,(floor-a[1])/d[1]));
  if(!indoor(world.variant)&&a[1]+d[1]<=floor&&a[1]>rocketGround(a[0],a[2],world.variant)+.08)consider(1);
- if(combatRoom(world.variant)&&d[1]>0&&a[1]+d[1]>combatCeiling(world.variant)-.08)consider((combatCeiling(world.variant)-.08-a[1])/d[1]);
+ if((combatRoom(world.variant)||world.variant===7)&&d[1]>0&&a[1]+d[1]>combatCeiling(world.variant)-.08)consider((combatCeiling(world.variant)-.08-a[1])/d[1]);
  function actor(pos,half,hit){const r={x:pos[0],z:pos[2],hx:half,hz:half,bottom:pos[1]-1.65,top:pos[1]+.22};const v=brWallImpact(a,d,r,.055);if(v)consider(v.t,hit);}
  const defensive=isDefenseRocket(q);
  if(!defensive){
-  for(const p of people)if((world.variant!==8||q.questReflect===p.id)&&testBotCombatAllowed(p)&&!p.deadUntil&&p.id!==q.owner&&(!TEST_BOT_IDS.includes(q.owner)||p.bot))actor(p.pos,.30,p.immuneUntil<=now?p:null);
+  for(const p of people)if(world.variant!==7&&(world.variant!==8||q.questReflect===p.id)&&testBotCombatAllowed(p)&&!p.deadUntil&&p.id!==q.owner&&(!TEST_BOT_IDS.includes(q.owner)||p.bot))actor(p.pos,.30,p.immuneUntil<=now?p:null);
    if(world.variant===8&&!q.questReflect)for(const e of questEnemies())actor([e.pos[0],e.type==='slime'?.78:1.65,e.pos[2]],e.type==='slime'?.52:.48,e);
   if(world.variant===3)for(const e of partygoers)actor([e.pos[0],1.95,e.pos[2]],.37,null);
  }else for(const other of nearbyShots(a,Math.hypot(...d)+Math.max(25,shotMaxSpeed)*dt+1)){
@@ -1329,7 +1330,7 @@ function tickBackrooms(now=Date.now()){
  if(world.variant===7||world.variant===8)for(const p of humans)questAdvance(p,now);
  if(world.variant===7)questShotTick(now,dt,humans,questCamp);
  if(world.variant===8){if(!questPeople().length){questRun=null;fireworks=[];roomEvents=[];return;}questTick(now,dt,humans);}
- if(quietRoom(world.variant)){
+ if(world.variant===6){
   for(const p of people){const rate=ts?(p.id===ts.owner?elapsed:elapsed-lost):elapsed*actorScale(p);tickHealth(p,now,Math.min(.6,Math.max(0,rate/1000)));}
   fireworks=[];roomEvents=[];return;
  }
@@ -1339,7 +1340,7 @@ function tickBackrooms(now=Date.now()){
   if(world.variant===8&&!p.bot&&p.deadUntil&&p.deadUntil<=now){p.hp=1;if(beginTravel(p,7,now,mapSpawn(7),'quest-death')){p.life=(p.life||0)+1;questSave(p);}continue;}
   if(!p.bot&&p.deadUntil&&p.deadUntil<=now){p.deadUntil=0;resetHealth(p);p.life=(p.life||0)+1;p.pos=indoor(world.variant)?brSpawn(p,people,now):mapSpawn(world.variant);p.immuneUntil=now+3200;p.fly=false;p.walking=false;p.running=false;}
   const healthDt=Math.min(.6,Math.max(0,(ts?(p.id===ts.owner?elapsed:elapsed-lost):elapsed*actorScale(p))/1000));tickHealth(p,now,healthDt);
-  if(world.variant===8){p.releaseAt=0;p.pendingThrows=[];}
+  if(world.variant===7||world.variant===8){p.releaseAt=0;p.pendingThrows=[];}
   if(p.releaseAt&&now>=p.releaseAt&&!p.deadUntil){p.releaseAt=0;launchRoom(p,now,p.normalAim);p.normalAim=null;}
   if(!p.deadUntil&&p.pendingThrows?.length){const future=[];for(const aim of p.pendingThrows){if(aim.at<=now)launchRoom(p,now,aim);else future.push(aim);}p.pendingThrows=future;}
  }
@@ -1347,7 +1348,7 @@ function tickBackrooms(now=Date.now()){
  if(indoor(world.variant)){shiftRooms(now,people);const steps=Math.max(1,Math.ceil(dt/.10));for(let i=0;i<steps;i++)tickPartygoers(now,dt/steps,people);}
  const rects=brRects();
  if(world.variant===5){for(const bot of testBots){const botDt=Math.min(.6,Math.max(0,(ts?elapsed-lost:elapsed*actorScale(bot))/1000));if(!ts||botDt>0)testBotStep(bot,testBots.find(q=>q!==bot),rects,now,botDt);}}
- if(!ts&&world.variant!==8){const fighters=people.filter(testBotCombatAllowed);for(const p of fighters)tickSuperGuard(p,rects,now);for(const p of fighters)tickAutoRockets(p,fighters,rects,now);for(const p of fighters)tickRapidAttack(p,rects,now);}
+ if(!ts){const fighters=people.filter(testBotCombatAllowed);for(const p of fighters)tickSuperGuard(p,rects,now);for(const p of fighters)tickAutoRockets(p,fighters,rects,now);for(const p of fighters)tickRapidAttack(p,rects,now);}
  const steps=Math.max(1,Math.ceil(dt/.10)),stepDt=dt/steps;
  for(let step=0;step<steps;step++){
  const live=[];
@@ -1498,7 +1499,7 @@ function roomCommand(p,s,res,now){
   scheduleRocketRefill(p,slots,ready.slice(0,count),now);
   reply(res,200,{rocketSlots:slots,rocketStarts:rocketStarts(p),rocketAuto:p.rocketAuto===true,rocketAutoVisible:p.rocketAutoVisible===true,accepted:count,serverTime:now});return;
  }
- if(!combatRoom(p.variant)){reply(res,409,{error:'normal firework in combat rooms only'});return;}
+ if(!combatRoom(p.variant)||p.variant===8){reply(res,409,{error:'normal firework in combat rooms only'});return;}
  const aims=Array.isArray(s.aims)?s.aims.slice(0,1):[s];
  if(!aims.length||!aims.every(validAim)){reply(res,400,{error:'invalid aim'});return;}
  const fireworkParty=false;
@@ -1936,7 +1937,7 @@ function handleV2(s,res,route){
  if(actorStop&&route!=='/api/presence-v2'&&route!=='/api/voice-v2'&&(actor.id!==actorStop.owner||route==='/api/bell-v2'||route==='/api/rebuild-v2')){reply(res,423,{error:'time stopped'});return;}
  if(route==='/api/voice-v2'){const p=sessionsV2.get(token);if(!p){reply(res,403,{error:'join first'});return;}voiceCommand(p,s,res,now);return;}
  if(route==='/api/quest-v2'){handleQuest(actor,s,res,now);return;}
- if(route==='/api/firework-v2'){const p=sessionsV2.get(token);if(!p){reply(res,403,{error:'join first'});return;}if(![0,2,3,4,5,6,7,8].includes(p.variant)||p.variant===8||quietRoom(p.variant)||!travelReady(p,now)||(!combatRoom(p.variant)&&s.rocket!==true)){reply(res,409,{error:'not available'});return;}withRoom(p.variant,()=>roomCommand(p,s,res,now));return;}
+ if(route==='/api/firework-v2'){const p=sessionsV2.get(token);if(!p){reply(res,403,{error:'join first'});return;}if(![0,2,3,4,5,7,8].includes(p.variant)||!travelReady(p,now)||([7,8].includes(p.variant)?s.rocket!==true:!combatRoom(p.variant)&&s.rocket!==true)){reply(res,409,{error:'not available'});return;}withRoom(p.variant,()=>roomCommand(p,s,res,now));return;}
  if(route==='/api/bell-v2'){
   const p=sessionsV2.get(token);if(!p){reply(res,403,{error:'join first'});return;}
   if(!travelReady(p,now)||!bellReach(p)){reply(res,409,{error:'not near bell'});return;}
