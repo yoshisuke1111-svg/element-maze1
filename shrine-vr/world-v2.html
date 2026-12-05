@@ -4647,6 +4647,20 @@ async function fireRockets(){
  rocketPending=true;
  try{const aim=heading(),sight=viewWarpHit(),distance=sight?Math.max(.8,Math.min(72,dot(sub(sight.point,pos),aim.f))):72,r=await post('/api/firework-v2',{token,rocket:true,aim:{yaw:aim.yaw,pitch:aim.pitch,distance}});setRocketSlots(r.rocketSlots,r.serverTime,r.rocketAuto,r.rocketAutoVisible,r.rocketStarts);}catch(e){if(e.status!==429)say('ロケ花を発射できませんでした');else if(superAttackLocal==='surround'||superAttackLocal==='volley')say('補充中・クールタイム中、または戦闘エフェクト上限です');}finally{rocketPending=false;}
 }
+// Follow the rendered player every frame even when dense instance matrices
+// are throttled. Instance coordinates are relative to the player eye anchor.
+// Only the decorative orbital phase is smoothed; authoritative slot timers
+// and the server's actual projectile/guard simulation remain unchanged.
+function rocketVisualPhase(fx,raw,at,special){
+ const previous=fx.visualPhase,elapsed=at-(fx.phaseAt??at);
+ if(!Number.isFinite(previous)||elapsed<0||elapsed>350||special||fx.phaseSpecial){
+  fx.visualPhase=raw;
+ }else{
+  const predicted=previous+elapsed;
+  fx.visualPhase=predicted+clamp(raw-predicted,-elapsed*.24,elapsed*.24);
+ }
+ fx.phaseAt=at;fx.phaseSpecial=special;return fx.visualPhase;
+}
 function updateRocketFX(e,now){
  if(currentVariant===8||quietRoom(currentVariant)){if(e.rocketFX)e.rocketFX.root.visible=false;return;}
  const mode=attackMode(e===local?superAttackLocal:e.superAttack),guard=e===local?superGuardLocal:e.superGuard===true,slots=e===local?rocketSlotsLocal:e.rocketSlots,visible=Array.isArray(slots)&&slots.length>0&&slots.length<=SUPER_ATTACK_COUNT&&!editing&&!transitioning&&!e.dead&&(e===local||e.root.visible&&peerDistance(e)<35);
@@ -4656,12 +4670,30 @@ function updateRocketFX(e,now){
   if(!rocketSphereGeo){rocketSphereGeo=new T.SphereGeometry(.235,24,16);rocketSphereMat=new T.MeshBasicMaterial({color:0x000000});}
   const root=new T.Group(),ball=new T.Mesh(rocketSphereGeo,rocketSphereMat),model=makeRocket(),rockets=new T.InstancedMesh(model.geometry,model.material,SUPER_ATTACK_COUNT);
   rockets.instanceMatrix.setUsage(T.DynamicDrawUsage);rockets.frustumCulled=false;rockets.count=0;
-  root.add(ball,rockets);effectRoot.add(root);e.rocketFX={root,ball,rockets,pose:new T.Object3D(),up:new T.Vector3(0,1,0),target:new T.Vector3(),dir:new T.Vector3(),facing:new T.Vector3(),front:new T.Vector3(),center:new T.Vector3()};
+  root.add(ball,rockets);root.visible=false;effectRoot.add(root);e.rocketFX={root,ball,rockets,pose:new T.Object3D(),up:new T.Vector3(0,1,0),target:new T.Vector3(),dir:new T.Vector3(),facing:new T.Vector3(),front:new T.Vector3(),center:new T.Vector3()};
  }
- const fx=e.rocketFX,at=performance.now(),interval=slots.length>100?(quality==='low'?85:shotObjects.size>400?65:45):0;if(fx.root.visible&&interval&&at-(fx.updatedAt||0)<interval)return;fx.updatedAt=at;const b=reloadBasis(e),up=fx.up,center=fx.center.set(...e.pos).addScaledVector(b.forward,-.12);
- center.y=indoor(currentVariant)?Math.min(BR_CEILING-.26,e.pos[1]+.43):e.pos[1]+.43;fx.root.visible=true;fx.ball.position.copy(center);
- const emerge=rocketEmergeDuration(e===local?rocketRefillLocal:e.rocketRefill),starts=e===local?rocketStartsLocal:e.rocketStarts;
- const phaseNow=now-(e===local?(activeScale()?.selfOffset||0):(e.scaleOffset||0));
+ const fx=e.rocketFX,at=performance.now(),isLocal=e===local,isIndoor=indoor(currentVariant),yaw=e.yaw||0;
+ const wasVisible=fx.root.visible,shape=mode||(guard?'guard':'normal'),shapeChanged=fx.shape!==shape||fx.variant!==currentVariant||fx.slotCount!==slots.length;
+ const rawPhase=now-(isLocal?(activeScale()?.selfOffset||0):(e.scaleOffset||0));
+ const phaseNow=rocketVisualPhase(fx,rawPhase,at,!!timeState||!!activeScale()||(!isLocal&&Math.abs((e.scaleRate||1)-1)>1e-4));
+ // Attach the formation to the *same* per-frame position used by the camera
+ // and avatars. Never wait for the next instance-buffer update to translate.
+ fx.root.position.set(...e.pos);fx.root.visible=true;
+ // Guard rings remain world-oriented. The other formations turn with yaw.
+ const yawDelta=(guard&&!mode)||!Number.isFinite(fx.builtYaw)?0:yaw-fx.builtYaw;
+ fx.root.rotation.y=shapeChanged?0:yawDelta;
+ const ballAngle=yaw-fx.root.rotation.y,ballY=isIndoor?Math.min(.43,BR_CEILING-.26-e.pos[1]):.43;
+ fx.ball.position.set(.12*Math.sin(ballAngle),ballY,.12*Math.cos(ballAngle));
+ // Keep the existing GPU budget for distant/dense effects; give the player's
+ // own formation a fresh pose each painted frame unless the load is high.
+ const interval=slots.length>100?(shotObjects.size>400?65:isLocal?(quality==='low'?45:0):(quality==='low'?85:45)):0;
+ const verticalChanged=isIndoor&&Math.abs(e.pos[1]-(fx.builtY??e.pos[1]))>.10;
+ if(wasVisible&&!shapeChanged&&!verticalChanged&&interval&&at-(fx.updatedAt||0)<interval)return;
+ fx.updatedAt=at;fx.shape=shape;fx.variant=currentVariant;fx.slotCount=slots.length;fx.builtYaw=yaw;fx.builtY=e.pos[1];fx.root.rotation.y=0;
+ fx.ball.position.set(.12*Math.sin(yaw),ballY,.12*Math.cos(yaw));
+ const b=reloadBasis(e),up=fx.up,center=fx.center.set(...e.pos).addScaledVector(b.forward,-.12);
+ center.y=isIndoor?Math.min(BR_CEILING-.26,e.pos[1]+.43):e.pos[1]+.43;
+ const emerge=rocketEmergeDuration(isLocal?rocketRefillLocal:e.rocketRefill),starts=isLocal?rocketStartsLocal:e.rocketStarts;
  let count=0;fx.front.copy(b.forward).addScaledVector(up,.06);
  for(let i=0;i<slots.length;i++){
   const start=Number.isFinite(starts?.[i])&&starts[i]<slots[i]?starts[i]:slots[i]-emerge,age=now-start,duration=Math.max(1,slots[i]-start);if(age<0)continue;
@@ -4671,6 +4703,7 @@ function updateRocketFX(e,now){
   else{const [x,y,z]=rocketLayoutAt(i);target.set(...e.pos).addScaledVector(b.right,x).addScaledVector(b.forward,z+.05*Math.sin(phaseNow*.0017+i*1.27));target.y=e.pos[1]+y+.037*Math.sin(phaseNow*.003+i*1.7);if(indoor(currentVariant))target.y=Math.min(BR_CEILING-.28,target.y);}
   const dir=fx.dir.copy(target).sub(center).normalize(),u=clamp(age/duration,0,1),out=reloadEase(0,.46,u),travel=reloadEase(.32,1,u);
   fx.pose.position.copy(center).addScaledVector(dir,.36*out).lerp(target,travel);
+  fx.pose.position.x-=e.pos[0];fx.pose.position.y-=e.pos[1];fx.pose.position.z-=e.pos[2];
   fx.facing.copy(dir).lerp(fx.front,reloadEase(.45,1,u)).normalize();
   fx.pose.scale.setScalar(mode?(indoor(currentVariant)?.34:.46):guard?(indoor(currentVariant)?.31:.43):1);
   fx.pose.quaternion.setFromUnitVectors(up,fx.facing);fx.pose.updateMatrix();
