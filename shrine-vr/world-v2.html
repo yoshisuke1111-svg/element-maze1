@@ -5313,7 +5313,53 @@ function seatedViewPosition(){
 }
 function updatePeople(dt,worldDt=dt,realDt=dt){const h=heading();local.pos=pos.slice();local.yaw=h.yaw;local.pitch=h.pitch;local.walking=walking;local.seat=localSeat;local.fly=noclip;local.running=running;local.speedMultiplier=speedMultiplier;local.throwAt=throwAt;local.fireworkParty=fireworkParty;local.dead=deadUntil>Date.now()+clockOffset;if(!editing){if(local.root.parent!==scene){scene.add(local.root);}local.root.position.set(pos[0],pos[1]-EYE_HEIGHT,pos[2]);local.root.rotation.y=(shrineSeat(localSeat,currentVariant)?.yaw??h.yaw)+PI;local.root.visible=viewMode==='third'&&!local.dead;}else{if(local.root.parent!==previewScene)previewScene.add(local.root);local.root.position.set(0,0,0);local.root.rotation.y=previewYaw;local.root.visible=true;}if(local.vrm)animateEntity(local,dt,editing);else if(local.root.visible||localSeat!==null)animateProxy(local,dt,editing);alignSeatedAvatar(local,editing);
  for(const [id,e] of peers){e.timeOwner=!!timeState&&id===timeState.owner;const animDt=realDt*scaledPeerRate(id),f=timeState&&worldTimeRate()<=0&&!e.timeOwner?1:1-Math.exp(-realDt*11);if(Math.hypot(...sub(e.pos,e.target))>12)e.pos=e.target.slice();else e.pos=e.pos.map((v,i)=>v+(e.target[i]-v)*f);e.yaw+=Math.atan2(Math.sin(e.targetYaw-e.yaw),Math.cos(e.targetYaw-e.yaw))*f;e.pitch+=(e.targetPitch-e.pitch)*f;e.root.position.set(e.pos[0],e.pos[1]-EYE_HEIGHT,e.pos[2]);e.root.rotation.y=(shrineSeat(e.seat,e.variant)?.yaw??e.yaw)+PI;const d=peerDistance(e);e.root.visible=!e.dead&&e.variant===currentVariant&&d<140;if(animDt>0)updatePeerAnimation(e,animDt,d);if(e.root.visible)alignSeatedAvatar(e);}}
-function resize(){const w=Math.max(2,canvas.clientWidth),h=Math.max(2,canvas.clientHeight),max=editing?2.1:(currentVariant===7||currentVariant===8)&&/iPhone|iPad|iPod/i.test(navigator.userAgent)?.75:quality==='high'?1.4:quality==='low'?.85:1.1,dpr=Math.min(devicePixelRatio||1,max,Math.sqrt((editing?2400000:1250000)/(w*h)));if(renderer.getPixelRatio()!==dpr||canvas.width!==Math.floor(w*dpr)||canvas.height!==Math.floor(h*dpr)){renderer.setPixelRatio(dpr);renderer.setSize(w,h,false);}return {w,h};}
+// A reduced resolution is a fallback, not a permanent iOS quality penalty.
+const iosGraphics=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Mac/i.test(navigator.platform||''));
+let questRenderScale=1,questRenderKey='',questRenderCost=0,questRenderFrames=0,questSlowFrames=0,questFastFrames=0,questLastChange=0,graphicsLost=false,graphicsRecovery=false;
+function questRenderLimits(w,h){
+ const base=quality==='high'?2:quality==='low'?.9:1.5;
+ const budget=quality==='high'?2300000:quality==='low'?1000000:1700000;
+ const ceiling=Math.min(devicePixelRatio||1,base,Math.sqrt(budget/(w*h)));
+ return {ceiling:Math.max(.5,ceiling),floor:Math.min(ceiling,.75)};
+}
+function resize(){
+ const w=Math.max(2,canvas.clientWidth),h=Math.max(2,canvas.clientHeight);
+ const mobileQuest=iosGraphics&&!editing&&(currentVariant===7||currentVariant===8);
+ let dpr;
+ if(mobileQuest){
+  const {ceiling,floor}=questRenderLimits(w,h),key=[w,h,quality,viewMode].join(':');
+  if(key!==questRenderKey){
+   questRenderKey=key;questRenderScale=Math.min(ceiling,graphicsRecovery?.75:quality==='low'?.9:1.25);
+   questRenderCost=questRenderFrames=questSlowFrames=questFastFrames=0;questLastChange=performance.now();
+  }
+  dpr=Math.max(floor,Math.min(ceiling,questRenderScale));
+ }else{
+  questRenderKey='';const max=editing?2.1:quality==='high'?1.4:quality==='low'?.85:1.1;
+  dpr=Math.min(devicePixelRatio||1,max,Math.sqrt((editing?2400000:1250000)/(w*h)));
+ }
+ // Allocate only when the actual backing dimensions or quality tier change.
+ if(Math.abs(renderer.getPixelRatio()-dpr)>.0001||canvas.width!==Math.floor(w*dpr)||canvas.height!==Math.floor(h*dpr)){
+  renderer.setPixelRatio(dpr);renderer.setSize(w,h,false);
+ }
+ return {w,h};
+}
+function tuneQuestRendering(cost,elapsed,w,h){
+ if(!questRenderKey||!iosGraphics||graphicsLost||document.hidden)return;
+ if(!Number.isFinite(cost)||!Number.isFinite(elapsed)||elapsed<=0||elapsed>250)return;
+ const {ceiling,floor}=questRenderLimits(w,h),now=performance.now();
+ questRenderCost=questRenderFrames?questRenderCost*.94+cost*.06:cost;questRenderFrames++;
+ const slow=questRenderCost>22||elapsed>54,fast=questRenderCost<13&&elapsed<43;
+ questSlowFrames=slow?questSlowFrames+1:Math.max(0,questSlowFrames-2);
+ questFastFrames=fast?questFastFrames+1:0;
+ if(now-questLastChange<2200)return;
+ let next=questRenderScale;
+ if(questSlowFrames>=20)next=Math.max(floor,questRenderScale-.125);
+ else if(questFastFrames>=90)next=Math.min(ceiling,questRenderScale+.125);
+ if(Math.abs(next-questRenderScale)>.001){
+  questRenderScale=next;questLastChange=now;questSlowFrames=questFastFrames=0;
+ }
+}
+
 function setViewCamera(camera,q,f,right,off=0){let p=add(seatedViewPosition(),scale(right,off));if(viewMode==='third'){const back=norm([f[0],0,f[2]]);p=add(pos,scale(back,-3.5));p[1]+=1.1;if((indoor(currentVariant)||currentVariant===4)&&!noclip){p=pos.slice();for(let d=.2;d<=3.5;d+=.2){const trial=add(pos,scale(back,-d));if(!free(trial[0],trial[2],0))break;p=trial;}p[1]=currentVariant===4?pos[1]+.55:Math.min(BR_CEILING-.18,pos[1]+.75);}else if(currentVariant===0&&inSanctuary(pos[0],pos[2])&&!noclip&&!floorFallState){p=pos.slice();for(let d=.15;d<=3.5;d+=.15){const trial=add(pos,scale(back,-d));if(!free(trial[0],trial[2],pos[1]-EYE_HEIGHT))break;p=trial;}p[1]=pos[1]+.50;}camera.position.set(...p);camera.up.set(0,1,0);const target=add(pos,scale(back,1.6));target[1]+=f[1]*2.5-.2;camera.lookAt(...target);}else{camera.position.set(...p);camera.quaternion.set(...q);}}
 function viewWarpHit(){
  if(!THREE||!camera||!worldRoot)return null;
@@ -5330,7 +5376,13 @@ function viewWarpHit(){
 function renderWorld(w,h){const q=orientation(),f=rot(q,[0,0,-1]),right=rot(q,X),stereo=viewMode==='vr',eyes=stereo?2:1;renderer.setScissorTest(false);renderer.setViewport(0,0,w,h);renderer.clear();renderer.setScissorTest(true);for(let i=0;i<eyes;i++){const x=Math.floor(w*i/eyes),ew=Math.floor(w*(i+1)/eyes)-x,off=stereo?(i===0?-1:1)*Number($('ipd').value)/2000:0;renderer.setViewport(x,0,ew,h);renderer.setScissor(x,0,ew,h);setViewCamera(camera,q,f,right,off);
  camera.fov=Number($('fov').value);camera.aspect=ew/h;camera.updateProjectionMatrix();if(stereo){camera.projectionMatrix.elements[8]=-camera.projectionMatrix.elements[0]*off/5;camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();}renderer.render(scene,camera);}renderer.setScissorTest(false);}
 function renderPreview(w,h){const r=window.shrineLayout.rect($('previewSlot')),left=Math.max(0,r.left),bottom=Math.max(0,h-r.bottom),ww=Math.max(2,r.width),hh=Math.max(2,r.height);renderer.setScissorTest(false);renderer.setViewport(0,0,w,h);renderer.clear();renderer.setScissorTest(true);renderer.setViewport(left,bottom,ww,hh);renderer.setScissor(left,bottom,ww,hh);const height=1.72*draft.height/100;previewCamera.position.set(0,previewClose?height*.88:height*.51,previewClose?.72:Math.max(2.45,height*1.62));previewCamera.lookAt(0,previewClose?height*.88:height*.50,0);previewCamera.aspect=ww/hh;previewCamera.updateProjectionMatrix();renderer.render(previewScene,previewCamera);renderer.setScissorTest(false);}
-function frame(now){requestAnimationFrame(frame);if(document.hidden){lastFrame=now;return;}const interval=quality==='low'?45:31;if(now-lastPaint<interval)return;const dt=Math.min(.08,Math.max(0,(now-lastFrame)/1000));lastFrame=now;lastPaint=now;try{updateTimeHud();if(timeLocked())return;const rate=scaledWorldRate(),worldDt=dt*rate,actorDt=dt*scaledSelfRate();if(!timeState)updateWorld();if(worldDt>0){updateFloorPanels(now);updateFusuma(worldDt);updateFunEntrance(worldDt,worldPerformanceNow());updateKoiPond(worldDt);updatePartygoers(worldDt);updateShrineObjects();}if(currentVariant===4)updateTwilightLighting();const moveSteps=Math.max(1,Math.ceil(actorDt/.045));for(let i=0;i<moveSteps;i++)move(actorDt/moveSteps);updatePeople(actorDt,worldDt,dt);if(voiceEnabled&&!timeState){try{updateVoiceAudio();}catch{}}updateRoomEffects(dt);updatePortalHud();if(miniEnabled){try{updateMiniMap(now);}catch(e){console.warn('minimap',e);miniEnabled=false;$('miniMapLeft').hidden=$('miniMapRight').hidden=true;say('マップを表示できませんでした');}}updateLOD(now);const {w,h}=resize();if(editing)renderPreview(w,h);else renderWorld(w,h);$('hint').textContent=!sensor||!raw?'ドラッグで見回す / センサーも利用可能':noclip?'自由移動 / 視線方向へ飛行':combatRoom(currentVariant)?'走る：長押し / 花火：タップ':'スマホを動かして見回す / 長押しで歩く';}catch(e){console.error('render loop',e);if(currentVariant===8&&!questVisualFault){questVisualFault=true;clearQuestEnemies();clearQuestShots();clearQuestHeld();questMessage='描画を簡易化しました。拠点へ戻って再入場できます。';return;}window.shrineFatal(e);}}
-async function init(){try{const t=await import('three');THREE=t;const [gltf,vrm]=await Promise.all([import('three/addons/loaders/GLTFLoader.js'),import('@pixiv/three-vrm')]);VRMUtils=vrm.VRMUtils;loader=new gltf.GLTFLoader();loader.register(p=>new vrm.VRMLoaderPlugin(p));renderer=new THREE.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'low-power'});renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.autoClear=true;renderer.setClearColor(0xd4dfd9,1);scene=new THREE.Scene();scene.background=new THREE.Color(0xb8d1d5);scene.fog=new THREE.Fog(0xb8d1d5,45,125);previewScene=new THREE.Scene();previewScene.background=new THREE.Color(0xe0e7dd);lights(scene);lights(previewScene);camera=new THREE.PerspectiveCamera(70,1,.045,205);previewCamera=new THREE.PerspectiveCamera(36,1,.025,30);worldRoot=new THREE.Group();scene.add(worldRoot);initRoomEffects();$('loadingText').textContent='境内を組み立てています…';buildWorld();local=newEntity(config);local.full=true;bindUI();cameraMode('first');refreshSensorPrompt();if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission!=='function')enableSensor();canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();window.shrineFatal('グラフィックスの描画が中断されました。再読み込みしてください。');});$('loading').hidden=true;$('status').textContent='通信準備中';lastFrame=performance.now();requestAnimationFrame(frame);networkLoop();void checkAccount();}catch(e){window.shrineFatal(e);console.error(e);}}
+function frame(now){requestAnimationFrame(frame);if(document.hidden||graphicsLost){lastFrame=now;return;}const interval=quality==='low'?45:31;if(now-lastPaint<interval)return;const elapsed=now-lastFrame,frameStart=performance.now(),dt=Math.min(.08,Math.max(0,elapsed/1000));lastFrame=now;lastPaint=now;try{updateTimeHud();if(timeLocked())return;const rate=scaledWorldRate(),worldDt=dt*rate,actorDt=dt*scaledSelfRate();if(!timeState)updateWorld();if(worldDt>0){updateFloorPanels(now);updateFusuma(worldDt);updateFunEntrance(worldDt,worldPerformanceNow());updateKoiPond(worldDt);updatePartygoers(worldDt);updateShrineObjects();}if(currentVariant===4)updateTwilightLighting();const moveSteps=Math.max(1,Math.ceil(actorDt/.045));for(let i=0;i<moveSteps;i++)move(actorDt/moveSteps);updatePeople(actorDt,worldDt,dt);if(voiceEnabled&&!timeState){try{updateVoiceAudio();}catch{}}updateRoomEffects(dt);updatePortalHud();if(miniEnabled){try{updateMiniMap(now);}catch(e){console.warn('minimap',e);miniEnabled=false;$('miniMapLeft').hidden=$('miniMapRight').hidden=true;say('マップを表示できませんでした');}}updateLOD(now);const {w,h}=resize();if(editing)renderPreview(w,h);else renderWorld(w,h);tuneQuestRendering(performance.now()-frameStart,elapsed,w,h);$('hint').textContent=!sensor||!raw?'ドラッグで見回す / センサーも利用可能':noclip?'自由移動 / 視線方向へ飛行':combatRoom(currentVariant)?'走る：長押し / 花火：タップ':'スマホを動かして見回す / 長押しで歩く';}catch(e){console.error('render loop',e);if(currentVariant===8&&!questVisualFault){questVisualFault=true;clearQuestEnemies();clearQuestShots();clearQuestHeld();questMessage='描画を簡易化しました。拠点へ戻って再入場できます。';return;}window.shrineFatal(e);}}
+async function init(){try{const t=await import('three');THREE=t;const [gltf,vrm]=await Promise.all([import('three/addons/loaders/GLTFLoader.js'),import('@pixiv/three-vrm')]);VRMUtils=vrm.VRMUtils;loader=new gltf.GLTFLoader();loader.register(p=>new vrm.VRMLoaderPlugin(p));renderer=new THREE.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'low-power'});renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.autoClear=true;renderer.setClearColor(0xd4dfd9,1);scene=new THREE.Scene();scene.background=new THREE.Color(0xb8d1d5);scene.fog=new THREE.Fog(0xb8d1d5,45,125);previewScene=new THREE.Scene();previewScene.background=new THREE.Color(0xe0e7dd);lights(scene);lights(previewScene);camera=new THREE.PerspectiveCamera(70,1,.045,205);previewCamera=new THREE.PerspectiveCamera(36,1,.025,30);worldRoot=new THREE.Group();scene.add(worldRoot);initRoomEffects();$('loadingText').textContent='境内を組み立てています…';buildWorld();local=newEntity(config);local.full=true;bindUI();cameraMode('first');refreshSensorPrompt();if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission!=='function')enableSensor();canvas.addEventListener('webglcontextlost',e=>{
+ e.preventDefault();graphicsLost=true;graphicsRecovery=true;questRenderKey='';stop();
+ window.shrineFatal('描画が中断されました。復旧を試みています。再読み込みも可能です。');
+ });canvas.addEventListener('webglcontextrestored',()=>{
+ graphicsLost=false;graphicsRecovery=true;questRenderKey='';lastFrame=lastPaint=performance.now();
+ $('loading').hidden=true;say('描画を復旧しました。負荷に応じて画質を調整します。');
+ });$('loading').hidden=true;$('status').textContent='通信準備中';lastFrame=performance.now();requestAnimationFrame(frame);networkLoop();void checkAccount();}catch(e){window.shrineFatal(e);console.error(e);}}
 init();
 </script></body></html>
