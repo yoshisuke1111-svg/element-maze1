@@ -275,7 +275,7 @@ let shiftAt=BR_FEATURES.map(()=>0);let roomShiftCount=0,passageShiftCount=0;
 let roomBits=BR_FEATURES.map(()=>0),roomRevision=0,roomEvents=[],fireworks=[],nextShift=0,shiftCursor=0,gameSeq=0,lastGameTick=0;
 const MAX_FIREWORKS=144,MAX_MASS_FIREWORKS=1000,RAPID_FLIGHT_LIMIT=180,RAPID_INTERVAL_MS=100,RAPID_LEASE_MS=1800;
 // Long-range arcade homing applies exclusively to the Surround game ability.
-const SURROUND_HOMING_RANGE=60,SURROUND_LIFE_MS=12000;
+const SURROUND_RANGE_MULTIPLIER=1.15,SURROUND_LIFE_MS=12000;
 function steerSurround(q,dt,people,enemies,now){
  if(dt<=0||q.deflectedUntil>now)return;
  const range2=SURROUND_HOMING_RANGE**2;
@@ -298,6 +298,7 @@ function steerSurround(q,dt,people,enemies,now){
 }
 
 const ROCKET_COUNT=30,ROCKET_MIN_VOLLEY=7,ROCKET_MAX_VOLLEY=9,ROCKET_AUTO_RESERVE=9,ROCKET_AUTO_ATTACK_RESERVE=20,ROCKET_AUTO_RANGE=12,ROCKET_AUTO_INTERVAL=160;
+const SURROUND_HOMING_RANGE=Math.round(ROCKET_AUTO_RANGE*SURROUND_RANGE_MULTIPLIER*10)/10;
 const ROCKET_LAYOUT=[[-1.05,0.75,0.05],[1.05,0.75,0.05],[-0.82,0.68,0.75],[0.82,0.68,0.75],[-0.44,0.74,1.32],[0.44,0.74,1.32],[-0.45,0.83,-0.82],[0.45,0.83,-0.82],[-0.91,0.65,-0.75],[0.91,0.65,-0.75],[-1.34,0.17,0.02],[1.34,0.17,0.02],[-1.15,0.22,0.85],[1.15,0.22,0.85],[-0.68,0.14,1.44],[0.68,0.14,1.44],[-1.18,0.12,-0.78],[1.18,0.12,-0.78],[-0.55,0.23,-1.24],[0.55,0.23,-1.24],[-0.75,-0.66,0.1],[0.75,-0.66,0.1],[-0.92,-0.39,0.63],[0.92,-0.39,0.63],[-0.76,-0.71,0.91],[0.76,-0.71,0.91],[-0.86,-0.38,-0.65],[0.86,-0.38,-0.65],[-0.69,-0.74,-0.57],[0.69,-0.74,-0.57]];
 const ROCKET_LIMIT=100;
 // Three independently rotating tilted orbital rings. Positions and tangents are identical on server/client.
@@ -905,7 +906,7 @@ function attackTarget(p,aim,rects){
 
 function surroundAttack(p,now,aim,slots,indices,rects){
  const {key}=attackTarget(p,aim,rects),count=indices.length,ind=indoor(p.variant);
- // A broad game-effect fan flies freely until it enters the selected opponent's 60m zone.
+ // A broad game-effect fan flies freely until it enters the selected opponent's homing zone (15% beyond ordinary auto interception range).
  // If no opponent was aimed at, each rocket acquires the nearest eligible opponent.
  for(let j=0;j<count;j++){
   let origin=rocketPosition(p,indices[j],now);if(!brClear(p.pos,origin,rects,.075))origin=p.pos.slice();
