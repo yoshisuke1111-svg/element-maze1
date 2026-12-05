@@ -363,7 +363,7 @@ function handleQuest(p,s,res,now){
  }
  if(a==='fire'){if(p.variant!==8||!questRun||questRun.completed||!questFire(p,s.aim,now))return fail('attack cooldown',429);return done();}
  if(a==='melee')return fail('sword attacks automatically',409);
- if(a==='equip'){if(!questNear(p,'shop')&&!questNear(p,'forge'))return fail('approach weapon shop');if(!Object.hasOwn(q.owned,key))return fail('not owned');q.weapon=key;return done();}
+ if(a==='equip'){if(!Object.hasOwn(QUEST_WEAPONS,key)||!Object.hasOwn(q.owned,key))return fail('not owned');q.weapon=key;return done();}
  if(a==='buy'){
   if(!questNear(p,'shop'))return fail('approach shop');
   if(key==='potion'){if(q.gold<3)return fail('not enough gold',422);q.gold-=3;q.potions++;return done();}
