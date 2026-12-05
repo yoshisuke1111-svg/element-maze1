@@ -157,7 +157,7 @@ body .controlStack:has(.scaleAction:not([hidden])) button{height:clamp(23px,7.1c
 @media(prefers-reduced-motion:reduce){#timeWave{background:transparent}}
 
 /* Quest worlds: facility interactions and battle information only on demand. */
-body.questWorld #top,body.questWorld #hint,body.questWorld #voiceHudStatus,body.questWorld .fireAction,body.questWorld .rocketControlRow,body.questWorld .timeAction,body.questWorld .scaleAction,body.questWorld .scalePanel,body.questWorld .teleportAction{display:none!important}
+body.questWorld #top,body.questWorld #hint,body.questWorld #voiceHudStatus,body.questWorld .fireAction,body.questWorld .timeAction,body.questWorld .scaleAction,body.questWorld .scalePanel{display:none!important}
 body.questWorld #toast{top:auto;bottom:calc(max(10px,var(--safe-bottom)) + 5px);max-width:56%;font-size:11px}
 #questPanel .card{width:min(92%,390px);max-height:94cqh;padding:12px 16px;background:#f6f4e9;color:#304337}
 #questPanel h1{font-size:20px;margin:0 0 8px}
@@ -196,6 +196,8 @@ body.stereo .questGear{max-width:47%;gap:4px}body.stereo .questGearMain{gap:4px}
 body.stereo .questGear button{min-width:28px;padding:2px 4px;min-height:29px}body.stereo .questGear svg{width:22px;height:22px}
 body.stereo .questGear .gearAction{min-width:28px;font-size:10px}body.stereo .questInventory button{min-width:30px}
 body.questWorld .controlStack:has(.questAction:not([hidden])){gap:4px}
+body.questWorld .controlStack:has(.rocketControlRow:not([hidden])) button{height:clamp(25px,8.0cqh,40px)!important}
+body.questWorld .rocketAction{background:#292f46eb;border-color:#c0c7f0}
 body.questWorld .questAction[data-role^="use-"]{background:#405b53eb;border-color:#bce1cb;font-weight:650}
 body.questWorld .questAction[data-role="rocket"]{background:#6e413ceb;border-color:#ebc9a1}
 body.questWorld .questAction[data-role^="use-"]:not(:disabled){box-shadow:inset 0 0 0 1px #b4e2c344}
@@ -3360,7 +3362,7 @@ function questSegment(root,a,b,r1,r2,color,opt={}){
 function questItemModel(kind){
  const T=THREE,g=new T.Group(),p=(geo,col,x,y,z,opt)=>questPart(g,geo,col,x,y,z,opt);
  if(kind==='sword'){
-  const ys=[.14,.22,.72,.91,1.02],ws=[.045,.061,.053,.032,0],ds=[.017,.021,.018,.012,0],v=[],cols=[];
+  const ys=[.14,.25,.89,1.12,1.25],ws=[.045,.061,.053,.032,0],ds=[.017,.021,.018,.012,0],v=[],cols=[];
   const colors=[0xb9cbd8,0xe8f2f8,0x93acbd,0xd7e4ed].map(x=>new T.Color(x));
   const ring=i=>[[ws[i],ys[i],0],[0,ys[i],ds[i]],[-ws[i],ys[i],0],[0,ys[i],-ds[i]]];
   for(let i=0;i<ys.length-1;i++){const a=ring(i),b=ring(i+1);for(let j=0;j<4;j++){const n=(j+1)%4;for(const point of [a[j],a[n],b[n],a[j],b[n],b[j]]){v.push(...point);cols.push(colors[j].r,colors[j].g,colors[j].b);}}}
@@ -3397,8 +3399,7 @@ function questItemModel(kind){
 function makeQuestGrip(side='right',withArm=false){
  const T=THREE,g=new T.Group(),skin=local?.fallback?.userData?.mats?.skin?.color?.getHex()??0xe5bc9f,cloth=local?.fallback?.userData?.mats?.cloth?.color?.getHex()??0xe8dfd1;
  if(withArm)questSegment(g,[.015,-.42,.015],[0,-.09,0],.060,.040,cloth);
- questSegment(g,[0,-.12,0],[0,-.065,0],.045,.040,0xf2eee4);
- questSegment(g,[0,-.075,0],[0,-.012,0],.032,.029,skin);
+ questSegment(g,[0,-.080,0],[0,-.012,0],.030,.027,skin);
  const palm=questPart(g,new T.SphereGeometry(1,16,10),skin,0,.015,.003);palm.scale.set(.041,.054,.020);
  const fingers=[];
  for(let i=0;i<4;i++){
@@ -3559,12 +3560,23 @@ function updateQuestHeld(){
   const rig=questHeld.userData.hands[side],p=poses[side],s=side==='right'?1:-1;
   const hand=new T.Vector3(p.pos[0]*(questBagOpen?1:width),p.pos[1],p.pos[2]);rig.g.position.copy(hand);rig.g.rotation.set(...p.rot);rig.g.scale.setScalar(.95);
   questAssignItem(rig,p.kind);
-  const across=!!p.kind&&!(p.portal&&(p.reach||0)>.65);rig.grip.position.set(across?-s*(p.kind==='potion'?.048:.038):0,0,across?-.033:0);rig.grip.rotation.set(0,0,across?-s*Math.PI/2:0);rig.grip.updateMatrix();poseQuestGrip(rig.grip,p.grip,p.kind);questUpdateItemFX(rig,p);
-  const wrist=new T.Vector3(0,-.085,0).applyMatrix4(rig.grip.matrix).applyEuler(rig.g.rotation).add(hand);
-  const shoulder=new T.Vector3(s*.235*width,-.34,.045),elbow=new T.Vector3(s*(.37*width),-.53,-.22);
-  elbow.x=elbow.x*.65+wrist.x*.35;elbow.z=elbow.z*.65+wrist.z*.35;
+  // The wrist must extend towards its own shoulder, not across the handle.
+  // Mirror the geometry, then orient the thumb up and the palm towards the viewer.
+  if(p.kind){
+   const qYaw=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),-s*.45);
+   rig.grip.quaternion.copy(qYaw).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),s*Math.PI/2)).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),Math.PI));
+   rig.grip.position.set(s*(p.kind==='potion'?.052:.038),0,p.kind==='potion'?.047:.033).applyQuaternion(qYaw);
+  }else{
+   rig.grip.position.set(0,0,0);rig.grip.rotation.set(-.95*(1-(p.reach||0)),0,-s*.12);
+  }
+  rig.grip.updateMatrix();poseQuestGrip(rig.grip,p.grip,p.kind);questUpdateItemFX(rig,p);
+  const handPoint=y=>new T.Vector3(0,y,0).applyMatrix4(rig.grip.matrix).multiplyScalar(.95).applyEuler(rig.g.rotation).add(hand);
+  const wrist=handPoint(-.078),cuffEnd=handPoint(-.047);
+  const shoulder=new T.Vector3(s*.23*width,-.34,.065),axis=wrist.clone().sub(shoulder),dist=Math.max(.001,axis.length());axis.divideScalar(dist);
+  const bend=new T.Vector3(s*.48,-1,.14);bend.addScaledVector(axis,-bend.dot(axis));if(bend.lengthSq()<.001)bend.set(s,0,0);bend.normalize();
+  const half=dist*.5,height=Math.sqrt(Math.max(.0025,.36*.36-half*half)),elbow=shoulder.clone().addScaledVector(axis,half).addScaledVector(bend,height);
   questLink(rig.upper,shoulder,elbow);questLink(rig.lower,elbow,wrist);rig.elbow.position.copy(elbow);
-  const cuffEnd=new T.Vector3(0,-.045,0).applyMatrix4(rig.grip.matrix).applyEuler(rig.g.rotation).add(hand);questLink(rig.cuff,wrist,cuffEnd);
+  questLink(rig.cuff,wrist,cuffEnd);
   questClipHand(rig,!!p.portal&&questBagOpen);
   rig.slash.visible=p.slash>.015;rig.slash.material.opacity=p.slash*.36;rig.slash.position.set(s*.08,-.12,-.89);rig.slash.rotation.set(.15,-s*.20,s*(-.7+1.5*p.slash));rig.slash.scale.setScalar(.9+p.slash*.22);
  }
@@ -5312,14 +5324,14 @@ function setRocketSlots(slots,stamp,auto,autoVisible,starts){
  refreshAbilityMenu();
 }
 async function toggleRocketAuto(){
- if(quietRoom(currentVariant)||timeState)return;
+ if(currentVariant===6||timeState)return;
  if(rocketPending||!online||!token||!rocketAutoVisible||!rocketSlotsLocal.length||transitioning||editing||settingsOpen||deadUntil>Date.now()+clockOffset)return;
  rocketPending=true;
  try{const r=await post('/api/firework-v2',{token,rocket:true,auto:!rocketAutoLocal});setRocketSlots(r.rocketSlots,r.serverTime,r.rocketAuto,r.rocketAutoVisible,r.rocketStarts);say(rocketAutoLocal?'フルオート ON':'フルオート OFF');}
  catch(e){say('フルオートを切り替えられませんでした');}finally{rocketPending=false;}
 }
 async function toggleRapidAttack(){
- if(quietRoom(currentVariant))return;
+ if(currentVariant===6)return;
  if(rapidPending||superAttackLocal!=='rapid'||!online||!token||transitioning||editing||settingsOpen||timeState||deadUntil>Date.now()+clockOffset)return;
  const sentToken=token,sentEpoch=accountEpoch,want=!rapidOn;rapidPending=true;
  try{
@@ -5332,7 +5344,7 @@ async function toggleRapidAttack(){
  finally{if(token===sentToken&&accountEpoch===sentEpoch)rapidPending=false;}
 }
 async function fireRockets(){
- if(currentVariant===8||quietRoom(currentVariant)||timeAffected())return;
+ if(currentVariant===6||timeAffected())return;
  const now=Date.now()+clockOffset;
  const needed=superAttackLocal==='surround'?500:superAttackLocal==='volley'?200:1;
  if(rocketPending||!online||!token||transitioning||editing||settingsOpen||deadUntil>now||(!superAttackLocal&&rocketVolleyLocal===0)||rocketSlotsLocal.filter(t=>t<=now).length<needed)return;
@@ -5354,7 +5366,7 @@ function rocketVisualPhase(fx,raw,at,special){
  fx.phaseAt=at;fx.phaseSpecial=special;return fx.visualPhase;
 }
 function updateRocketFX(e,now){
- if(currentVariant===8||quietRoom(currentVariant)){if(e.rocketFX)e.rocketFX.root.visible=false;return;}
+ if(currentVariant===6){if(e.rocketFX)e.rocketFX.root.visible=false;return;}
  const mode=attackMode(e===local?superAttackLocal:e.superAttack),guard=e===local?superGuardLocal:e.superGuard===true,slots=e===local?rocketSlotsLocal:e.rocketSlots,visible=Array.isArray(slots)&&slots.length>0&&slots.length<=SUPER_ATTACK_COUNT&&!editing&&!transitioning&&!e.dead&&(e===local||e.root.visible&&peerDistance(e)<35);
  if(!visible){if(e.rocketFX)e.rocketFX.root.visible=false;return;}
  const T=THREE;
@@ -5500,9 +5512,9 @@ function updateRoomEffects(dt){
  if(dead)$('deathCountdown').textContent='リスポーンまで '+Math.max(1,Math.ceil((deadUntil-now)/1000))+' 秒';
  for(const b of document.querySelectorAll('.fireAction')){b.disabled=timeAffected()||!active||dead||transitioning||!online||(!fireworkParty&&(firePending||fireCooldown>now));const text=!fireworkParty&&fireCooldown>now?'取り出し '+Math.max(.1,(fireCooldown-now)/1000).toFixed(1)+'s':'花火';if(b.textContent!==text)b.textContent=text;}
  for(const b of document.querySelectorAll('.teleportAction')){b.hidden=!teleportEnabled;b.disabled=!!timeState||!online||dead||transitioning||teleportPending||now<teleportReadyAt;}
- for(const b of document.querySelectorAll('.rocketAction')){const ready=rocketSlotsLocal.filter(t=>t<=now).length;b.hidden=quietRoom(currentVariant)||!rocketSlotsLocal.length;const required=superAttackLocal==='surround'?500:superAttackLocal==='volley'?200:1;b.disabled=timeAffected()||(!superAttackLocal&&(!ready||rocketVolleyLocal===0))||(superAttackLocal==='rapid'?rapidPending:ready<required||rocketPending)||dead||transitioning||!online;const label=(superAttackLocal?({rapid:'連射 '+(rapidOn?'ON':'OFF')+' / ',volley:'一斉200 / ',surround:'包囲500 / '}[superAttackLocal]):superGuardLocal?'超ガード ':'ロケ花 ')+ready;b.classList.toggle('active',superAttackLocal==='rapid'&&rapidOn);if(superAttackLocal==='rapid')b.setAttribute('aria-pressed',String(rapidOn));else b.removeAttribute('aria-pressed');if(b.textContent!==label)b.textContent=label;}
- for(const row of document.querySelectorAll('.rocketControlRow')){row.hidden=quietRoom(currentVariant)||!rocketSlotsLocal.length&&!rocketAutoVisible;row.classList.toggle('singleRocketControl',!rocketSlotsLocal.length||!rocketAutoVisible||!!superAttackLocal);}
- for(const b of document.querySelectorAll('.rocketAutoAction')){b.hidden=quietRoom(currentVariant)||!rocketAutoVisible||!!superAttackLocal;b.disabled=!!timeState||!rocketSlotsLocal.length||rocketVolleyLocal===0||rocketPending||dead||transitioning||!online;b.setAttribute('aria-pressed',String(rocketAutoLocal));const label='フルオート '+(rocketAutoLocal?'ON':'OFF');if(b.textContent!==label)b.textContent=label;}
+ for(const b of document.querySelectorAll('.rocketAction')){const ready=rocketSlotsLocal.filter(t=>t<=now).length;b.hidden=currentVariant===6||!rocketSlotsLocal.length;const required=superAttackLocal==='surround'?500:superAttackLocal==='volley'?200:1;b.disabled=timeAffected()||(!superAttackLocal&&(!ready||rocketVolleyLocal===0))||(superAttackLocal==='rapid'?rapidPending:ready<required||rocketPending)||dead||transitioning||!online;const label=(superAttackLocal?({rapid:'連射 '+(rapidOn?'ON':'OFF')+' / ',volley:'一斉200 / ',surround:'包囲500 / '}[superAttackLocal]):superGuardLocal?'超ガード ':([7,8].includes(currentVariant)?'管理ロケ花 ':'ロケ花 '))+ready;b.classList.toggle('active',superAttackLocal==='rapid'&&rapidOn);if(superAttackLocal==='rapid')b.setAttribute('aria-pressed',String(rapidOn));else b.removeAttribute('aria-pressed');if(b.textContent!==label)b.textContent=label;}
+ for(const row of document.querySelectorAll('.rocketControlRow')){row.hidden=currentVariant===6||!rocketSlotsLocal.length&&!rocketAutoVisible;row.classList.toggle('singleRocketControl',!rocketSlotsLocal.length||!rocketAutoVisible||!!superAttackLocal);}
+ for(const b of document.querySelectorAll('.rocketAutoAction')){b.hidden=currentVariant===6||!rocketAutoVisible||!!superAttackLocal;b.disabled=!!timeState||!rocketSlotsLocal.length||rocketVolleyLocal===0||rocketPending||dead||transitioning||!online;b.setAttribute('aria-pressed',String(rocketAutoLocal));const label='フルオート '+(rocketAutoLocal?'ON':'OFF');if(b.textContent!==label)b.textContent=label;}
  if(!effectRoot)return;effectRoot.visible=!transitioning;
  const T=THREE,lightCandidates=[];glowCount=0;let massCount=0;
  const hasMass=[...shotObjects.values()].some(q=>q.rocket);
