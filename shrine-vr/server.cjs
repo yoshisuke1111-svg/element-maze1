@@ -276,7 +276,7 @@ function questSnapshot(v,now){
  shots:v===8?(questRun.shots||[]).map(s=>({id:s.id,kind:s.kind,pos:s.pos,vel:s.vel,reflected:s.reflected})):[],enemies:v===8?questEnemies().map(e=>({id:e.id,type:e.type,hp:Math.ceil(e.hp),maxHP:e.maxHP,pos:e.pos,yaw:e.yaw,beam:e.beam,flash:e.flashUntil>now})):[]};
 }
 function questDamagePlayer(p,amount,now){
- if(!p||p.deadUntil||p.invincible||p.immuneUntil>now)return;
+ if(!p||p.deadUntil||p.immuneUntil>now)return;
  p.hp=Math.max(0,playerHP(p)-Math.max(1,amount-questProfile(p).stats.defense));p.healAfter=now+HP_REGEN_DELAY;
  if(p.hp<=0)killInRoom(p,now);
 }
@@ -875,7 +875,7 @@ function roomSnapshot(now){
  const ts=stopFor(world.variant),visualNow=now;
  return {quest:world.variant===7||world.variant===8?questSnapshot(world.variant,now):null,testBot:world.variant===5?testBotControlSnapshot():null,enemies:world.variant===3?partygoers.map(e=>({id:e.id,pos:e.pos,yaw:e.yaw,moving:e.moving,chase:e.chase,stunned:e.stun>visualNow})):[],variant:world.variant,revision:roomRevision,bits:roomBits.join(''),shifts:roomShiftCount,passageShifts:passageShiftCount,shots:fireworks.map(q=>({id:q.id,owner:q.owner,pos:q.pos,vel:q.vel,at:q.at,explodeAt:q.explodeAt,bounces:q.bounces||0,bouncePos:q.bouncePos||null,bounceAt:q.bounceAt||0,rocket:q.rocket===true,massRocket:q.massRocket===true,frozenAt:ts&&stopRate(ts,now)===0?now:0})),events:roomEvents.filter(e=>visualNow-e.at<18000)};
 }
-function killInRoom(p,now){if(p.invincible===true||p.deadUntil||p.immuneUntil>now)return null;if(p.accountId)p.deaths=(p.deaths||0)+1;p.hp=0;p.healAfter=0;resetBlast(p);p.flyEnabled=false;p.fly=false;p.deadUntil=now+2600;p.rapidEnabled=false;if(timeScales.get(p.variant)?.owner===p.id)timeScales.delete(p.variant);p.seat=null;p.throwAt=0;p.releaseAt=0;p.pendingThrows=[];if(rocketSlots(p).length)p.rocketSlots=newRocketSlots(p,now+2600);p.running=false;p.walking=false;if(p.accountId){p.lastStable={variant:p.variant,pos:mapSpawn(p.variant)};queueProfile(p,true);}return {id:p.id,pos:[p.pos[0],Math.max(.05,p.pos[1]-1.65),p.pos[2]]};}
+function killInRoom(p,now){if((p.variant!==8&&p.invincible===true)||p.deadUntil||p.immuneUntil>now)return null;if(p.accountId)p.deaths=(p.deaths||0)+1;p.hp=0;p.healAfter=0;resetBlast(p);p.flyEnabled=false;p.fly=false;p.deadUntil=now+2600;p.rapidEnabled=false;if(timeScales.get(p.variant)?.owner===p.id)timeScales.delete(p.variant);p.seat=null;p.throwAt=0;p.releaseAt=0;p.pendingThrows=[];if(rocketSlots(p).length)p.rocketSlots=newRocketSlots(p,now+2600);p.running=false;p.walking=false;if(p.accountId){p.lastStable={variant:p.variant,pos:mapSpawn(p.variant)};queueProfile(p,true);}return {id:p.id,pos:[p.pos[0],Math.max(.05,p.pos[1]-1.65),p.pos[2]]};}
 function explodeRoom(q,now,people,rects,hit){
  if(q.exploded)return;q.exploded=true;deflectFireworks(q,now,rects);
  if(world.variant===8){questExplosion(q,hit,now,rects);roomEvents.push({id:++gameSeq,at:now,pos:q.pos.slice(),victims:[],massRocket:q.massRocket===true});if(roomEvents.length>48)roomEvents.splice(0,roomEvents.length-48);return;}
@@ -1262,6 +1262,7 @@ function tickBackrooms(now=Date.now()){
   if(world.variant===8&&!p.bot&&p.deadUntil&&p.deadUntil<=now){p.hp=1;if(beginTravel(p,7,now,mapSpawn(7),'quest-death')){p.life=(p.life||0)+1;questSave(p);}continue;}
   if(!p.bot&&p.deadUntil&&p.deadUntil<=now){p.deadUntil=0;resetHealth(p);p.life=(p.life||0)+1;p.pos=indoor(world.variant)?brSpawn(p,people,now):mapSpawn(world.variant);p.immuneUntil=now+3200;p.fly=false;p.walking=false;p.running=false;}
   const healthDt=Math.min(.6,Math.max(0,(ts?(p.id===ts.owner?elapsed:elapsed-lost):elapsed*actorScale(p))/1000));tickHealth(p,now,healthDt);
+  if(world.variant===8){p.releaseAt=0;p.pendingThrows=[];}
   if(p.releaseAt&&now>=p.releaseAt&&!p.deadUntil){p.releaseAt=0;launchRoom(p,now,p.normalAim);p.normalAim=null;}
   if(!p.deadUntil&&p.pendingThrows?.length){const future=[];for(const aim of p.pendingThrows){if(aim.at<=now)launchRoom(p,now,aim);else future.push(aim);}p.pendingThrows=future;}
  }
@@ -1269,7 +1270,7 @@ function tickBackrooms(now=Date.now()){
  if(indoor(world.variant)){shiftRooms(now,people);const steps=Math.max(1,Math.ceil(dt/.10));for(let i=0;i<steps;i++)tickPartygoers(now,dt/steps,people);}
  const rects=brRects();
  if(world.variant===5){for(const bot of testBots){const botDt=Math.min(.6,Math.max(0,(ts?elapsed-lost:elapsed*actorScale(bot))/1000));if(!ts||botDt>0)testBotStep(bot,testBots.find(q=>q!==bot),rects,now,botDt);}}
- if(!ts){const fighters=people.filter(testBotCombatAllowed);for(const p of fighters)tickSuperGuard(p,rects,now);for(const p of fighters)tickAutoRockets(p,fighters,rects,now);for(const p of fighters)tickRapidAttack(p,rects,now);}
+ if(!ts&&world.variant!==8){const fighters=people.filter(testBotCombatAllowed);for(const p of fighters)tickSuperGuard(p,rects,now);for(const p of fighters)tickAutoRockets(p,fighters,rects,now);for(const p of fighters)tickRapidAttack(p,rects,now);}
  const steps=Math.max(1,Math.ceil(dt/.10)),stepDt=dt/steps;
  for(let step=0;step<steps;step++){
  const live=[];
@@ -1858,7 +1859,7 @@ function handleV2(s,res,route){
  if(actorStop&&route!=='/api/presence-v2'&&route!=='/api/voice-v2'&&(actor.id!==actorStop.owner||route==='/api/bell-v2'||route==='/api/rebuild-v2')){reply(res,423,{error:'time stopped'});return;}
  if(route==='/api/voice-v2'){const p=sessionsV2.get(token);if(!p){reply(res,403,{error:'join first'});return;}voiceCommand(p,s,res,now);return;}
  if(route==='/api/quest-v2'){handleQuest(actor,s,res,now);return;}
- if(route==='/api/firework-v2'){const p=sessionsV2.get(token);if(!p){reply(res,403,{error:'join first'});return;}if(![0,2,3,4,5,6,7,8].includes(p.variant)||quietRoom(p.variant)||!travelReady(p,now)||(!combatRoom(p.variant)&&s.rocket!==true)){reply(res,409,{error:'not available'});return;}withRoom(p.variant,()=>roomCommand(p,s,res,now));return;}
+ if(route==='/api/firework-v2'){const p=sessionsV2.get(token);if(!p){reply(res,403,{error:'join first'});return;}if(![0,2,3,4,5,6,7,8].includes(p.variant)||p.variant===8||quietRoom(p.variant)||!travelReady(p,now)||(!combatRoom(p.variant)&&s.rocket!==true)){reply(res,409,{error:'not available'});return;}withRoom(p.variant,()=>roomCommand(p,s,res,now));return;}
  if(route==='/api/bell-v2'){
   const p=sessionsV2.get(token);if(!p){reply(res,403,{error:'join first'});return;}
   if(!travelReady(p,now)||!bellReach(p)){reply(res,409,{error:'not near bell'});return;}
