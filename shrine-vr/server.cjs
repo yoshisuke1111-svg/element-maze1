@@ -33,7 +33,10 @@ function floorFallPosition(f,now){
 }
 let travelSeq=0,timeStopSeq=0;const timeStops=new Map(),timeStepLoss=new Map(),timeCooldowns=new Map(),TIME_RAMP_MS=1500,TIME_STOP_MS=10000,TIME_STOP_COOLDOWN=10000;
 const TEST_HALF=150,TEST_CEILING=18;
-function mapSpawn(v){return v===5?[0,1.65,45]:v===4?[0,1.65,83]:v===2||v===3?[-3.5,1.65,-3.5]:[0,1.65,64];}
+const EXTRA_ROOM_SPECS={6:{half:24,ceiling:8,spawn:[0,1.65,16]},7:{half:60,ceiling:18,spawn:[0,1.65,48]}};
+function quietRoom(v){return v===6||v===7;}
+function extraRoomSpec(v){return EXTRA_ROOM_SPECS[v]||null;}
+function mapSpawn(v){return quietRoom(v)?extraRoomSpec(v).spawn.slice():v===5?[0,1.65,45]:v===4?[0,1.65,83]:v===2||v===3?[-3.5,1.65,-3.5]:[0,1.65,64];}
 function travelReady(p,now){return !!p?.ready&&!!p.travel&&now>=p.travel.startsAt+p.travel.duration;}
 
 const PLAYER_MAX_HP=200,ROCKET_HIT_HP=40,ROCKET_DAMAGE_RADIUS=2.15,ROCKET_PUSH_RADIUS=3.2,HP_REGEN_DELAY=10000,HP_REGEN_RATE=20;
@@ -200,7 +203,7 @@ function testBotCommand(p,s,now){
 
 function initializeTravel(p){resetHealth(p);p.variant=0;p.pos=mapSpawn(0);p.yaw=0;p.pitch=0;p.ready=false;p.travel={variant:0,fromVariant:0,revision:++travelSeq,startsAt:0,duration:0,arrival:p.pos.slice(),reason:'join'};}
 function beginTravel(p,target,now,arrival=mapSpawn(target),reason='admin'){
- if(stopFor(p.variant)||stopFor(target)||![0,2,3,4,5].includes(target)||p.variant===target||p.travel?.startsAt>0&&now<p.travel.startsAt+p.travel.duration)return false;
+ if(stopFor(p.variant)||stopFor(target)||![0,2,3,4,5,6,7].includes(target)||p.variant===target||p.travel?.startsAt>0&&now<p.travel.startsAt+p.travel.duration)return false;
  // Walk-through entrances switch directly. Only code-directed travel fractures the world.
  const from=p.variant,instant=reason!=='admin',startsAt=instant?now:now+450,duration=instant?0:8400;
  p.travel={variant:target,fromVariant:from,revision:++travelSeq,startsAt,duration,arrival:arrival.slice(),reason};
@@ -364,7 +367,7 @@ function brFeatureDefs(){
 function indoor(v){return v===2||v===3;}
 function combatRoom(v){return indoor(v)||v===5;}
 const TEST_RECTS=[{x:-150.25,z:0,hx:.25,hz:150.5,top:TEST_CEILING},{x:150.25,z:0,hx:.25,hz:150.5,top:TEST_CEILING},{x:0,z:-150.25,hx:150.5,hz:.25,top:TEST_CEILING},{x:0,z:150.25,hx:150.5,hz:.25,top:TEST_CEILING}];
-function combatCeiling(v){return v===5?TEST_CEILING:BR_CEILING;}
+function combatCeiling(v){return quietRoom(v)?extraRoomSpec(v).ceiling:v===5?TEST_CEILING:BR_CEILING;}
 function funLayout(){
  const walls=[],tables=[],chairs=[],H=BR_CEILING;
  const wall=(x,z,hx,hz)=>walls.push({x,z,hx,hz,top:H});
@@ -572,13 +575,19 @@ function rocketGround(x,z,v){
  return h;
 }
 function effectPositionOK(p,v){
+ if(quietRoom(v)){const r=extraRoomSpec(v);return Array.isArray(p)&&p.length===3&&p.every(Number.isFinite)&&Math.abs(p[0])<r.half&&Math.abs(p[2])<r.half&&p[1]>=.1&&p[1]<=r.ceiling;}
  if(v===5)return Array.isArray(p)&&p.length===3&&p.every(Number.isFinite)&&Math.abs(p[0])<TEST_HALF&&Math.abs(p[2])<TEST_HALF&&p[1]>=.1&&p[1]<=TEST_CEILING;
  if(indoor(v))return brPositionOK(p);
  return Array.isArray(p)&&p.length===3&&p.every(Number.isFinite)&&Math.abs(p[0])<1000&&Math.abs(p[2])<1000&&Math.abs(p[1])<10000;
 }
 const TEST_PARTITION={x:0,z:0,hx:150,hz:.28,top:TEST_CEILING};
-function brRects(variant=world.variant){if(variant===5)return testPartitionClosed()?TEST_RECTS.concat(TEST_PARTITION):TEST_RECTS;if(variant===0&&fusumaClosed)return outdoorRects.get(0).concat(FUSUMA);return outdoorRects.get(variant)||(variant===3?FUN_STATIC:BR_STATIC.concat(BR_FEATURES.map((f,i)=>f.positions[roomBits[i]])));}
-function roomActive(now){return [0,2,3,4,5].includes(world.variant)&&now>=world.startsAt+world.duration;}
+function extraRoomRects(v){
+ const {half:h,ceiling:top}=extraRoomSpec(v),p=h+.25;
+ return [{x:-p,z:0,hx:.25,hz:h+.5,top},{x:p,z:0,hx:.25,hz:h+.5,top},{x:0,z:-p,hx:h+.5,hz:.25,top},{x:0,z:p,hx:h+.5,hz:.25,top}];
+}
+const EXTRA_ROOM_RECTS=new Map([6,7].map(v=>[v,extraRoomRects(v)]));
+function brRects(variant=world.variant){if(quietRoom(variant))return EXTRA_ROOM_RECTS.get(variant);if(variant===5)return testPartitionClosed()?TEST_RECTS.concat(TEST_PARTITION):TEST_RECTS;if(variant===0&&fusumaClosed)return outdoorRects.get(0).concat(FUSUMA);return outdoorRects.get(variant)||(variant===3?FUN_STATIC:BR_STATIC.concat(BR_FEATURES.map((f,i)=>f.positions[roomBits[i]])));}
+function roomActive(now){return [0,2,3,4,5,6,7].includes(world.variant)&&now>=world.startsAt+world.duration;}
 function brSpawn(p,people=[],now=Date.now(),random=Math.random){
  const rects=brRects(),death=p?.pos||[-3.5,1.65,-3.5],previous=p?.lastSpawn||death;
  const alive=people.filter(other=>other!==p&&!other.deadUntil&&brPositionOK(other.pos));
@@ -663,7 +672,7 @@ function tickPartygoers(now,dt,people){
 }
 // Independent physics state for the two indoor worlds. All uses of the
 // context are synchronous; no await or callbacks can interleave the swap.
-const roomStates=new Map([0,2,3,4,5].map(v=>[v,{shiftAt:BR_FEATURES.map(()=>0),roomShiftCount:0,passageShiftCount:0,roomBits:BR_FEATURES.map(()=>0),roomRevision:0,roomEvents:[],fireworks:[],nextShift:0,shiftCursor:0,gameSeq:0,lastGameTick:0,partygoers:[]}]));
+const roomStates=new Map([0,2,3,4,5,6,7].map(v=>[v,{shiftAt:BR_FEATURES.map(()=>0),roomShiftCount:0,passageShiftCount:0,roomBits:BR_FEATURES.map(()=>0),roomRevision:0,roomEvents:[],fireworks:[],nextShift:0,shiftCursor:0,gameSeq:0,lastGameTick:0,partygoers:[]}]));
 function captureRoom(){return {shiftAt,roomShiftCount,passageShiftCount,roomBits,roomRevision,roomEvents,fireworks,nextShift,shiftCursor,gameSeq,lastGameTick,partygoers};}
 function loadRoom(c){({shiftAt,roomShiftCount,passageShiftCount,roomBits,roomRevision,roomEvents,fireworks,nextShift,shiftCursor,gameSeq,lastGameTick,partygoers}=c);}
 function withRoom(v,fn){
@@ -1047,6 +1056,10 @@ function tickBackrooms(now=Date.now()){
  if(!roomActive(now))return;
  const people=[...sessionsV2.values()].filter(p=>p.variant===world.variant&&travelReady(p,now)&&now-p.seen<TTL&&p.pos&&effectPositionOK(p.pos,world.variant));
  const humans=people.slice();
+ if(quietRoom(world.variant)){
+  for(const p of people){const rate=ts?(p.id===ts.owner?elapsed:elapsed-lost):elapsed*actorScale(p);tickHealth(p,now,Math.min(.6,Math.max(0,rate/1000)));}
+  fireworks=[];roomEvents=[];return;
+ }
  if(world.variant===5){if(!humans.length){testBots=[];testBattleWinner=null;testBattlePhase='setup';fireworks=[];roomEvents=[];return;}people.push(...getTestBots(now,humans[0]));}
  for(const p of people){
   if(!testBotCombatAllowed(p)||ts&&dt<=1e-8&&p.id!==ts.owner)continue;
@@ -1079,6 +1092,7 @@ function tickBackrooms(now=Date.now()){
  if(world.variant===5)finishTestBattle();
 }
 function teleportInside(v,x,z){
+ if(quietRoom(v)){const h=extraRoomSpec(v).half-.35;return Math.abs(x)<h&&Math.abs(z)<h;}
  if(v===5)return Math.abs(x)<TEST_HALF-.35&&Math.abs(z)<TEST_HALF-.35;
  if(v===0)return x>=-68.6&&x<=68.6&&z>=-68.6&&z<=71.6&&(Math.hypot((x-25)/9.4,(z-19)/6.5)>=1.035||Math.abs(x-25)<=10.35&&Math.abs(z-19)<=1.3);
  if(indoor(v))return Math.abs(x)<BR_HALF-.35&&Math.abs(z)<BR_HALF-.35;
@@ -1273,16 +1287,16 @@ function voiceCommand(p,s,res,now){
 
 
 function safeProfilePosition(v,pos){
- return [0,2,3,4,5].includes(v)&&effectPositionOK(pos,v)&&teleportInside(v,pos[0],pos[2])&&pos[1]>=.9&&pos[1]<=(indoor(v)?2.9:18);
+ return [0,2,3,4,5,6,7].includes(v)&&effectPositionOK(pos,v)&&teleportInside(v,pos[0],pos[2])&&pos[1]>=.9&&pos[1]<=(indoor(v)?2.9:18);
 }
 const jsonObject=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
 function decodeProfile(row){try{return jsonObject(JSON.parse(row.profile_json));}catch{return {};}}
 function snapshotProfile(p){
- const v=[0,2,3,4,5].includes(p.variant)?p.variant:0,stable=p.lastStable,point=stable?.variant===v&&safeProfilePosition(v,stable.pos)?stable.pos:mapSpawn(v);
+ const v=[0,2,3,4,5,6,7].includes(p.variant)?p.variant:0,stable=p.lastStable,point=stable?.variant===v&&safeProfilePosition(v,stable.pos)?stable.pos:mapSpawn(v);
  return {version:1,avatar:validAvatar(p.avatar)?cleanAvatar(p.avatar):null,variant:v,pos:point.slice(),secretMenu:p.secretMenu===true,hp:Math.ceil(playerHP(p)),
   permissions:{map:p.mapEnabled===true,fly:p.flyEnabled===true,timeStop:p.timeStopEnabled===true,timeScale:p.timeScaleEnabled===true,timeIndividual:p.timeIndividualEnabled===true,invincible:p.invincible===true,speed:p.speedMultiplier===3?3:p.speedMultiplier===2?2:1,teleport:p.teleportEnabled===true,rocket:normalRocketEnabled(p),superGuard:p.superGuard===true,superAttack:attackMode(p.superAttack),autoDisplay:p.rocketAutoVisible===true,miko:p.miko===true},
   rocketConfig:{orbit:rocketOrbitCount(p),volley:rocketConfigured(p)?rocketVolleyCount(p):null,refill:rocketRefillMode(p.rocketRefill)},inventory:jsonObject(p.inventory),abilities:jsonObject(p.abilities),achievements:jsonObject(p.achievements),
-  visited:[...new Set((p.visited||[v]).filter(x=>[0,2,3,4,5].includes(x)))],
+  visited:[...new Set((p.visited||[v]).filter(x=>[0,2,3,4,5,6,7].includes(x)))],
   stats:{deaths:Math.max(0,p.deaths||0),playMs:Math.max(0,Math.floor(p.playMs||0))}};
 }
 function queueProfile(p,force=false){
@@ -1308,7 +1322,7 @@ function accountInfo(p){return {id:p.accountId,name:p.name,savedAt:p.savedAt||0,
 function restoreAccount(row,token,now){
  const data=decodeProfile(row),perm=jsonObject(data.permissions),stats=jsonObject(data.stats);
  const p={id:row.id,accountId:row.id,accountHash:row.login_hash,accountExpires:Number(row.login_expires),name:row.name,seen:now,last:0,life:0,deadUntil:0,immuneUntil:now+3200,throwAt:0,releaseAt:0,pendingThrows:[],cooldown:0,fireworkParty:false};
- initializeTravel(p);if(Number.isFinite(data.hp)&&data.hp>0){p.hp=Math.min(PLAYER_MAX_HP,data.hp);if(p.hp<PLAYER_MAX_HP)p.healAfter=now+HP_REGEN_DELAY;}const v=[0,2,3,4,5].includes(data.variant)?data.variant:0;
+ initializeTravel(p);if(Number.isFinite(data.hp)&&data.hp>0){p.hp=Math.min(PLAYER_MAX_HP,data.hp);if(p.hp<PLAYER_MAX_HP)p.healAfter=now+HP_REGEN_DELAY;}const v=[0,2,3,4,5,6,7].includes(data.variant)?data.variant:0;
  p.variant=v;p.pos=safeProfilePosition(v,data.pos)?data.pos.slice():mapSpawn(v);p.lastStable={variant:v,pos:p.pos.slice()};
  p.travel={variant:v,fromVariant:v,revision:++travelSeq,startsAt:0,duration:0,arrival:p.pos.slice(),reason:'join'};
  p.avatar=validAvatar(data.avatar)?cleanAvatar(data.avatar):null;
@@ -1321,7 +1335,7 @@ function restoreAccount(row,token,now){
  p.rocketAutoVisible=perm.autoDisplay===true;p.rocketAuto=false;
  p.miko=perm.miko===true&&![...sessionsV2.values()].some(q=>q.accountId!==p.accountId&&q.miko);
  p.inventory=jsonObject(data.inventory);p.abilities=jsonObject(data.abilities);p.achievements=jsonObject(data.achievements);
- p.visited=[...new Set([...(Array.isArray(data.visited)?data.visited.filter(x=>[0,2,3,4,5].includes(x)):[]),v])];
+ p.visited=[...new Set([...(Array.isArray(data.visited)?data.visited.filter(x=>[0,2,3,4,5,6,7].includes(x)):[]),v])];
  p.deaths=Number.isSafeInteger(stats.deaths)?Math.max(0,stats.deaths):0;p.playMs=Number.isSafeInteger(stats.playMs)?Math.max(0,stats.playMs):0;
  p.savedProfile=row.profile_json;p.savedAt=Number(row.updated_at)||now;p.lastSaveAttempt=now-Math.floor(Math.random()*15000);
  sessionsV2.set(token,p);return p;
@@ -1645,7 +1659,7 @@ function handleV2(s,res,route){
  const actor=sessionsV2.get(token),actorStop=actor&&stopFor(actor.variant);
  if(actorStop&&route!=='/api/presence-v2'&&route!=='/api/voice-v2'&&(actor.id!==actorStop.owner||route==='/api/bell-v2'||route==='/api/rebuild-v2')){reply(res,423,{error:'time stopped'});return;}
  if(route==='/api/voice-v2'){const p=sessionsV2.get(token);if(!p){reply(res,403,{error:'join first'});return;}voiceCommand(p,s,res,now);return;}
- if(route==='/api/firework-v2'){const p=sessionsV2.get(token);if(!p){reply(res,403,{error:'join first'});return;}if(![0,2,3,4,5].includes(p.variant)||!travelReady(p,now)||(!combatRoom(p.variant)&&s.rocket!==true)){reply(res,409,{error:'not available'});return;}withRoom(p.variant,()=>roomCommand(p,s,res,now));return;}
+ if(route==='/api/firework-v2'){const p=sessionsV2.get(token);if(!p){reply(res,403,{error:'join first'});return;}if(![0,2,3,4,5,6,7].includes(p.variant)||quietRoom(p.variant)||!travelReady(p,now)||(!combatRoom(p.variant)&&s.rocket!==true)){reply(res,409,{error:'not available'});return;}withRoom(p.variant,()=>roomCommand(p,s,res,now));return;}
  if(route==='/api/bell-v2'){
   const p=sessionsV2.get(token);if(!p){reply(res,403,{error:'join first'});return;}
   if(!travelReady(p,now)||!bellReach(p)){reply(res,409,{error:'not near bell'});return;}
@@ -1686,6 +1700,8 @@ function handleV2(s,res,route){
   // Test space has no portal, no public menu shortcut, and only self-directed code entry/exit.
   const testTarget=codeMatches(s.code,process.env.SHRINE_TEST_CODE||'テストプレイ部屋')?5:p.variant===5&&codeMatches(s.code,process.env.SHRINE_TEST_EXIT_CODE||'テストプレイ終了')?0:-1;
   if(testTarget>=0){const moved=adminMove(p,{scope:'self'},testTarget,now);reply(res,200,{action:'world',...moved,serverTime:now});return;}
+  const extraTarget=codeMatches(s.code,process.env.SHRINE_MODEL_ROOM_CODE||'モデル確認部屋')?6:codeMatches(s.code,process.env.SHRINE_QUEST_ROOM_CODE||'討伐依頼部屋')?7:(p.variant===6&&codeMatches(s.code,process.env.SHRINE_MODEL_EXIT_CODE||'モデル確認終了')||p.variant===7&&codeMatches(s.code,process.env.SHRINE_QUEST_EXIT_CODE||'討伐依頼終了'))?0:-1;
+  if(extraTarget>=0){const moved=adminMove(p,{scope:'self'},extraTarget,now);reply(res,200,{action:'world',...moved,serverTime:now});return;}
   const shortcuts={garden:0,backrooms:2,fun:3,twilight:4};const target=Object.hasOwn(shortcuts,shortcut)?shortcuts[shortcut]:codeMatches(s.code,process.env.SHRINE_GARDEN_CODE)?0:codeMatches(s.code,process.env.SHRINE_REBUILD_CODE)?0:codeMatches(s.code,process.env.SHRINE_BACKROOM_CODE)?2:codeMatches(s.code,process.env.SHRINE_FUN_CODE)?3:codeMatches(s.code,process.env.SHRINE_TWILIGHT_CODE)?4:-1;
   if(target<0){reply(res,403,{error:'code rejected'});return;}
   const result=adminMove(p,s,target,now);
@@ -1699,7 +1715,7 @@ function handleV2(s,res,route){
  const ts=stopFor(p.variant),affected=!!ts&&p.id!==ts.owner,frozen=affected&&stopRate(ts,now)===0;
  const previousSeen=p.seen,previousAvatar=JSON.stringify(p.avatar||null),ready=frozen?(travelReady(p,now)||(!p.ready&&p.travel.duration===0&&acceptTravelState(p,s,now))):acceptTravelState(p,s,now),variant=p.variant;
  const acceptPos=!frozen&&ready&&!p.deadUntil&&(s.life===undefined||s.life===p.life||!p.pos);
- if(acceptPos){if(variant===5)s={...s,pos:[Math.max(-149.7,Math.min(149.7,s.pos[0])),Math.max(1.65,Math.min(TEST_CEILING-.23,s.pos[1])),Math.max(-149.7,Math.min(149.7,testPartitionClosed()?testPartitionZ(p.pos?.[2]??s.pos[2],s.pos[2]):s.pos[2]))]};const blocked=fusumaClosed&&variant===0&&!(p.flyEnabled&&s.fly)&&brRayRect(p.pos,s.pos,FUSUMA,.24)!==null;if(!blocked){if(!affected&&actorScale(p)<1&&p.pos){const real=Math.max(0,Math.min(1500,now-(p.last||now))),cap=.04+real*(p.blastUntil>now?.033:.017)*actorScale(p),d=s.pos.map((x,i)=>x-p.pos[i]),len=Math.hypot(...d);p.pos=len>cap?p.pos.map((x,i)=>x+d[i]*cap/len):s.pos;}else if(affected&&p.pos){const real=Math.max(0,Math.min(650,now-(p.last||now))),elapsed=Math.max(0,real-(lostTime(ts,now)-lostTime(ts,now-real))),cap=.20+elapsed*(p.blastUntil>now?.033:.018),d=s.pos.map((x,i)=>x-p.pos[i]),len=Math.hypot(...d);p.pos=len>cap?p.pos.map((x,i)=>x+d[i]*cap/len):s.pos;}else p.pos=s.pos;}p.yaw=s.yaw;p.pitch=s.pitch;}
+ if(acceptPos){if(quietRoom(variant)){const r=extraRoomSpec(variant),lim=r.half-.30;s={...s,pos:[Math.max(-lim,Math.min(lim,s.pos[0])),Math.max(1.65,Math.min(r.ceiling-.23,s.pos[1])),Math.max(-lim,Math.min(lim,s.pos[2]))]};}if(variant===5)s={...s,pos:[Math.max(-149.7,Math.min(149.7,s.pos[0])),Math.max(1.65,Math.min(TEST_CEILING-.23,s.pos[1])),Math.max(-149.7,Math.min(149.7,testPartitionClosed()?testPartitionZ(p.pos?.[2]??s.pos[2],s.pos[2]):s.pos[2]))]};const blocked=fusumaClosed&&variant===0&&!(p.flyEnabled&&s.fly)&&brRayRect(p.pos,s.pos,FUSUMA,.24)!==null;if(!blocked){if(!affected&&actorScale(p)<1&&p.pos){const real=Math.max(0,Math.min(1500,now-(p.last||now))),cap=.04+real*(p.blastUntil>now?.033:.017)*actorScale(p),d=s.pos.map((x,i)=>x-p.pos[i]),len=Math.hypot(...d);p.pos=len>cap?p.pos.map((x,i)=>x+d[i]*cap/len):s.pos;}else if(affected&&p.pos){const real=Math.max(0,Math.min(650,now-(p.last||now))),elapsed=Math.max(0,real-(lostTime(ts,now)-lostTime(ts,now-real))),cap=.20+elapsed*(p.blastUntil>now?.033:.018),d=s.pos.map((x,i)=>x-p.pos[i]),len=Math.hypot(...d);p.pos=len>cap?p.pos.map((x,i)=>x+d[i]*cap/len):s.pos;}else p.pos=s.pos;}p.yaw=s.yaw;p.pitch=s.pitch;}
  if(!frozen&&ready){
   p.seat=acceptShrineSeat(p,s,variant,variant);
   if(p.seat!==null){const q=shrineSeat(p.seat,variant);p.pos=[q.x,q.eye,q.z];}
@@ -1710,7 +1726,7 @@ function handleV2(s,res,route){
  if(p.accountId&&!frozen){if(ready)p.playMs=(p.playMs||0)+Math.max(0,Math.min(2000,now-previousSeen)-(affected?lostTime(ts,now)-lostTime(ts,previousSeen):0));if(acceptPos&&p.variant===variant&&!p.deadUntil&&!p.fly&&!p.floorFall&&p.seat==null&&safeProfilePosition(variant,p.pos))p.lastStable={variant,pos:p.pos.slice()};queueProfile(p,previousAvatar!==JSON.stringify(p.avatar));}
  const all=[...sessionsV2.values()],visible=travelReady(p,now)?all.filter(x=>x!==p&&x.variant===p.variant&&travelReady(x,now)):[];
  const roster=rosterFor(p,now);
- reply(res,200,{token:id,timeStop:stopState(p),timeScale:scaleSnapshot(p),account:p.accountId?accountInfo(p):null,miko:p.miko===true,players:[...(p.variant===5&&travelReady(p,now)?getTestBots(now,p).map(publicV2):[]),...visible.map(publicV2)],count:all.length,roomCount:visible.length+1,roster,world:p.travel,fusuma:{closed:fusumaClosed},noclipFloor:p.variant===0?{day:floorDay(now),id:dailyFloor(now).id}:null,bell:travelReady(p,now)&&p.variant===0?shrineBell:null,pondFeed:travelReady(p,now)&&p.variant===0?pondFeed:null,party:false,serverTime:now,self:{...abilitySnapshot(p),yaw:p.yaw,pitch:p.pitch,seat:p.seat,floorFall:p.floorFall||null,life:p.life||0,deadUntil:p.deadUntil||0,pos:p.pos,throwAt:p.throwAt||0,cooldown:p.cooldown||0,immuneUntil:p.immuneUntil||0},room:travelReady(p,now)&&[0,2,3,4,5].includes(p.variant)?withRoom(p.variant,()=>roomSnapshot(now)):null});
+ reply(res,200,{token:id,timeStop:stopState(p),timeScale:scaleSnapshot(p),account:p.accountId?accountInfo(p):null,miko:p.miko===true,players:[...(p.variant===5&&travelReady(p,now)?getTestBots(now,p).map(publicV2):[]),...visible.map(publicV2)],count:all.length,roomCount:visible.length+1,roster,world:p.travel,fusuma:{closed:fusumaClosed},noclipFloor:p.variant===0?{day:floorDay(now),id:dailyFloor(now).id}:null,bell:travelReady(p,now)&&p.variant===0?shrineBell:null,pondFeed:travelReady(p,now)&&p.variant===0?pondFeed:null,party:false,serverTime:now,self:{...abilitySnapshot(p),yaw:p.yaw,pitch:p.pitch,seat:p.seat,floorFall:p.floorFall||null,life:p.life||0,deadUntil:p.deadUntil||0,pos:p.pos,throwAt:p.throwAt||0,cooldown:p.cooldown||0,immuneUntil:p.immuneUntil||0},room:travelReady(p,now)&&[0,2,3,4,5,6,7].includes(p.variant)?withRoom(p.variant,()=>roomSnapshot(now)):null});
 }
 const server=http.createServer((req,res)=>{
  const route=(req.url||'/').split('?')[0];
@@ -1737,7 +1753,7 @@ const server=http.createServer((req,res)=>{
  }catch(e){reply(res,400,{error:'bad request'});}});
 });
 const accountTimer=setInterval(()=>{const now=Date.now();retryAccountSaves(now);for(const [k,v] of authAttempts)if(now-v.start>60000)authAttempts.delete(k);},5000);accountTimer.unref();
-const gameTimer=setInterval(()=>{const now=Date.now();syncTimeStops(now);syncTimeScales(now);for(const [id,at] of timeCooldowns)if(at<=now)timeCooldowns.delete(id);for(const v of [0,2,3,4,5])withRoom(v,()=>tickBackrooms(now));},50);gameTimer.unref();
+const gameTimer=setInterval(()=>{const now=Date.now();syncTimeStops(now);syncTimeScales(now);for(const [id,at] of timeCooldowns)if(at<=now)timeCooldowns.delete(id);for(const v of [0,2,3,4,5,6,7])withRoom(v,()=>tickBackrooms(now));},50);gameTimer.unref();
 server.requestTimeout=10000;server.headersTimeout=10000;
 if(require.main===module)server.listen(PORT,'0.0.0.0',()=>console.log('Shrine VR listening on '+PORT));
 module.exports={server,validState,prune,sessions};
