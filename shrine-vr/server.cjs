@@ -34,13 +34,43 @@ function floorFallPosition(f,now){
 let travelSeq=0,timeStopSeq=0;const timeStops=new Map(),timeStepLoss=new Map(),timeCooldowns=new Map(),TIME_RAMP_MS=1500,TIME_STOP_MS=10000,TIME_STOP_COOLDOWN=10000;
 function mapSpawn(v){return v===4?[0,1.65,83]:v===2||v===3?[-3.5,1.65,-3.5]:[0,1.65,64];}
 function travelReady(p,now){return !!p?.ready&&!!p.travel&&now>=p.travel.startsAt+p.travel.duration;}
-function initializeTravel(p){p.variant=0;p.pos=mapSpawn(0);p.yaw=0;p.pitch=0;p.ready=false;p.travel={variant:0,fromVariant:0,revision:++travelSeq,startsAt:0,duration:0,arrival:p.pos.slice(),reason:'join'};}
+
+const PLAYER_MAX_HP=200,ROCKET_HIT_HP=40,ROCKET_DAMAGE_RADIUS=2.15,ROCKET_PUSH_RADIUS=3.2,HP_REGEN_DELAY=10000,HP_REGEN_RATE=20;
+let blastEpochSeq=0;
+function playerHP(p){return Number.isFinite(p.hp)?Math.max(0,Math.min(PLAYER_MAX_HP,p.hp)):PLAYER_MAX_HP;}
+function resetBlast(p){p.blastEpoch=++blastEpochSeq;p.blastTotal=[0,0,0];p.blastUntil=0;}
+function resetHealth(p){p.hp=PLAYER_MAX_HP;p.healAfter=0;resetBlast(p);}
+function combatSnapshot(p){return {hp:Math.ceil(playerHP(p)),maxHP:PLAYER_MAX_HP,blastEpoch:p.blastEpoch||0,blastTotal:p.blastTotal||[0,0,0]};}
+function rocketBlast(p,q,now,direct,center,dist){
+ if(p.deadUntil||p.immuneUntil>now)return null;
+ const damage=direct?ROCKET_HIT_HP:Math.max(0,Math.round(ROCKET_HIT_HP*(1-dist/ROCKET_DAMAGE_RADIUS)));
+ if(damage>0&&!p.invincible){
+  p.hp=Math.max(0,playerHP(p)-damage);p.healAfter=now+HP_REGEN_DELAY;
+  if(p.hp<=0)return killInRoom(p,now);
+ }
+ // Each game blast contributes an independent velocity impulse. Cumulative
+ // delivery prevents missed or duplicate impulses between presence snapshots.
+ const strength=direct?1:Math.max(0,1-dist/ROCKET_PUSH_RADIUS);
+ if(strength<=0)return null;
+ const d=center.map((v,i)=>v-q.pos[i]),len=Math.hypot(...d),dir=len>.015?d.map(v=>v/len):[0,1,0];
+ const impulse=[dir[0]*7.6*strength,(dir[1]*6.2+3.1)*strength,dir[2]*7.6*strength];
+ if(!p.blastEpoch)resetBlast(p);
+ p.blastTotal=p.blastTotal.map((v,i)=>v+impulse[i]);p.blastUntil=now+2400;p.seat=null;
+ return null;
+}
+function tickHealth(p,now,dt){
+ if(p.deadUntil||!Number.isFinite(p.hp)||p.hp>=PLAYER_MAX_HP||now<(p.healAfter||0))return;
+ const healingDt=Math.min(Math.max(0,dt),Math.max(0,(now-(p.healAfter||0))/1000));
+ p.hp=Math.min(PLAYER_MAX_HP,p.hp+HP_REGEN_RATE*healingDt);
+}
+
+function initializeTravel(p){resetHealth(p);p.variant=0;p.pos=mapSpawn(0);p.yaw=0;p.pitch=0;p.ready=false;p.travel={variant:0,fromVariant:0,revision:++travelSeq,startsAt:0,duration:0,arrival:p.pos.slice(),reason:'join'};}
 function beginTravel(p,target,now,arrival=mapSpawn(target),reason='admin'){
  if(stopFor(p.variant)||stopFor(target)||![0,2,3,4].includes(target)||p.variant===target||p.travel?.startsAt>0&&now<p.travel.startsAt+p.travel.duration)return false;
  // Walk-through entrances switch directly. Only code-directed travel fractures the world.
  const from=p.variant,instant=reason!=='admin',startsAt=instant?now:now+450,duration=instant?0:8400;
  p.travel={variant:target,fromVariant:from,revision:++travelSeq,startsAt,duration,arrival:arrival.slice(),reason};
- p.rapidEnabled=false;if(timeScales.get(p.variant)?.owner===p.id)timeScales.delete(p.variant);p.variant=target;p.pos=arrival.slice();p.lastStable={variant:target,pos:p.pos.slice()};p.ready=false;p.portalLock=startsAt+duration+1600;
+ p.rapidEnabled=false;resetBlast(p);if(timeScales.get(p.variant)?.owner===p.id)timeScales.delete(p.variant);p.variant=target;p.pos=arrival.slice();p.lastStable={variant:target,pos:p.pos.slice()};p.ready=false;p.portalLock=startsAt+duration+1600;
  Object.assign(p,{seat:null,flyEnabled:false,floorFall:null,deadUntil:0,throwAt:0,releaseAt:0,pendingThrows:[],normalAim:null,cooldown:0,immuneUntil:startsAt+duration+3200,running:false,walking:false,fly:false,lastSpawn:null,voiceUntil:0,voiceMic:false,voiceInbox:[],voiceSeen:new Map()});
  if(p.accountId){p.visited=[...new Set([...(p.visited||[]),target])];queueProfile(p,true);}
  return true;
@@ -113,7 +143,7 @@ function pondTarget(p,yaw=0){
 }
 function acceptShrineSeat(p,s,variant,actualVariant){
  const q=shrineSeat(s.seat,variant);
- if(!q||actualVariant!==variant||p.deadUntil||s.fly||s.walking||Math.hypot(s.pos[0]-q.x,s.pos[2]-q.z)>1.75||Array.from(sessionsV2.values()).some(o=>o!==p&&o.variant===variant&&o.seat===q.id))return null;
+ if(!q||actualVariant!==variant||p.deadUntil||p.blastUntil>Date.now()||s.fly||s.walking||Math.hypot(s.pos[0]-q.x,s.pos[2]-q.z)>1.75||Array.from(sessionsV2.values()).some(o=>o!==p&&o.variant===variant&&o.seat===q.id))return null;
  return q.id;
 }
 function acceptPondFeed(p,s,variant,actualVariant,now){
@@ -506,14 +536,18 @@ function roomSnapshot(now){
  const ts=stopFor(world.variant),visualNow=now;
  return {enemies:world.variant===3?partygoers.map(e=>({id:e.id,pos:e.pos,yaw:e.yaw,moving:e.moving,chase:e.chase,stunned:e.stun>visualNow})):[],variant:world.variant,revision:roomRevision,bits:roomBits.join(''),shifts:roomShiftCount,passageShifts:passageShiftCount,shots:fireworks.map(q=>({id:q.id,owner:q.owner,pos:q.pos,vel:q.vel,at:q.at,explodeAt:q.explodeAt,bounces:q.bounces||0,bouncePos:q.bouncePos||null,bounceAt:q.bounceAt||0,rocket:q.rocket===true,massRocket:q.massRocket===true,frozenAt:ts&&stopRate(ts,now)===0?now:0})),events:roomEvents.filter(e=>visualNow-e.at<18000)};
 }
-function killInRoom(p,now){if(p.invincible===true||p.deadUntil||p.immuneUntil>now)return null;if(p.accountId)p.deaths=(p.deaths||0)+1;p.flyEnabled=false;p.fly=false;p.deadUntil=now+2600;p.rapidEnabled=false;if(timeScales.get(p.variant)?.owner===p.id)timeScales.delete(p.variant);p.seat=null;p.throwAt=0;p.releaseAt=0;p.pendingThrows=[];if(rocketSlots(p).length)p.rocketSlots=newRocketSlots(p,now+2600);p.running=false;p.walking=false;if(p.accountId){p.lastStable={variant:p.variant,pos:mapSpawn(p.variant)};queueProfile(p,true);}return {id:p.id,pos:[p.pos[0],Math.max(.05,p.pos[1]-1.65),p.pos[2]]};}
+function killInRoom(p,now){if(p.invincible===true||p.deadUntil||p.immuneUntil>now)return null;if(p.accountId)p.deaths=(p.deaths||0)+1;p.hp=0;p.healAfter=0;resetBlast(p);p.flyEnabled=false;p.fly=false;p.deadUntil=now+2600;p.rapidEnabled=false;if(timeScales.get(p.variant)?.owner===p.id)timeScales.delete(p.variant);p.seat=null;p.throwAt=0;p.releaseAt=0;p.pendingThrows=[];if(rocketSlots(p).length)p.rocketSlots=newRocketSlots(p,now+2600);p.running=false;p.walking=false;if(p.accountId){p.lastStable={variant:p.variant,pos:mapSpawn(p.variant)};queueProfile(p,true);}return {id:p.id,pos:[p.pos[0],Math.max(.05,p.pos[1]-1.65),p.pos[2]]};}
 function explodeRoom(q,now,people,rects,hit){
  if(q.exploded)return;q.exploded=true;deflectFireworks(q,now,rects);
  if(world.variant===3)for(const e of partygoers)if(Math.hypot(e.pos[0]-q.pos[0],e.pos[2]-q.pos[2])<2.8&&brClear(q.pos,[e.pos[0],1,e.pos[2]],rects)){e.stun=now+6000;e.chase=false;e.path=[];e.next=0;}
  const victims=[];for(const p of people){
-  if(p.invincible===true||p.deadUntil||p.immuneUntil>now||!effectPositionOK(p.pos,world.variant))continue;
-  const center=[p.pos[0],p.pos[1]-.65,p.pos[2]];
-  if(p===hit||(brDistance(center,q.pos)<2.15&&brClear(q.pos,center,rects))){const victim=killInRoom(p,now);if(victim)victims.push(victim);}
+  if(p.deadUntil||p.immuneUntil>now||!effectPositionOK(p.pos,world.variant))continue;
+  const center=[p.pos[0],p.pos[1]-.65,p.pos[2]],distance=brDistance(center,q.pos),direct=p===hit;
+  if(q.rocket){
+   if(direct||(distance<ROCKET_PUSH_RADIUS&&brClear(q.pos,center,rects))){
+    const victim=rocketBlast(p,q,now,direct,center,distance);if(victim)victims.push(victim);
+   }
+  }else if(!p.invincible&&(direct||(distance<2.15&&brClear(q.pos,center,rects)))){const victim=killInRoom(p,now);if(victim)victims.push(victim);}
  }
  roomEvents.push({id:++gameSeq,at:now,pos:q.pos.slice(),victims,massRocket:q.massRocket===true});
  if(roomEvents.length>48)roomEvents.splice(0,roomEvents.length-48);
@@ -794,7 +828,8 @@ function tickBackrooms(now=Date.now()){
  const people=[...sessionsV2.values()].filter(p=>p.variant===world.variant&&travelReady(p,now)&&now-p.seen<TTL&&p.pos&&effectPositionOK(p.pos,world.variant));
  for(const p of people){
   if(ts&&dt<=1e-8&&p.id!==ts.owner)continue;
-  if(p.deadUntil&&p.deadUntil<=now){p.deadUntil=0;p.life=(p.life||0)+1;p.pos=indoor(world.variant)?brSpawn(p,people,now):mapSpawn(world.variant);p.immuneUntil=now+3200;p.fly=false;p.walking=false;p.running=false;}
+  if(p.deadUntil&&p.deadUntil<=now){p.deadUntil=0;resetHealth(p);p.life=(p.life||0)+1;p.pos=indoor(world.variant)?brSpawn(p,people,now):mapSpawn(world.variant);p.immuneUntil=now+3200;p.fly=false;p.walking=false;p.running=false;}
+  const healthDt=Math.min(.6,Math.max(0,(ts?(p.id===ts.owner?elapsed:elapsed-lost):elapsed*actorScale(p))/1000));tickHealth(p,now,healthDt);
   if(p.releaseAt&&now>=p.releaseAt&&!p.deadUntil){p.releaseAt=0;launchRoom(p,now,p.normalAim);p.normalAim=null;}
   if(!p.deadUntil&&p.pendingThrows?.length){const future=[];for(const aim of p.pendingThrows){if(aim.at<=now)launchRoom(p,now,aim);else future.push(aim);}p.pendingThrows=future;}
  }
@@ -1016,7 +1051,7 @@ const jsonObject=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
 function decodeProfile(row){try{return jsonObject(JSON.parse(row.profile_json));}catch{return {};}}
 function snapshotProfile(p){
  const v=[0,2,3,4].includes(p.variant)?p.variant:0,stable=p.lastStable,point=stable?.variant===v&&safeProfilePosition(v,stable.pos)?stable.pos:mapSpawn(v);
- return {version:1,avatar:validAvatar(p.avatar)?cleanAvatar(p.avatar):null,variant:v,pos:point.slice(),secretMenu:p.secretMenu===true,
+ return {version:1,avatar:validAvatar(p.avatar)?cleanAvatar(p.avatar):null,variant:v,pos:point.slice(),secretMenu:p.secretMenu===true,hp:Math.ceil(playerHP(p)),
   permissions:{map:p.mapEnabled===true,fly:p.flyEnabled===true,timeStop:p.timeStopEnabled===true,timeScale:p.timeScaleEnabled===true,timeIndividual:p.timeIndividualEnabled===true,invincible:p.invincible===true,speed:p.speedMultiplier===3?3:p.speedMultiplier===2?2:1,teleport:p.teleportEnabled===true,rocket:normalRocketEnabled(p),superGuard:p.superGuard===true,superAttack:attackMode(p.superAttack),autoDisplay:p.rocketAutoVisible===true,miko:p.miko===true},
   rocketConfig:{orbit:rocketOrbitCount(p),volley:rocketConfigured(p)?rocketVolleyCount(p):null,refill:rocketRefillMode(p.rocketRefill)},inventory:jsonObject(p.inventory),abilities:jsonObject(p.abilities),achievements:jsonObject(p.achievements),
   visited:[...new Set((p.visited||[v]).filter(x=>[0,2,3,4].includes(x)))],
@@ -1045,7 +1080,7 @@ function accountInfo(p){return {id:p.accountId,name:p.name,savedAt:p.savedAt||0,
 function restoreAccount(row,token,now){
  const data=decodeProfile(row),perm=jsonObject(data.permissions),stats=jsonObject(data.stats);
  const p={id:row.id,accountId:row.id,accountHash:row.login_hash,accountExpires:Number(row.login_expires),name:row.name,seen:now,last:0,life:0,deadUntil:0,immuneUntil:now+3200,throwAt:0,releaseAt:0,pendingThrows:[],cooldown:0,fireworkParty:false};
- initializeTravel(p);const v=[0,2,3,4].includes(data.variant)?data.variant:0;
+ initializeTravel(p);if(Number.isFinite(data.hp)&&data.hp>0){p.hp=Math.min(PLAYER_MAX_HP,data.hp);if(p.hp<PLAYER_MAX_HP)p.healAfter=now+HP_REGEN_DELAY;}const v=[0,2,3,4].includes(data.variant)?data.variant:0;
  p.variant=v;p.pos=safeProfilePosition(v,data.pos)?data.pos.slice():mapSpawn(v);p.lastStable={variant:v,pos:p.pos.slice()};
  p.travel={variant:v,fromVariant:v,revision:++travelSeq,startsAt:0,duration:0,arrival:p.pos.slice(),reason:'join'};
  p.avatar=validAvatar(data.avatar)?cleanAvatar(data.avatar):null;
@@ -1068,7 +1103,7 @@ async function resumeAccount(token,now,resetArrival=false){
  const existing=sessionsV2.get(token);
  if(existing?.accountId&&existing.accountExpires>now){
   if(existing.authChanging)return {status:409};
-  if(resetArrival&&!stopFor(existing.variant)){existing.ready=false;existing.travel={variant:existing.variant,fromVariant:existing.variant,revision:++travelSeq,startsAt:0,duration:0,arrival:(existing.lastStable?.variant===existing.variant?existing.lastStable.pos:mapSpawn(existing.variant)).slice(),reason:'join'};existing.pos=existing.travel.arrival.slice();existing.rocketAuto=false;existing.rapidEnabled=false;existing.seat=null;existing.floorFall=null;existing.seen=now;}
+  if(resetArrival&&!stopFor(existing.variant)){existing.ready=false;existing.travel={variant:existing.variant,fromVariant:existing.variant,revision:++travelSeq,startsAt:0,duration:0,arrival:(existing.lastStable?.variant===existing.variant?existing.lastStable.pos:mapSpawn(existing.variant)).slice(),reason:'join'};existing.pos=existing.travel.arrival.slice();resetBlast(existing);existing.rocketAuto=false;existing.rapidEnabled=false;existing.seat=null;existing.floorFall=null;existing.seen=now;}
   return {status:200,p:existing};
  }
  if(existing){await queueProfile(existing,true);sessionsV2.delete(token);}
@@ -1162,7 +1197,7 @@ async function handleAccount(s,res){
 function playerAbilities(p){
  return {map:p.mapEnabled===true,fly:p.flyEnabled===true,timeStop:p.timeStopEnabled===true,timeScale:p.timeScaleEnabled===true,timeIndividual:p.timeIndividualEnabled===true,invincible:p.invincible===true,speed2:p.speedMultiplier===2,speed3:p.speedMultiplier===3,teleport:p.teleportEnabled===true,rocket:normalRocketEnabled(p),superGuard:p.superGuard===true,superAttack:attackMode(p.superAttack),attackRapid:p.superAttack==='rapid',attackVolley:p.superAttack==='volley',attackSurround:p.superAttack==='surround',rocketAutoDisplay:p.rocketAutoVisible===true,avatar:p.miko===true,...rocketConfigState(p)};
 }
-function abilitySnapshot(p){return {...playerAbilities(p),secretMenu:p.secretMenu===true,rapidOn:p.superAttack==='rapid'&&p.rapidEnabled===true,timeReadyAt:timeCooldowns.get(p.id)||0,rocketSlots:rocketSlots(p),rocketStarts:rocketStarts(p),rocketAuto:p.rocketAuto===true,rocketAutoVisible:p.rocketAutoVisible===true};}
+function abilitySnapshot(p){return {...playerAbilities(p),...combatSnapshot(p),secretMenu:p.secretMenu===true,rapidOn:p.superAttack==='rapid'&&p.rapidEnabled===true,timeReadyAt:timeCooldowns.get(p.id)||0,rocketSlots:rocketSlots(p),rocketStarts:rocketStarts(p),rocketAuto:p.rocketAuto===true,rocketAutoVisible:p.rocketAutoVisible===true};}
 function rosterFor(p,now){return [...sessionsV2.values()].filter(q=>q!==p).map(q=>({id:q.id,name:q.name||'',variant:q.variant,model:q.avatar?.model??0,miko:q.miko===true,moving:!travelReady(q,now),...(p.secretMenu?{abilities:playerAbilities(q)}:{})}));}
 function applyAdminAbility(p,s,ability,now){
  const selection=operationTargets(p,s);if(!selection)return {status:400,error:'invalid target'};
@@ -1235,7 +1270,7 @@ function rocketConfigCommand(p,s,now){
  }
  return {status:200,body:{action:'rocketConfig',orbit,volley,refill:command.refill,affected,skipped,scope:selection.scope,self:abilitySnapshot(p),roster:rosterFor(p,now),serverTime:now}};
 }
-function publicV2(p){return {id:p.id,name:p.name||'',pos:p.pos,yaw:p.yaw,pitch:p.pitch,walking:p.walking,fly:p.fly,avatar:{...p.avatar,miko:p.miko===true},variant:p.variant,seat:Number.isInteger(p.seat)?p.seat:null,dead:!!p.deadUntil,running:p.running===true,speedMultiplier:p.speedMultiplier===3?3:p.speedMultiplier===2?2:1,throwAt:p.throwAt||0,scaleOffset:p.scaleOffset||0,scaleRate:actorScale(p),fireworkParty:false,superGuard:p.superGuard===true,superAttack:attackMode(p.superAttack),rocketSlots:rocketSlots(p),rocketStarts:rocketStarts(p),rocketRefill:rocketRefillMode(p.rocketRefill)};}
+function publicV2(p){return {id:p.id,name:p.name||'',pos:p.pos,yaw:p.yaw,pitch:p.pitch,walking:p.walking,fly:p.fly,avatar:{...p.avatar,miko:p.miko===true},variant:p.variant,seat:Number.isInteger(p.seat)?p.seat:null,hp:Math.ceil(playerHP(p)),maxHP:PLAYER_MAX_HP,dead:!!p.deadUntil,running:p.running===true,speedMultiplier:p.speedMultiplier===3?3:p.speedMultiplier===2?2:1,throwAt:p.throwAt||0,scaleOffset:p.scaleOffset||0,scaleRate:actorScale(p),fireworkParty:false,superGuard:p.superGuard===true,superAttack:attackMode(p.superAttack),rocketSlots:rocketSlots(p),rocketStarts:rocketStarts(p),rocketRefill:rocketRefillMode(p.rocketRefill)};}
 
 
 function shiftTimer(o,key,delta){if(Number.isFinite(o[key])&&o[key]>0)o[key]+=delta;}
@@ -1258,7 +1293,7 @@ function scaleSnapshot(p){
 function shiftScalePlayer(p,delta,now){
  if(!delta)return;
  p.scaleOffset=(p.scaleOffset||0)+delta;
- for(const k of ['deadUntil','immuneUntil','throwAt','releaseAt','cooldown','rocketLast','rocketAutoNext','guardNext','attackNext','portalLock'])shiftTimer(p,k,delta);
+ for(const k of ['deadUntil','immuneUntil','throwAt','releaseAt','cooldown','rocketLast','rocketAutoNext','guardNext','attackNext','portalLock','healAfter','blastUntil'])shiftTimer(p,k,delta);
  if(Array.isArray(p.rocketSlots))p.rocketSlots=p.rocketSlots.map(t=>t>0?t+delta:t);
  if(Array.isArray(p.rocketStarts))p.rocketStarts=p.rocketStarts.map(t=>t>0?t+delta:t);
  for(const a of p.pendingThrows||[])shiftTimer(a,'at',delta);
@@ -1346,7 +1381,7 @@ function syncTimeStops(now){
    }
    for(const p of sessionsV2.values()){
     if(p.variant!==v||p.id===ts.owner)continue;
-    for(const k of ['deadUntil','immuneUntil','throwAt','releaseAt','cooldown','rocketLast','rocketAutoNext','guardNext','attackNext','portalLock'])shiftTimer(p,k,delta);
+    for(const k of ['deadUntil','immuneUntil','throwAt','releaseAt','cooldown','rocketLast','rocketAutoNext','guardNext','attackNext','portalLock','healAfter','blastUntil'])shiftTimer(p,k,delta);
     if(Array.isArray(p.rocketSlots))p.rocketSlots=p.rocketSlots.map(t=>t>0?t+delta:t);
     if(Array.isArray(p.rocketStarts))p.rocketStarts=p.rocketStarts.map(t=>t>0?t+delta:t);
     for(const a of p.pendingThrows||[])shiftTimer(a,'at',delta);
@@ -1408,7 +1443,7 @@ function handleV2(s,res,route){
    if(!travelReady(p,now)||p.deadUntil||p.floorFall||!validAim(s.aim)||!effectPositionOK(p.pos,p.variant)){reply(res,409,{error:'warp unavailable'});return;}
    const target=withRoom(p.variant,()=>teleportDestination(p,s.aim,s.sight));
    if(!target){reply(res,409,{error:'no safe destination'});return;}
-   p.pos=target;p.seat=null;p.life=(p.life||0)+1;p.walking=false;p.running=false;p.fly=false;p.flyEnabled=false;p.portalLock=now+500;p.lastStable={variant:p.variant,pos:p.pos.slice()};queueProfile(p,true);
+   p.pos=target;p.seat=null;resetBlast(p);p.life=(p.life||0)+1;p.walking=false;p.running=false;p.fly=false;p.flyEnabled=false;p.portalLock=now+500;p.lastStable={variant:p.variant,pos:p.pos.slice()};queueProfile(p,true);
    reply(res,200,{action:'warp',pos:target,life:p.life,readyAt:now+1200,serverTime:now});return;
   }
   const directCode=typeof s.code==='string'?s.code.normalize('NFKC'):'';
@@ -1432,7 +1467,7 @@ function handleV2(s,res,route){
  const ts=stopFor(p.variant),affected=!!ts&&p.id!==ts.owner,frozen=affected&&stopRate(ts,now)===0;
  const previousSeen=p.seen,previousAvatar=JSON.stringify(p.avatar||null),ready=frozen?(travelReady(p,now)||(!p.ready&&p.travel.duration===0&&acceptTravelState(p,s,now))):acceptTravelState(p,s,now),variant=p.variant;
  const acceptPos=!frozen&&ready&&!p.deadUntil&&(s.life===undefined||s.life===p.life||!p.pos);
- if(acceptPos){const blocked=fusumaClosed&&variant===0&&!(p.flyEnabled&&s.fly)&&brRayRect(p.pos,s.pos,FUSUMA,.24)!==null;if(!blocked){if(!affected&&actorScale(p)<1&&p.pos){const real=Math.max(0,Math.min(1500,now-(p.last||now))),cap=.04+real*.017*actorScale(p),d=s.pos.map((x,i)=>x-p.pos[i]),len=Math.hypot(...d);p.pos=len>cap?p.pos.map((x,i)=>x+d[i]*cap/len):s.pos;}else if(affected&&p.pos){const real=Math.max(0,Math.min(650,now-(p.last||now))),elapsed=Math.max(0,real-(lostTime(ts,now)-lostTime(ts,now-real))),cap=.20+elapsed*.018,d=s.pos.map((x,i)=>x-p.pos[i]),len=Math.hypot(...d);p.pos=len>cap?p.pos.map((x,i)=>x+d[i]*cap/len):s.pos;}else p.pos=s.pos;}p.yaw=s.yaw;p.pitch=s.pitch;}
+ if(acceptPos){const blocked=fusumaClosed&&variant===0&&!(p.flyEnabled&&s.fly)&&brRayRect(p.pos,s.pos,FUSUMA,.24)!==null;if(!blocked){if(!affected&&actorScale(p)<1&&p.pos){const real=Math.max(0,Math.min(1500,now-(p.last||now))),cap=.04+real*(p.blastUntil>now?.033:.017)*actorScale(p),d=s.pos.map((x,i)=>x-p.pos[i]),len=Math.hypot(...d);p.pos=len>cap?p.pos.map((x,i)=>x+d[i]*cap/len):s.pos;}else if(affected&&p.pos){const real=Math.max(0,Math.min(650,now-(p.last||now))),elapsed=Math.max(0,real-(lostTime(ts,now)-lostTime(ts,now-real))),cap=.20+elapsed*(p.blastUntil>now?.033:.018),d=s.pos.map((x,i)=>x-p.pos[i]),len=Math.hypot(...d);p.pos=len>cap?p.pos.map((x,i)=>x+d[i]*cap/len):s.pos;}else p.pos=s.pos;}p.yaw=s.yaw;p.pitch=s.pitch;}
  if(!frozen&&ready){
   p.seat=acceptShrineSeat(p,s,variant,variant);
   if(p.seat!==null){const q=shrineSeat(p.seat,variant);p.pos=[q.x,q.eye,q.z];}
