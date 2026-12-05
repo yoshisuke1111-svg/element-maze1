@@ -67,7 +67,7 @@ function rocketBlast(p,q,now,direct,center,dist){
  return null;
 }
 function tickHealth(p,now,dt){
- if(p.bot||p.deadUntil||!Number.isFinite(p.hp)||p.hp>=maxHP(p)||now<(p.healAfter||0))return;
+ if(p.variant===7||p.variant===8||p.bot||p.deadUntil||!Number.isFinite(p.hp)||p.hp>=maxHP(p)||now<(p.healAfter||0))return;
  const healingDt=Math.min(Math.max(0,dt),Math.max(0,(now-(p.healAfter||0))/1000));
  p.hp=Math.min(maxHP(p),p.hp+HP_REGEN_RATE*healingDt);
 }
@@ -208,7 +208,57 @@ function testBotCommand(p,s,now){
 const EASY_QUESTS=[[10,0,0],[0,10,0],[0,0,10],[3,5,5],[6,6,6]];
 const QUEST_TYPES=['slime','eye','crystal'];
 const QUEST_STATS={slime:{hp:50,def:3},eye:{hp:60,def:1},crystal:{hp:100,def:5}};
-let questRun=null,questSequence=0;
+const QUEST_EXP={slime:1,eye:2,crystal:3};
+const QUEST_WEAPONS={sword:{price:5,damage:25,delay:650,range:2.55},bow:{price:8,damage:30,delay:900,range:32},magic:{price:10,damage:38,delay:1200,range:25}};
+const QUEST_STATIONS={accept:[0,40],shop:[-12,40],forge:[12,40],train:[0,29]};
+let questRun=null,questSequence=0,questShotSeq=0;
+function questProfile(p){
+ p.inventory=p.inventory||{};
+ if(!p.inventory.questRpg||p.inventory.questRpg.version!==1)p.inventory.questRpg={version:1,gold:0,exp:0,potions:1,weapon:'sword',owned:{sword:0},stats:{attack:0,defense:0,speed:0}};
+ return p.inventory.questRpg;
+}
+function questState(p){
+ if(p.variant!==7&&p.variant!==8)return null;
+ const q=questProfile(p);return {...q,owned:{...q.owned},stats:{...q.stats},swingAt:p.questSwingAt||0,shotAt:p.questShotAt||0};
+}
+function questSave(p){if(p.accountId)queueProfile(p,true);}
+function questNear(p,station){const a=QUEST_STATIONS[station];return p.variant===7&&Math.hypot(p.pos[0]-a[0],p.pos[2]-a[1])<=5.5;}
+function questWeapon(p){return QUEST_WEAPONS[questProfile(p).weapon]||QUEST_WEAPONS.sword;}
+function questPower(p){const q=questProfile(p);return questWeapon(p).damage+4*(q.owned[q.weapon]||0)+2*q.stats.attack;}
+function questCooldown(p){return Math.max(250,Math.round(questWeapon(p).delay/(1+questProfile(p).stats.speed*.08)));}
+function questAutoSword(p,now){
+ if(p.deadUntil||p.rocketAutoPaused||p.rapidPaused||questProfile(p).weapon!=='sword'||now<(p.questMeleeNext||0)||Math.abs(p.pos[1]-1.65)>1.5)return;
+ const hit=questEnemies().filter(e=>Math.hypot(e.pos[0]-p.pos[0],e.pos[2]-p.pos[2])<=2.55).sort((a,b)=>Math.hypot(a.pos[0]-p.pos[0],a.pos[2]-p.pos[2])-Math.hypot(b.pos[0]-p.pos[0],b.pos[2]-p.pos[2]))[0];
+ if(!hit)return;p.questMeleeNext=now+questCooldown(p);p.questSwingAt=now;questDamage(hit,questPower(p),'melee',p,now);
+}
+function questFire(p,aim,now){
+ const kind=questProfile(p).weapon,w=questWeapon(p);if(kind==='sword'||!validAim(aim)||now<(p.questMeleeNext||0))return false;
+ p.questMeleeNext=now+questCooldown(p);p.questShotAt=now;
+ const d=[-Math.sin(aim.yaw)*Math.cos(aim.pitch),Math.sin(aim.pitch),-Math.cos(aim.yaw)*Math.cos(aim.pitch)],speed=kind==='bow'?23:15;
+ questRun.shots.push({id:'qshot-'+(++questShotSeq),kind,owner:p.id,pos:[p.pos[0]+d[0]*.4,p.pos[1]-.15+d[1]*.4,p.pos[2]+d[2]*.4],vel:d.map(x=>x*speed),raw:questPower(p),until:now+1000*w.range/speed,reflected:false});return true;
+}
+function questShotTick(now,dt,people){
+ if(!questRun||!questRun.shots)return;
+ const keep=[];
+ for(const s of questRun.shots){
+  if(now>=s.until)continue;const a=s.pos,b=a.map((x,i)=>x+s.vel[i]*dt),d=b.map((x,i)=>x-a[i]),len2=d.reduce((n,x)=>n+x*x,0)||1;
+  let best=null,bt=2;
+  const test=(obj,center,r)=>{const t=Math.max(0,Math.min(1,center.reduce((n,x,i)=>n+(x-a[i])*d[i],0)/len2));if(t<bt&&Math.hypot(...center.map((x,i)=>x-a[i]-d[i]*t))<=r){best=obj;bt=t;}};
+  if(s.reflected){const p=people.find(x=>x.id===s.owner&&!x.deadUntil);if(p)test(p,[p.pos[0],p.pos[1]-.55,p.pos[2]],.72);}
+  else for(const e of questEnemies())test(e,[e.pos[0],e.type==='slime'?.55:1.18,e.pos[2]],e.type==='slime'?.7:.8);
+  if(best){
+   s.pos=a.map((x,i)=>x+d[i]*bt);const owner=people.find(x=>x.id===s.owner);
+   if(s.reflected){questDamagePlayer(best,s.raw,now);continue;}
+   if(best.type==='crystal'&&Math.random()<.8){
+    best.flashUntil=now+350;if(!owner)continue;
+    const v=[owner.pos[0]-s.pos[0],owner.pos[1]-.55-s.pos[1],owner.pos[2]-s.pos[2]],n=Math.hypot(...v)||1,sp=Math.hypot(...s.vel);s.vel=v.map(x=>x/n*sp);s.reflected=true;s.until=now+3500;keep.push(s);continue;
+   }
+   questDamage(best,s.raw,'remote',owner,now,true);continue;
+  }
+  s.pos=b;if(Math.abs(b[0])<39.8&&Math.abs(b[2])<39.8&&b[1]>.05&&b[1]<11.9)keep.push(s);
+ }
+ if(questRun)questRun.shots=questRun.completed?[]:keep;
+}
 function questPeople(){return [...sessionsV2.values()].filter(p=>p.variant===8);}
 function questEnemies(){return questRun?questRun.enemies.filter(e=>e.hp>0):[];}
 function newQuest(index,now){
@@ -217,24 +267,24 @@ function newQuest(index,now){
   const type=QUEST_TYPES[kind],stats=QUEST_STATS[type],i=enemies.length,a=i*Math.PI*2/total+.21,r=12+(i%3)*3.4;
   enemies.push({id:'quest-'+(++questSequence),type,hp:stats.hp,maxHP:stats.hp,def:stats.def,pos:[Math.cos(a)*r,0,Math.sin(a)*r-5],yaw:0,next:now+1000+(i%5)*260,phase:0,beam:null,beamUntil:0,beamTick:0,beamAngle:0,beamPitch:0,flashUntil:0});
  }
- return {number:index,total,enemies,completed:false,startedAt:now};
+ return {number:index,total,enemies,shots:[],completed:false,startedAt:now};
 }
 function questSnapshot(v,now){
  if(!questRun)return null;
  const left=QUEST_TYPES.map(type=>questRun.enemies.filter(e=>e.type===type&&e.hp>0).length);
  return {number:questRun.number,total:questRun.total,left,completed:questRun.completed,players:questPeople().length,
- enemies:v===8?questEnemies().map(e=>({id:e.id,type:e.type,hp:Math.ceil(e.hp),maxHP:e.maxHP,pos:e.pos,yaw:e.yaw,beam:e.beam,flash:e.flashUntil>now})):[]};
+ shots:v===8?(questRun.shots||[]).map(s=>({id:s.id,kind:s.kind,pos:s.pos,vel:s.vel,reflected:s.reflected})):[],enemies:v===8?questEnemies().map(e=>({id:e.id,type:e.type,hp:Math.ceil(e.hp),maxHP:e.maxHP,pos:e.pos,yaw:e.yaw,beam:e.beam,flash:e.flashUntil>now})):[]};
 }
 function questDamagePlayer(p,amount,now){
  if(!p||p.deadUntil||p.invincible||p.immuneUntil>now)return;
- p.hp=Math.max(0,playerHP(p)-amount);p.healAfter=now+HP_REGEN_DELAY;
+ p.hp=Math.max(0,playerHP(p)-Math.max(1,amount-questProfile(p).stats.defense));p.healAfter=now+HP_REGEN_DELAY;
  if(p.hp<=0)killInRoom(p,now);
 }
 function questDamage(e,raw,kind,p,now,force=false){
  if(!e||e.hp<=0)return false;
- if(!force&&e.type==='crystal'&&Math.random()<.2){e.flashUntil=now+350;if(kind==='remote')questDamagePlayer(p,raw,now);return false;}
- e.hp=Math.max(0,e.hp-Math.max(1,raw-e.def));if(e.hp<=0)e.beam=null;
- if(questRun&&!questEnemies().length)questRun.completed=true;
+ if(!force&&e.type==='crystal'&&Math.random()<.8){e.flashUntil=now+350;if(kind==='remote')questDamagePlayer(p,raw,now);return false;}
+ e.hp=Math.max(0,e.hp-Math.max(1,raw-e.def));if(e.hp<=0){e.beam=null;if(p){questProfile(p).exp+=QUEST_EXP[e.type]||0;questSave(p);}}
+ if(questRun&&!questRun.completed&&!questEnemies().length){questRun.completed=true;for(const member of questPeople()){if(!member.deadUntil){questProfile(member).gold+=questRun.number+10;questSave(member);}}}
  return true;
 }
 function questExplosion(q,hit,now,rects){
@@ -252,7 +302,7 @@ function questExplosion(q,hit,now,rects){
 function questReflect(q,e,now){
  if(e.type!=='crystal')return false;
  q.questCrystalChecked=true;
- if(Math.random()>=.2)return false;
+ if(Math.random()>=.8)return false;
  const p=questPeople().find(p=>p.id===q.owner);
  if(!p)return false;
  e.flashUntil=now+350;q.questReflect=p.id;q.owner='quest-reflect:'+e.id;q.autoKey=null;q.homingKey='p:'+p.id;q.surround=false;q.surroundTarget=null;q.guardIntercept=false;q.questCrystalChecked=false;q.at=now;q.explodeAt=now+4000;
@@ -263,6 +313,8 @@ function questTick(now,dt,people){
  if(!questRun)return;
  if(!questPeople().length){questRun=null;return;}
  if(questRun.completed||dt<=0)return;
+ for(const p of people){if(questRun.completed)break;questAutoSword(p,now);}
+ questShotTick(now,dt,people);if(questRun.completed)return;
  const targets=people.filter(p=>!p.deadUntil&&p.immuneUntil<=now);
  for(const e of questEnemies()){
   if(e.type==='crystal')continue;
@@ -290,30 +342,54 @@ function questTick(now,dt,people){
  }
 }
 function handleQuest(p,s,res,now){
- if(!p||!travelReady(p,now)||stopFor(p.variant)){reply(res,409,{error:'not available'});return;}
- if(s.action==='return'){
-  const target=p.variant===8?7:p.variant===7?0:-1;
-  if(target<0||!beginTravel(p,target,now,mapSpawn(target),'quest-return')){reply(res,409,{error:'return unavailable'});return;}
+ if(!p||!travelReady(p,now)||stopFor(p.variant)||![7,8].includes(p.variant)||p.deadUntil){reply(res,409,{error:'not available'});return;}
+ const q=questProfile(p),a=s.action,key=typeof s.number==='string'?s.number:'';
+ const done=(data={})=>{questSave(p);reply(res,200,{...data,rpg:questState(p),hp:Math.ceil(playerHP(p)),serverTime:now});};
+ const fail=(error='not available',code=400)=>reply(res,code,{error});
+ if(a==='return'){
+  const target=p.variant===8?7:0;
+  if(!beginTravel(p,target,now,mapSpawn(target),'quest-return'))return fail('return unavailable',409);
   if(!questPeople().length)questRun=null;
-  reply(res,200,{world:p.travel,serverTime:now});return;
+  return done({world:p.travel});
  }
- if(s.action==='accept'){
-  if(p.variant!==7||p.deadUntil||Math.hypot(p.pos[0],p.pos[2]-40)>10||!Number.isInteger(s.number)||s.number<1||s.number>5){reply(res,400,{error:'approach the reception'});return;}
+ if(a==='accept'){
+  if(!questNear(p,'accept')||!Number.isInteger(s.number)||s.number<1||s.number>5)return fail('approach the reception');
+  if(playerHP(p)<=1)return fail('heal first',422);
   if(!questPeople().length)questRun=null;
-  if(questRun&&(questRun.number!==s.number||questRun.completed)){reply(res,409,{error:'another quest is running'});return;}
+  if(questRun&&(questRun.number!==s.number||questRun.completed))return fail('another quest is running',409);
   if(!questRun){questRun=newQuest(s.number,now);const r=roomStates.get(8);r.fireworks=[];r.roomEvents=[];r.lastGameTick=now;}
-  if(!beginTravel(p,8,now,mapSpawn(8),'quest-start')){reply(res,409,{error:'travel unavailable'});return;}
-  resetHealth(p);reply(res,200,{world:p.travel,serverTime:now});return;
+  if(!beginTravel(p,8,now,mapSpawn(8),'quest-start'))return fail('travel unavailable',409);
+  p.questMeleeNext=0;return done({world:p.travel});
  }
- if(s.action==='melee'){
-  if(p.variant!==8||!questRun||questRun.completed||p.deadUntil||now<(p.questMeleeNext||0)||!validAim(s.aim)){reply(res,429,{error:'not available'});return;}
-  p.questMeleeNext=now+650;
-  const f=[-Math.sin(s.aim.yaw),-Math.cos(s.aim.yaw)];
-  const hit=questEnemies().map(e=>({e,dx:e.pos[0]-p.pos[0],dz:e.pos[2]-p.pos[2]})).filter(o=>Math.hypot(o.dx,o.dz)<=2.55&&o.dx*f[0]+o.dz*f[1]>=Math.hypot(o.dx,o.dz)*.25&&Math.abs(p.pos[1]-1.65)<1.5).sort((a,b)=>Math.hypot(a.dx,a.dz)-Math.hypot(b.dx,b.dz))[0];
-  if(hit)questDamage(hit.e,25,'melee',p,now);
-  reply(res,200,{hit:!!hit,serverTime:now});return;
+ if(a==='fire'){if(p.variant!==8||!questRun||questRun.completed||!questFire(p,s.aim,now))return fail('attack cooldown',429);return done();}
+ if(a==='melee')return fail('sword attacks automatically',409);
+ if(a==='equip'){if(!questNear(p,'shop')&&!questNear(p,'forge'))return fail('approach weapon shop');if(!Object.hasOwn(q.owned,key))return fail('not owned');q.weapon=key;return done();}
+ if(a==='buy'){
+  if(!questNear(p,'shop'))return fail('approach shop');
+  if(key==='potion'){if(q.gold<3)return fail('not enough gold',422);q.gold-=3;q.potions++;return done();}
+  const w=QUEST_WEAPONS[key];if(!w||Object.hasOwn(q.owned,key))return fail('already owned');if(q.gold<w.price)return fail('not enough gold',422);q.gold-=w.price;q.owned[key]=0;return done();
  }
- reply(res,400,{error:'invalid quest action'});
+ if(a==='sell'){
+  if(!questNear(p,'shop')||!Object.hasOwn(q.owned,key)||Object.keys(q.owned).length<=1)return fail('cannot sell last weapon');
+  q.gold+=Math.floor(QUEST_WEAPONS[key].price/2)+q.owned[key]*2;delete q.owned[key];if(q.weapon===key)q.weapon=Object.keys(q.owned)[0];return done();
+ }
+ if(a==='upgrade'){
+  if(!questNear(p,'forge')||!Object.hasOwn(q.owned,key)||q.owned[key]>=20)return fail('approach forge');
+  const cost=4+q.owned[key]*3;if(q.gold<cost)return fail('not enough gold',422);q.gold-=cost;q.owned[key]++;return done();
+ }
+ if(a==='train'){
+  if(!questNear(p,'train')||!Object.hasOwn(q.stats,key)||q.stats[key]>=20)return fail('approach training station');
+  const cost=3+q.stats[key]*2;if(q.exp<cost)return fail('not enough exp',422);q.exp-=cost;q.stats[key]++;return done();
+ }
+ if(a==='heal'){
+  if(q.potions<1||playerHP(p)>=maxHP(p))return fail('no potion or full health',422);
+  q.potions--;p.hp=Math.min(maxHP(p),playerHP(p)+60);return done();
+ }
+ if(a==='rescue'){
+  if(!questNear(p,'shop')||playerHP(p)>1||q.potions>0||q.gold>=3)return fail('emergency only',422);
+  p.hp=31;return done();
+ }
+ return fail('invalid quest action');
 }
 
 function initializeTravel(p){resetHealth(p);p.variant=0;p.pos=mapSpawn(0);p.yaw=0;p.pitch=0;p.ready=false;p.travel={variant:0,fromVariant:0,revision:++travelSeq,startsAt:0,duration:0,arrival:p.pos.slice(),reason:'join'};}
@@ -322,7 +398,7 @@ function beginTravel(p,target,now,arrival=mapSpawn(target),reason='admin'){
  // Walk-through entrances switch directly. Only code-directed travel fractures the world.
  const from=p.variant,instant=reason!=='admin',startsAt=instant?now:now+450,duration=instant?0:8400;
  p.travel={variant:target,fromVariant:from,revision:++travelSeq,startsAt,duration,arrival:arrival.slice(),reason};
- p.rapidEnabled=false;resetBlast(p);if(timeScales.get(p.variant)?.owner===p.id)timeScales.delete(p.variant);p.variant=target;p.pos=arrival.slice();p.lastStable={variant:target,pos:p.pos.slice()};p.ready=false;p.portalLock=startsAt+duration+1600;
+ p.rapidEnabled=false;resetBlast(p);if(timeScales.get(p.variant)?.owner===p.id)timeScales.delete(p.variant);p.variant=target;if(target===7||target===8)questProfile(p);p.pos=arrival.slice();p.lastStable={variant:target,pos:p.pos.slice()};p.ready=false;p.portalLock=startsAt+duration+1600;
  Object.assign(p,{seat:null,flyEnabled:false,floorFall:null,deadUntil:0,throwAt:0,releaseAt:0,pendingThrows:[],normalAim:null,cooldown:0,immuneUntil:startsAt+duration+3200,running:false,walking:false,fly:false,lastSpawn:null,voiceUntil:0,voiceMic:false,voiceInbox:[],voiceSeen:new Map()});
  if(p.accountId){p.visited=[...new Set([...(p.visited||[]),target])];queueProfile(p,true);}
  return true;
@@ -1183,6 +1259,7 @@ function tickBackrooms(now=Date.now()){
  if(world.variant===5){if(!humans.length){testBots=[];testBattleWinner=null;testBattlePhase='setup';fireworks=[];roomEvents=[];return;}people.push(...getTestBots(now,humans[0]));}
  for(const p of people){
   if(!testBotCombatAllowed(p)||ts&&dt<=1e-8&&p.id!==ts.owner)continue;
+  if(world.variant===8&&!p.bot&&p.deadUntil&&p.deadUntil<=now){p.hp=1;if(beginTravel(p,7,now,mapSpawn(7),'quest-death')){p.life=(p.life||0)+1;questSave(p);}continue;}
   if(!p.bot&&p.deadUntil&&p.deadUntil<=now){p.deadUntil=0;resetHealth(p);p.life=(p.life||0)+1;p.pos=indoor(world.variant)?brSpawn(p,people,now):mapSpawn(world.variant);p.immuneUntil=now+3200;p.fly=false;p.walking=false;p.running=false;}
   const healthDt=Math.min(.6,Math.max(0,(ts?(p.id===ts.owner?elapsed:elapsed-lost):elapsed*actorScale(p))/1000));tickHealth(p,now,healthDt);
   if(p.releaseAt&&now>=p.releaseAt&&!p.deadUntil){p.releaseAt=0;launchRoom(p,now,p.normalAim);p.normalAim=null;}
@@ -1414,7 +1491,7 @@ const jsonObject=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
 function decodeProfile(row){try{return jsonObject(JSON.parse(row.profile_json));}catch{return {};}}
 function snapshotProfile(p){
  const v=p.variant===8?7:[0,2,3,4,5,6,7,8].includes(p.variant)?p.variant:0,stable=p.lastStable,point=stable?.variant===v&&safeProfilePosition(v,stable.pos)?stable.pos:mapSpawn(v);
- return {version:1,avatar:validAvatar(p.avatar)?cleanAvatar(p.avatar):null,variant:v,pos:point.slice(),secretMenu:p.secretMenu===true,hp:Math.ceil(playerHP(p)),
+ return {version:1,avatar:validAvatar(p.avatar)?cleanAvatar(p.avatar):null,variant:v,pos:point.slice(),secretMenu:p.secretMenu===true,hp:Math.max(v===7?1:0,Math.ceil(playerHP(p))),
   permissions:{map:p.mapEnabled===true,fly:p.flyEnabled===true,timeStop:p.timeStopEnabled===true,timeScale:p.timeScaleEnabled===true,timeIndividual:p.timeIndividualEnabled===true,invincible:p.invincible===true,speed:p.speedMultiplier===3?3:p.speedMultiplier===2?2:1,teleport:p.teleportEnabled===true,rocket:normalRocketEnabled(p),superGuard:p.superGuard===true,superAttack:attackMode(p.superAttack),autoDisplay:p.rocketAutoVisible===true,miko:p.miko===true},
   rocketConfig:{orbit:rocketOrbitCount(p),volley:rocketConfigured(p)?rocketVolleyCount(p):null,refill:rocketRefillMode(p.rocketRefill)},inventory:jsonObject(p.inventory),abilities:jsonObject(p.abilities),achievements:jsonObject(p.achievements),
   visited:[...new Set((p.visited||[v]).filter(x=>[0,2,3,4,5,6,7,8].includes(x)))],
@@ -1560,7 +1637,7 @@ async function handleAccount(s,res){
 function playerAbilities(p){
  return {map:p.mapEnabled===true,fly:p.flyEnabled===true,timeStop:p.timeStopEnabled===true,timeScale:p.timeScaleEnabled===true,timeIndividual:p.timeIndividualEnabled===true,invincible:p.invincible===true,speed2:p.speedMultiplier===2,speed3:p.speedMultiplier===3,teleport:p.teleportEnabled===true,rocket:normalRocketEnabled(p),superGuard:p.superGuard===true,superAttack:attackMode(p.superAttack),attackRapid:p.superAttack==='rapid',attackVolley:p.superAttack==='volley',attackSurround:p.superAttack==='surround',rocketAutoDisplay:p.rocketAutoVisible===true,avatar:p.miko===true,...rocketConfigState(p)};
 }
-function abilitySnapshot(p){return {...playerAbilities(p),...combatSnapshot(p),secretMenu:p.secretMenu===true,rapidOn:p.superAttack==='rapid'&&p.rapidEnabled===true,timeReadyAt:timeCooldowns.get(p.id)||0,rocketSlots:rocketSlots(p),rocketStarts:rocketStarts(p),rocketAuto:p.rocketAuto===true,rocketAutoVisible:p.rocketAutoVisible===true};}
+function abilitySnapshot(p){return {...playerAbilities(p),...combatSnapshot(p),questRpg:questState(p),secretMenu:p.secretMenu===true,rapidOn:p.superAttack==='rapid'&&p.rapidEnabled===true,timeReadyAt:timeCooldowns.get(p.id)||0,rocketSlots:rocketSlots(p),rocketStarts:rocketStarts(p),rocketAuto:p.rocketAuto===true,rocketAutoVisible:p.rocketAutoVisible===true};}
 function rosterFor(p,now){return [...sessionsV2.values()].filter(q=>q!==p).map(q=>({id:q.id,name:q.name||'',variant:q.variant,model:q.avatar?.model??0,miko:q.miko===true,moving:!travelReady(q,now),...(p.secretMenu?{abilities:playerAbilities(q)}:{})}));}
 function applyAdminAbility(p,s,ability,now){
  const selection=operationTargets(p,s);if(!selection)return {status:400,error:'invalid target'};
