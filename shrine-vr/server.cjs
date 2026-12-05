@@ -643,6 +643,32 @@ function explodeRoom(q,now,people,rects,hit){
  roomEvents.push({id:++gameSeq,at:now,pos:q.pos.slice(),victims,massRocket:q.massRocket===true});
  if(roomEvents.length>48)roomEvents.splice(0,roomEvents.length-48);
 }
+
+const GUARD_REHOMING_DELAY=1500;
+function isDefenseRocket(q){return q.guardIntercept===true||q.defenseIntercept===true||q.autoKey?.startsWith('s:')===true;}
+function interceptionThreat(owner,q,now){
+ return !!q&&!q.exploded&&q.owner!==owner&&!isDefenseRocket(q)&&q.explodeAt>now&&!(q.guardDeflectUntil>now);
+}
+function bounceIntercept(interceptor,target,people,now){
+ if(!interceptionThreat(interceptor.owner,target,now))return false;
+ const defender=people.find(p=>p.id===interceptor.owner);
+ const center=defender?[defender.pos[0],defender.pos[1]-.60,defender.pos[2]]:interceptor.pos.map((x,i)=>x-interceptor.vel[i]*.12);
+ let out=target.pos.map((x,i)=>x-center[i]),len=Math.hypot(...out);
+ if(len<.025){out=interceptor.vel.slice();len=Math.hypot(...out)||1;}
+ out=out.map(x=>x/len);
+ const planar=Math.hypot(out[0],out[2]),dot=target.vel.reduce((sum,x,i)=>sum+x*out[i],0);
+ const tangent=target.vel.map((x,i)=>x-dot*out[i]);
+ let v=out.map((x,i)=>x*Math.max(target.rocket?18:10,Math.abs(dot)*.86)+tangent[i]*.38);
+ if(planar>.2&&defender&&indoor(defender.variant))v[1]=Math.max(-3.6,Math.min(3.6,v[1]));
+ const cap=target.rocket?23:18,m=Math.hypot(...v)||1;
+ if(m>cap)v=v.map(x=>x*cap/m);
+ target.vel=v;target.bounces=(target.bounces||0)+1;target.bouncePos=target.pos.slice();target.bounceAt=now;
+ target.homingKey=null;target.guardDeflectUntil=now+GUARD_REHOMING_DELAY;
+ target.deflectedUntil=Math.max(target.deflectedUntil||0,target.guardDeflectUntil);
+ interceptor.exploded=true;
+ return true;
+}
+
 function deflectFireworks(source,now,rects){
  const radius=3.2;
  for(const other of fireworks){
@@ -656,7 +682,7 @@ function deflectFireworks(source,now,rects){
   const v=other.vel.map((x,i)=>x+dir[i]*force+(i===1?force*.10:0)),speed=Math.hypot(...v),cap=other.rocket?23:20;
   other.vel=speed>cap?v.map(x=>x*cap/speed):v;
   other.bounces=(other.bounces||0)+1;other.bouncePos=other.pos.slice();other.bounceAt=now;
-  if(other.rocket){other.homingKey=null;other.deflectedUntil=now+220;}
+  if(other.rocket){other.homingKey=null;other.deflectedUntil=Math.max(other.deflectedUntil||0,now+220);}
  }
 }
 function launchRoom(p,now,aim){
@@ -697,10 +723,11 @@ function steerRocket(q,dt,rects,people,enemies,now){
  if(q.surround){steerSurround(q,dt,people,enemies,now);return;}
 
  if(dt<=0||q.deflectedUntil>now)return;
- if(q.guardIntercept){
-  const target=fireworks.find(other=>!other.exploded&&other.owner!==q.owner&&q.autoKey==='s:'+other.id);
-  if(!target){q.exploded=true;return;}
-  const delta=target.pos.map((v,i)=>v-q.pos[i]),speed=GUARD_INTERCEPT_SPEED;
+ if(isDefenseRocket(q)){
+  const target=fireworks.find(other=>interceptionThreat(q.owner,other,now)&&q.autoKey==='s:'+other.id);
+  // Lost targets do not erase interceptors in flight; they expire harmlessly.
+  if(!target)return;
+  const delta=target.pos.map((v,i)=>v-q.pos[i]),speed=q.guardIntercept?GUARD_INTERCEPT_SPEED:ROCKET_AUTO_SPEED;
   const lead=rocketInterceptLead(delta,target.vel,speed,.35);
   for(let i=0;i<3;i++)delta[i]+=target.vel[i]*lead;
   const len=Math.hypot(...delta);if(len>.01){
@@ -740,7 +767,7 @@ function autoTargets(p,people,rects,now){
   if(assigned>=(priority===0?3:2))return;
   targets.push({key,point,priority,dist});
  };
- for(const q of fireworks)if(!q.exploded&&q.owner!==p.id&&q.explodeAt>now)add('s:'+q.id,q.pos.slice(),0);
+ for(const q of fireworks)if(interceptionThreat(p.id,q,now))add('s:'+q.id,q.pos.slice(),0);
  for(const other of people)if(other!==p&&!other.deadUntil&&!(other.immuneUntil>now))add('p:'+other.id,[other.pos[0],other.pos[1]-.60,other.pos[2]],1);
  if(world.variant===3)for(const e of partygoers)if(e.stun<=now)add('e:'+e.id,[e.pos[0],1.05,e.pos[2]],1);
  return targets.sort((a,b)=>a.priority-b.priority||a.dist-b.dist);
@@ -753,7 +780,7 @@ function tickSuperGuard(p,rects,now){
  const origin=[p.pos[0],p.pos[1]-.35,p.pos[2]],targets=[],assignments=new Map();
  for(const a of fireworks)if(!a.exploded&&a.owner===p.id&&a.autoKey)assignments.set(a.autoKey,(assignments.get(a.autoKey)||0)+1);
  for(const q of fireworks){
-  if(q.exploded||q.owner===p.id||q.explodeAt<=now)continue;
+  if(!interceptionThreat(p.id,q,now))continue;
   const delta=q.pos.map((v,i)=>v-origin[i]),dist=Math.hypot(...delta);
   if(dist>GUARD_INTERCEPT_RANGE||!brClear(origin,q.pos,rects,.015))continue;
   // Prioritize shots projected to approach this player, then nearby shots and short fuses.
@@ -795,7 +822,7 @@ function tickAutoRockets(p,people,rects,now){
  let targets=autoTargets(p,people,rects,now);
  if(p.superGuard===true){
   // The independent guard routine handles projectile targets. Offensive auto waits until danger clears.
-  if(fireworks.some(q=>!q.exploded&&q.owner!==p.id&&q.explodeAt>now&&brDistance(q.pos,p.pos)<GUARD_INTERCEPT_RANGE&&brClear(p.pos,q.pos,rects,.015)))return 0;
+  if(fireworks.some(q=>interceptionThreat(p.id,q,now)&&brDistance(q.pos,p.pos)<GUARD_INTERCEPT_RANGE&&brClear(p.pos,q.pos,rects,.015)))return 0;
   targets=targets.filter(t=>t.priority!==0);
  }
  if(!targets.length)return 0;
@@ -813,7 +840,7 @@ function tickAutoRockets(p,people,rects,now){
   if(threat){const lead=rocketInterceptLead(delta,threat.vel,ROCKET_AUTO_SPEED,.8);for(let j=0;j<3;j++)delta[j]+=threat.vel[j]*lead;}
   const len=Math.hypot(...delta);
   if(len<.05)continue;
-  fireworks.push({id:++gameSeq,owner:p.id,at:now,explodeAt:now+ROCKET_FLIGHT_MS,pos:start,vel:delta.map(v=>v/len*ROCKET_AUTO_SPEED),rocket:true,bounces:0,autoKey:target.key,homingKey:target.key});
+  fireworks.push({id:++gameSeq,owner:p.id,at:now,explodeAt:now+ROCKET_FLIGHT_MS,pos:start,vel:delta.map(v=>v/len*ROCKET_AUTO_SPEED),rocket:true,bounces:0,defenseIntercept:target.priority===0,autoKey:target.key,homingKey:target.key});
   usedSlots.push(i);launched++;
  }
  if(launched){scheduleRocketRefill(p,slots,usedSlots,now);p.rocketAutoNext=now+ROCKET_AUTO_INTERVAL;}
@@ -904,12 +931,17 @@ function advanceRocket(q,dt,rects,people,now,stepStart){
  if(!indoor(world.variant)&&a[1]+d[1]<=floor&&a[1]>rocketGround(a[0],a[2],world.variant)+.08)consider(1);
  if(combatRoom(world.variant)&&d[1]>0&&a[1]+d[1]>combatCeiling(world.variant)-.08)consider((combatCeiling(world.variant)-.08-a[1])/d[1]);
  function actor(pos,half,hit){const r={x:pos[0],z:pos[2],hx:half,hz:half,bottom:pos[1]-1.65,top:pos[1]+.22};const v=brWallImpact(a,d,r,.055);if(v)consider(v.t,hit);}
- for(const p of people)if(!p.deadUntil&&p.id!==q.owner)actor(p.pos,.30,p.immuneUntil<=now?p:null);
- if(world.variant===3)for(const e of partygoers)actor([e.pos[0],1.95,e.pos[2]],.37,null);
- if(q.autoKey?.startsWith('s:'))for(const other of fireworks){if(other===q||other.exploded||other.owner===q.owner)continue;const prior=stepStart?.get(other.id)||other;consider(rocketProjectileImpact(a,d,prior,dt,q.guardIntercept?.85:.60),null,other);}
+ const defensive=isDefenseRocket(q);
+ if(!defensive){
+  for(const p of people)if(!p.deadUntil&&p.id!==q.owner)actor(p.pos,.30,p.immuneUntil<=now?p:null);
+  if(world.variant===3)for(const e of partygoers)actor([e.pos[0],1.95,e.pos[2]],.37,null);
+ }else for(const other of fireworks){
+  if(other===q||!interceptionThreat(q.owner,other,now))continue;
+  const prior=stepStart?.get(other.id)||other;consider(rocketProjectileImpact(a,d,prior,dt,q.guardIntercept?.85:.60),null,other);
+ }
  q.pos=a.map((v,k)=>v+d[k]*best);
- if(intercept){q.exploded=true;intercept.exploded=true;roomEvents.push({id:++gameSeq,at:now,pos:q.pos.slice(),victims:[],intercept:true,massRocket:q.massRocket===true||intercept.massRocket===true});if(roomEvents.length>48)roomEvents.splice(0,roomEvents.length-48);return false;}
- if(impact||now>=q.explodeAt){if(q.guardIntercept){q.exploded=true;return false;}explodeRoom(q,now,people,rects,victim);return false;}return true;
+ if(intercept&&bounceIntercept(q,intercept,people,now)){roomEvents.push({id:++gameSeq,at:now,pos:q.pos.slice(),victims:[],intercept:true,massRocket:intercept.massRocket===true});if(roomEvents.length>48)roomEvents.splice(0,roomEvents.length-48);return false;}
+ if(impact||now>=q.explodeAt){if(defensive){q.exploded=true;return false;}explodeRoom(q,now,people,rects,victim);return false;}return true;
 }
 function tickBackrooms(now=Date.now()){
  const ts=stopFor(world.variant),elapsed=Math.max(0,now-(lastGameTick||now)),lost=timeStepLoss.get(world.variant)||0;timeStepLoss.delete(world.variant);
@@ -1413,7 +1445,7 @@ function syncTimeScales(now){
   scaleStepGain.set(v,(scaleStepGain.get(v)||0)-delta);
   const c=roomStates.get(v);
   if(c&&delta){
-   for(const q of c.fireworks)for(const k of ['at','explodeAt','bounceAt','deflectedUntil','attackReleaseAt'])shiftTimer(q,k,delta);
+   for(const q of c.fireworks)for(const k of ['at','explodeAt','bounceAt','deflectedUntil','guardDeflectUntil','attackReleaseAt'])shiftTimer(q,k,delta);
    for(const e of c.roomEvents)shiftTimer(e,'at',delta);
    for(const e of c.partygoers)for(const k of ['stun','memory','next'])shiftTimer(e,k,delta);
    c.shiftAt=c.shiftAt.map(t=>t>0?t+delta:t);if(c.nextShift>0)c.nextShift+=delta;
@@ -1470,7 +1502,7 @@ function syncTimeStops(now){
    ts.lost=loss;timeStepLoss.set(v,(timeStepLoss.get(v)||0)+delta);
    const c=roomStates.get(v);
    if(c){
-    for(const q of c.fireworks)for(const k of ['at','explodeAt','bounceAt','deflectedUntil','attackReleaseAt'])shiftTimer(q,k,delta);
+    for(const q of c.fireworks)for(const k of ['at','explodeAt','bounceAt','deflectedUntil','guardDeflectUntil','attackReleaseAt'])shiftTimer(q,k,delta);
     for(const e of c.roomEvents)shiftTimer(e,'at',delta);
     for(const e of c.partygoers)for(const k of ['stun','memory','next'])shiftTimer(e,k,delta);
     c.shiftAt=c.shiftAt.map(t=>t>0?t+delta:t);if(c.nextShift>0)c.nextShift+=delta;
