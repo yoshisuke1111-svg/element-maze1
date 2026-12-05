@@ -649,22 +649,37 @@ function isDefenseRocket(q){return q.guardIntercept===true||q.defenseIntercept==
 function interceptionThreat(owner,q,now){
  return !!q&&!q.exploded&&q.owner!==owner&&!isDefenseRocket(q)&&q.explodeAt>now&&!(q.guardDeflectUntil>now);
 }
-function bounceIntercept(interceptor,target,people,now){
- if(!interceptionThreat(interceptor.owner,target,now))return false;
- const defender=people.find(p=>p.id===interceptor.owner);
- const center=defender?[defender.pos[0],defender.pos[1]-.60,defender.pos[2]]:interceptor.pos.map((x,i)=>x-interceptor.vel[i]*.12);
- let out=target.pos.map((x,i)=>x-center[i]),len=Math.hypot(...out);
- if(len<.025){out=interceptor.vel.slice();len=Math.hypot(...out)||1;}
- out=out.map(x=>x/len);
- const planar=Math.hypot(out[0],out[2]),dot=target.vel.reduce((sum,x,i)=>sum+x*out[i],0);
- const tangent=target.vel.map((x,i)=>x-dot*out[i]);
- let v=out.map((x,i)=>x*Math.max(target.rocket?18:10,Math.abs(dot)*.86)+tangent[i]*.38);
- if(planar>.2&&defender&&indoor(defender.variant))v[1]=Math.max(-3.6,Math.min(3.6,v[1]));
- const cap=target.rocket?23:18,m=Math.hypot(...v)||1;
+function interceptionContact(a,d,prior,dt,radius){
+ if(dt<=1e-9)return null;
+ const t=rocketProjectileImpact(a,d,prior,dt,radius);
+ if(t===null)return null;
+ const at=a.map((x,i)=>x+d[i]*t),targetAt=prior.pos.map((x,i)=>x+prior.vel[i]*dt*t);
+ let n=targetAt.map((x,i)=>x-at[i]),length=Math.hypot(...n);
+ const incoming=d.map((x,i)=>x/dt-prior.vel[i]);
+ if(length<1e-6){n=incoming.slice();length=Math.hypot(...n);}
+ if(length<1e-6)return null;
+ n=n.map(x=>x/length);
+ const closing=incoming.reduce((sum,x,i)=>sum+x*n[i],0);
+ if(closing<=1e-5)return null;
+ return {t,at:targetAt,n};
+}
+function bounceIntercept(interceptor,target,now,contact){
+ if(!interceptionThreat(interceptor.owner,target,now)||!contact)return false;
+ // Game collision: cancel opposing normal momentum and return a fraction
+ // as rebound. Glancing contacts retain the incoming tangential velocity.
+ // No force points away from the player unless the shot itself came from there.
+ const n=contact.n,relative=interceptor.vel.map((x,i)=>x-target.vel[i]);
+ const closing=relative.reduce((sum,x,i)=>sum+x*n[i],0);
+ if(closing<=1e-5)return false;
+ const restitution=.30,impulse=(1+restitution)*closing*.5;
+ let v=target.vel.map((x,i)=>x+impulse*n[i]);
+ const cap=target.rocket?23:18,m=Math.hypot(...v);
  if(m>cap)v=v.map(x=>x*cap/m);
- target.vel=v;target.bounces=(target.bounces||0)+1;target.bouncePos=target.pos.slice();target.bounceAt=now;
+ target.pos=contact.at.slice();target.vel=v;target.bounces=(target.bounces||0)+1;
+ target.bouncePos=contact.at.slice();target.bounceAt=now;
  target.homingKey=null;target.guardDeflectUntil=now+GUARD_REHOMING_DELAY;
  target.deflectedUntil=Math.max(target.deflectedUntil||0,target.guardDeflectUntil);
+ // Exactly one friendly interception rocket pays for one actual contact.
  interceptor.exploded=true;
  return true;
 }
@@ -937,10 +952,11 @@ function advanceRocket(q,dt,rects,people,now,stepStart){
   if(world.variant===3)for(const e of partygoers)actor([e.pos[0],1.95,e.pos[2]],.37,null);
  }else for(const other of fireworks){
   if(other===q||!interceptionThreat(q.owner,other,now))continue;
-  const prior=stepStart?.get(other.id)||other;consider(rocketProjectileImpact(a,d,prior,dt,q.guardIntercept?.85:.60),null,other);
+  const prior=stepStart?.get(other.id)||other,contact=interceptionContact(a,d,prior,dt,q.guardIntercept?.85:.60);
+  if(contact)consider(contact.t,null,{target:other,contact});
  }
  q.pos=a.map((v,k)=>v+d[k]*best);
- if(intercept&&bounceIntercept(q,intercept,people,now)){roomEvents.push({id:++gameSeq,at:now,pos:q.pos.slice(),victims:[],intercept:true,massRocket:intercept.massRocket===true});if(roomEvents.length>48)roomEvents.splice(0,roomEvents.length-48);return false;}
+ if(intercept&&bounceIntercept(q,intercept.target,now,intercept.contact)){const prior=stepStart?.get(intercept.target.id);if(prior)prior.remaining=dt*(1-best);roomEvents.push({id:++gameSeq,at:now,pos:q.pos.slice(),victims:[],intercept:true,massRocket:intercept.target.massRocket===true});if(roomEvents.length>48)roomEvents.splice(0,roomEvents.length-48);return false;}
  if(impact||now>=q.explodeAt){if(defensive){q.exploded=true;return false;}explodeRoom(q,now,people,rects,victim);return false;}return true;
 }
 function tickBackrooms(now=Date.now()){
@@ -970,8 +986,9 @@ function tickBackrooms(now=Date.now()){
  const ordered=fireworks.slice().sort((a,b)=>Number(!!b.guardIntercept)-Number(!!a.guardIntercept)||Number(!!b.autoKey?.startsWith('s:'))-Number(!!a.autoKey?.startsWith('s:')));
  for(const q of ordered){
   if(q.exploded)continue;
-  if(q.rocket){if(advanceRocket(q,stepDt,rects,people,now,stepStart))live.push(q);continue;}
-  advanceFirework(q,stepDt,rects,now);
+  const moveDt=stepStart.get(q.id)?.remaining??stepDt;
+  if(q.rocket){if(moveDt<=1e-9&&now<q.explodeAt||advanceRocket(q,Math.max(0,moveDt),rects,people,now,stepStart))live.push(q);continue;}
+  advanceFirework(q,moveDt,rects,now);
   // Ordinary fireworks use their existing fuse timer only; rockets retain impact bursts.
   if(now>=q.explodeAt)explodeRoom(q,now,people,rects,null);else live.push(q);
  }
