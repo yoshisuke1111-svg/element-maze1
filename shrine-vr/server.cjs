@@ -40,7 +40,7 @@ function beginTravel(p,target,now,arrival=mapSpawn(target),reason='admin'){
  // Walk-through entrances switch directly. Only code-directed travel fractures the world.
  const from=p.variant,instant=reason!=='admin',startsAt=instant?now:now+450,duration=instant?0:8400;
  p.travel={variant:target,fromVariant:from,revision:++travelSeq,startsAt,duration,arrival:arrival.slice(),reason};
- p.rapidEnabled=false;p.variant=target;p.pos=arrival.slice();p.lastStable={variant:target,pos:p.pos.slice()};p.ready=false;p.portalLock=startsAt+duration+1600;
+ p.rapidEnabled=false;if(timeScales.get(p.variant)?.owner===p.id)timeScales.delete(p.variant);p.variant=target;p.pos=arrival.slice();p.lastStable={variant:target,pos:p.pos.slice()};p.ready=false;p.portalLock=startsAt+duration+1600;
  Object.assign(p,{seat:null,flyEnabled:false,floorFall:null,deadUntil:0,throwAt:0,releaseAt:0,pendingThrows:[],normalAim:null,cooldown:0,immuneUntil:startsAt+duration+3200,running:false,walking:false,fly:false,lastSpawn:null,voiceUntil:0,voiceMic:false,voiceInbox:[],voiceSeen:new Map()});
  if(p.accountId){p.visited=[...new Set([...(p.visited||[]),target])];queueProfile(p,true);}
  return true;
@@ -374,6 +374,7 @@ function rocketSlots(p){
  return p.rocketSlots;
 }
 function rocketPosition(p,i,now){
+ now-=p.scaleOffset||0;
  if(attackMode(p.superAttack))return attackPose(p.pos,p.variant,p.yaw||0,p.superAttack,i,now).slice(0,3);
  if(p.superGuard===true)return guardPose(p.pos,p.variant,i,now).slice(0,3);
  const [x,y,baseZ]=rocketLayoutAt(i),z=baseZ+.05*Math.sin(now*.0017+i*1.27),a=p.yaw||0,c=Math.cos(a),s=Math.sin(a),bob=.037*Math.sin(now*.003+i*1.7);
@@ -505,7 +506,7 @@ function roomSnapshot(now){
  const ts=stopFor(world.variant),visualNow=now;
  return {enemies:world.variant===3?partygoers.map(e=>({id:e.id,pos:e.pos,yaw:e.yaw,moving:e.moving,chase:e.chase,stunned:e.stun>visualNow})):[],variant:world.variant,revision:roomRevision,bits:roomBits.join(''),shifts:roomShiftCount,passageShifts:passageShiftCount,shots:fireworks.map(q=>({id:q.id,owner:q.owner,pos:q.pos,vel:q.vel,at:q.at,explodeAt:q.explodeAt,bounces:q.bounces||0,bouncePos:q.bouncePos||null,bounceAt:q.bounceAt||0,rocket:q.rocket===true,massRocket:q.massRocket===true,frozenAt:ts&&stopRate(ts,now)===0?now:0})),events:roomEvents.filter(e=>visualNow-e.at<18000)};
 }
-function killInRoom(p,now){if(p.invincible===true||p.deadUntil||p.immuneUntil>now)return null;if(p.accountId)p.deaths=(p.deaths||0)+1;p.flyEnabled=false;p.fly=false;p.deadUntil=now+2600;p.rapidEnabled=false;p.seat=null;p.throwAt=0;p.releaseAt=0;p.pendingThrows=[];if(rocketSlots(p).length)p.rocketSlots=newRocketSlots(p,now+2600);p.running=false;p.walking=false;if(p.accountId){p.lastStable={variant:p.variant,pos:mapSpawn(p.variant)};queueProfile(p,true);}return {id:p.id,pos:[p.pos[0],Math.max(.05,p.pos[1]-1.65),p.pos[2]]};}
+function killInRoom(p,now){if(p.invincible===true||p.deadUntil||p.immuneUntil>now)return null;if(p.accountId)p.deaths=(p.deaths||0)+1;p.flyEnabled=false;p.fly=false;p.deadUntil=now+2600;p.rapidEnabled=false;if(timeScales.get(p.variant)?.owner===p.id)timeScales.delete(p.variant);p.seat=null;p.throwAt=0;p.releaseAt=0;p.pendingThrows=[];if(rocketSlots(p).length)p.rocketSlots=newRocketSlots(p,now+2600);p.running=false;p.walking=false;if(p.accountId){p.lastStable={variant:p.variant,pos:mapSpawn(p.variant)};queueProfile(p,true);}return {id:p.id,pos:[p.pos[0],Math.max(.05,p.pos[1]-1.65),p.pos[2]]};}
 function explodeRoom(q,now,people,rects,hit){
  if(q.exploded)return;q.exploded=true;deflectFireworks(q,now,rects);
  if(world.variant===3)for(const e of partygoers)if(Math.hypot(e.pos[0]-q.pos[0],e.pos[2]-q.pos[2])<2.8&&brClear(q.pos,[e.pos[0],1,e.pos[2]],rects)){e.stun=now+6000;e.chase=false;e.path=[];e.next=0;}
@@ -787,7 +788,8 @@ function advanceRocket(q,dt,rects,people,now,stepStart){
 }
 function tickBackrooms(now=Date.now()){
  const ts=stopFor(world.variant),elapsed=Math.max(0,now-(lastGameTick||now)),lost=timeStepLoss.get(world.variant)||0;timeStepLoss.delete(world.variant);
- const dt=Math.min(.1,Math.max(0,(elapsed-lost)/1000));lastGameTick=now;
+ const gain=scaleStepGain.get(world.variant)||0;scaleStepGain.delete(world.variant);
+ const dt=Math.min(.6,Math.max(0,(elapsed-lost+gain)/1000));lastGameTick=now;
  if(!roomActive(now))return;
  const people=[...sessionsV2.values()].filter(p=>p.variant===world.variant&&travelReady(p,now)&&now-p.seen<TTL&&p.pos&&effectPositionOK(p.pos,world.variant));
  for(const p of people){
@@ -797,19 +799,23 @@ function tickBackrooms(now=Date.now()){
   if(!p.deadUntil&&p.pendingThrows?.length){const future=[];for(const aim of p.pendingThrows){if(aim.at<=now)launchRoom(p,now,aim);else future.push(aim);}p.pendingThrows=future;}
  }
  if(dt<=1e-8)return;
- if(indoor(world.variant)){shiftRooms(now,people);tickPartygoers(now,dt,people);}
- const rects=brRects(),live=[];
+ if(indoor(world.variant)){shiftRooms(now,people);const steps=Math.max(1,Math.ceil(dt/.10));for(let i=0;i<steps;i++)tickPartygoers(now,dt/steps,people);}
+ const rects=brRects();
  if(!ts){for(const p of people)tickSuperGuard(p,rects,now);for(const p of people)tickAutoRockets(p,people,rects,now);for(const p of people)tickRapidAttack(p,rects,now);}
+ const steps=Math.max(1,Math.ceil(dt/.10)),stepDt=dt/steps;
+ for(let step=0;step<steps;step++){
+ const live=[];
  const stepStart=new Map(fireworks.map(q=>[q.id,{pos:q.pos.slice(),vel:q.vel.slice()}]));
  const ordered=fireworks.slice().sort((a,b)=>Number(!!b.guardIntercept)-Number(!!a.guardIntercept)||Number(!!b.autoKey?.startsWith('s:'))-Number(!!a.autoKey?.startsWith('s:')));
  for(const q of ordered){
   if(q.exploded)continue;
-  if(q.rocket){if(advanceRocket(q,dt,rects,people,now,stepStart))live.push(q);continue;}
-  advanceFirework(q,dt,rects,now);
+  if(q.rocket){if(advanceRocket(q,stepDt,rects,people,now,stepStart))live.push(q);continue;}
+  advanceFirework(q,stepDt,rects,now);
   // Ordinary fireworks use their existing fuse timer only; rockets retain impact bursts.
   if(now>=q.explodeAt)explodeRoom(q,now,people,rects,null);else live.push(q);
  }
- fireworks=live.filter(q=>!q.exploded);roomEvents=roomEvents.filter(e=>now-e.at<18000);
+ fireworks=live.filter(q=>!q.exploded);}
+ roomEvents=roomEvents.filter(e=>now-e.at<18000);
 }
 function teleportInside(v,x,z){
  if(v===0)return x>=-68.6&&x<=68.6&&z>=-68.6&&z<=71.6&&(Math.hypot((x-25)/9.4,(z-19)/6.5)>=1.035||Math.abs(x-25)<=10.35&&Math.abs(z-19)<=1.3);
@@ -905,7 +911,8 @@ function tickRapidAttack(p,rects,now){
  if(p.superAttack!=='rapid'||!p.rapidEnabled)return;
  if(now-p.seen>RAPID_LEASE_MS||p.deadUntil||p.floorFall){p.rapidEnabled=false;return;}
  if(p.rapidPaused||p.rocketAutoPaused)return;
- fireSuperAttack(p,{yaw:p.yaw,pitch:p.pitch},rects,now);
+ const speed=actorScale(p),bursts=speed>1?Math.min(8,Math.ceil(speed*.5)+1):1;
+ for(let i=0;i<bursts;i++){const due=p.attackNext||now;if(due>now||!fireSuperAttack(p,{yaw:p.yaw,pitch:p.pitch},rects,now))break;if(speed>1)p.attackNext=Math.max(now-800,due)+RAPID_INTERVAL_MS;}
 }
 
 function roomCommand(p,s,res,now){
@@ -1010,7 +1017,7 @@ function decodeProfile(row){try{return jsonObject(JSON.parse(row.profile_json));
 function snapshotProfile(p){
  const v=[0,2,3,4].includes(p.variant)?p.variant:0,stable=p.lastStable,point=stable?.variant===v&&safeProfilePosition(v,stable.pos)?stable.pos:mapSpawn(v);
  return {version:1,avatar:validAvatar(p.avatar)?cleanAvatar(p.avatar):null,variant:v,pos:point.slice(),
-  permissions:{map:p.mapEnabled===true,fly:p.flyEnabled===true,timeStop:p.timeStopEnabled===true,invincible:p.invincible===true,speed:p.speedMultiplier===3?3:p.speedMultiplier===2?2:1,teleport:p.teleportEnabled===true,rocket:normalRocketEnabled(p),superGuard:p.superGuard===true,superAttack:attackMode(p.superAttack),autoDisplay:p.rocketAutoVisible===true,miko:p.miko===true},
+  permissions:{map:p.mapEnabled===true,fly:p.flyEnabled===true,timeStop:p.timeStopEnabled===true,timeScale:p.timeScaleEnabled===true,timeIndividual:p.timeIndividualEnabled===true,invincible:p.invincible===true,speed:p.speedMultiplier===3?3:p.speedMultiplier===2?2:1,teleport:p.teleportEnabled===true,rocket:normalRocketEnabled(p),superGuard:p.superGuard===true,superAttack:attackMode(p.superAttack),autoDisplay:p.rocketAutoVisible===true,miko:p.miko===true},
   rocketConfig:{orbit:rocketOrbitCount(p),volley:rocketConfigured(p)?rocketVolleyCount(p):null,refill:rocketRefillMode(p.rocketRefill)},inventory:jsonObject(p.inventory),abilities:jsonObject(p.abilities),achievements:jsonObject(p.achievements),
   visited:[...new Set((p.visited||[v]).filter(x=>[0,2,3,4].includes(x)))],
   stats:{deaths:Math.max(0,p.deaths||0),playMs:Math.max(0,Math.floor(p.playMs||0))}};
@@ -1042,7 +1049,7 @@ function restoreAccount(row,token,now){
  p.variant=v;p.pos=safeProfilePosition(v,data.pos)?data.pos.slice():mapSpawn(v);p.lastStable={variant:v,pos:p.pos.slice()};
  p.travel={variant:v,fromVariant:v,revision:++travelSeq,startsAt:0,duration:0,arrival:p.pos.slice(),reason:'join'};
  p.avatar=validAvatar(data.avatar)?cleanAvatar(data.avatar):null;
- p.mapEnabled=perm.map===true;p.flyEnabled=perm.fly===true;p.timeStopEnabled=perm.timeStop===true;p.invincible=perm.invincible===true;p.speedMultiplier=perm.speed===3?3:perm.speed===2?2:1;p.teleportEnabled=perm.teleport===true;
+ p.mapEnabled=perm.map===true;p.flyEnabled=perm.fly===true;p.timeStopEnabled=perm.timeStop===true;p.timeScaleEnabled=perm.timeScale===true;p.timeIndividualEnabled=perm.timeIndividual===true;p.invincible=perm.invincible===true;p.speedMultiplier=perm.speed===3?3:perm.speed===2?2:1;p.teleportEnabled=perm.teleport===true;
  const rocketConfig=jsonObject(data.rocketConfig);
  p.rocketOrbitCount=boundedRocketCount(rocketConfig.orbit,ROCKET_COUNT);p.rocketRefill=rocketRefillMode(rocketConfig.refill);
  if(Number.isInteger(rocketConfig.volley))p.rocketVolleyCount=boundedRocketCount(rocketConfig.volley,8);
@@ -1153,7 +1160,7 @@ async function handleAccount(s,res){
 }
 
 function playerAbilities(p){
- return {map:p.mapEnabled===true,fly:p.flyEnabled===true,timeStop:p.timeStopEnabled===true,invincible:p.invincible===true,speed2:p.speedMultiplier===2,speed3:p.speedMultiplier===3,teleport:p.teleportEnabled===true,rocket:normalRocketEnabled(p),superGuard:p.superGuard===true,superAttack:attackMode(p.superAttack),attackRapid:p.superAttack==='rapid',attackVolley:p.superAttack==='volley',attackSurround:p.superAttack==='surround',rocketAutoDisplay:p.rocketAutoVisible===true,avatar:p.miko===true,...rocketConfigState(p)};
+ return {map:p.mapEnabled===true,fly:p.flyEnabled===true,timeStop:p.timeStopEnabled===true,timeScale:p.timeScaleEnabled===true,timeIndividual:p.timeIndividualEnabled===true,invincible:p.invincible===true,speed2:p.speedMultiplier===2,speed3:p.speedMultiplier===3,teleport:p.teleportEnabled===true,rocket:normalRocketEnabled(p),superGuard:p.superGuard===true,superAttack:attackMode(p.superAttack),attackRapid:p.superAttack==='rapid',attackVolley:p.superAttack==='volley',attackSurround:p.superAttack==='surround',rocketAutoDisplay:p.rocketAutoVisible===true,avatar:p.miko===true,...rocketConfigState(p)};
 }
 function abilitySnapshot(p){return {...playerAbilities(p),rapidOn:p.superAttack==='rapid'&&p.rapidEnabled===true,timeReadyAt:timeCooldowns.get(p.id)||0,rocketSlots:rocketSlots(p),rocketStarts:rocketStarts(p),rocketAuto:p.rocketAuto===true,rocketAutoVisible:p.rocketAutoVisible===true};}
 function rosterFor(p,now){return [...sessionsV2.values()].filter(q=>q!==p).map(q=>({id:q.id,name:q.name||'',variant:q.variant,model:q.avatar?.model??0,miko:q.miko===true,moving:!travelReady(q,now),...(p.secretMenu?{abilities:playerAbilities(q)}:{})}));}
@@ -1168,6 +1175,9 @@ function applyAdminAbility(p,s,ability,now){
   if(ability==='map')q.mapEnabled=enabled;
   if(ability==='invincible')q.invincible=enabled;
   if(ability==='timeStop')q.timeStopEnabled=enabled;
+  if(ability==='timeScale')q.timeScaleEnabled=enabled;
+  if(ability==='timeIndividual')q.timeIndividualEnabled=enabled;
+  if(!enabled&&(ability==='timeScale'||ability==='timeIndividual')){const sc=timeScales.get(q.variant);if(sc?.owner===q.id&&sc.mode===(ability==='timeScale'?'all':'individual'))timeScales.delete(q.variant);}
   if(ability==='speed2'||ability==='speed3')q.speedMultiplier=enabled?(ability==='speed3'?3:2):1;
   if(ability==='fly'){q.flyEnabled=enabled;if(enabled)q.seat=null;else q.fly=false;}
   if(ability==='teleport')q.teleportEnabled=enabled;
@@ -1225,11 +1235,77 @@ function rocketConfigCommand(p,s,now){
  }
  return {status:200,body:{action:'rocketConfig',orbit,volley,refill:command.refill,affected,skipped,scope:selection.scope,self:abilitySnapshot(p),roster:rosterFor(p,now),serverTime:now}};
 }
-function publicV2(p){return {id:p.id,name:p.name||'',pos:p.pos,yaw:p.yaw,pitch:p.pitch,walking:p.walking,fly:p.fly,avatar:{...p.avatar,miko:p.miko===true},variant:p.variant,seat:Number.isInteger(p.seat)?p.seat:null,dead:!!p.deadUntil,running:p.running===true,speedMultiplier:p.speedMultiplier===3?3:p.speedMultiplier===2?2:1,throwAt:p.throwAt||0,fireworkParty:false,superGuard:p.superGuard===true,superAttack:attackMode(p.superAttack),rocketSlots:rocketSlots(p),rocketStarts:rocketStarts(p),rocketRefill:rocketRefillMode(p.rocketRefill)};}
+function publicV2(p){return {id:p.id,name:p.name||'',pos:p.pos,yaw:p.yaw,pitch:p.pitch,walking:p.walking,fly:p.fly,avatar:{...p.avatar,miko:p.miko===true},variant:p.variant,seat:Number.isInteger(p.seat)?p.seat:null,dead:!!p.deadUntil,running:p.running===true,speedMultiplier:p.speedMultiplier===3?3:p.speedMultiplier===2?2:1,throwAt:p.throwAt||0,scaleOffset:p.scaleOffset||0,scaleRate:actorScale(p),fireworkParty:false,superGuard:p.superGuard===true,superAttack:attackMode(p.superAttack),rocketSlots:rocketSlots(p),rocketStarts:rocketStarts(p),rocketRefill:rocketRefillMode(p.rocketRefill)};}
 
 
 function shiftTimer(o,key,delta){if(Number.isFinite(o[key])&&o[key]>0)o[key]+=delta;}
 const stopFor=v=>timeStops.get(v)||null;
+
+const timeScales=new Map(),scaleWorldOffsets=new Map(),scaleStepGain=new Map();
+const SCALE_MIN=.01,SCALE_MAX=10,SCALE_OWNER_LEASE=3500;
+function scaleRate(value){return typeof value==='number'&&Number.isFinite(value)?Math.max(SCALE_MIN,Math.min(SCALE_MAX,value)):null;}
+function scaleActorRate(state,id){
+ if(!state)return 1;
+ if(state.mode==='individual'&&id===state.target)return 1;
+ if(id===state.owner&&!state.includeSelf)return 1;
+ return state.rate;
+}
+function actorScale(p){return scaleActorRate(timeScales.get(p.variant),p.id);}
+function scaleSnapshot(p){
+ const state=timeScales.get(p.variant);
+ return {variant:p.variant,owner:state?.owner||null,mode:state?.mode||null,rate:state?.rate||1,includeSelf:state?.includeSelf===true,target:state?.target||null,self:state?.owner===p.id,selfRate:scaleActorRate(state,p.id),worldOffset:scaleWorldOffsets.get(p.variant)||0,selfOffset:p.scaleOffset||0};
+}
+function shiftScalePlayer(p,delta,now){
+ if(!delta)return;
+ p.scaleOffset=(p.scaleOffset||0)+delta;
+ for(const k of ['deadUntil','immuneUntil','throwAt','releaseAt','cooldown','rocketLast','rocketAutoNext','guardNext','attackNext','portalLock'])shiftTimer(p,k,delta);
+ if(Array.isArray(p.rocketSlots))p.rocketSlots=p.rocketSlots.map(t=>t>0?t+delta:t);
+ if(Array.isArray(p.rocketStarts))p.rocketStarts=p.rocketStarts.map(t=>t>0?t+delta:t);
+ for(const a of p.pendingThrows||[])shiftTimer(a,'at',delta);
+ if(p.floorFall)shiftTimer(p.floorFall,'at',delta);
+}
+function syncTimeScales(now){
+ for(const [v,state] of timeScales){
+  const elapsed=Math.max(0,now-state.at);state.at=now;
+  const people=[...sessionsV2.values()].filter(p=>p.variant===v);
+  const owner=people.find(p=>p.id===state.owner&&p.ready&&!p.deadUntil&&!p.floorFall&&now-p.seen<=SCALE_OWNER_LEASE);
+  const target=state.mode==='individual'?people.find(p=>p.id===state.target&&p.ready&&now-p.seen<=SCALE_OWNER_LEASE):true;
+  if(!owner||!target||!(state.mode==='all'?owner.timeScaleEnabled:owner.timeIndividualEnabled)||stopFor(v)){
+   timeScales.delete(v);continue;
+  }
+  if(!elapsed)continue;
+  const delta=elapsed*(1-state.rate);
+  scaleWorldOffsets.set(v,(scaleWorldOffsets.get(v)||0)+delta);
+  scaleStepGain.set(v,(scaleStepGain.get(v)||0)-delta);
+  const c=roomStates.get(v);
+  if(c&&delta){
+   for(const q of c.fireworks)for(const k of ['at','explodeAt','bounceAt','deflectedUntil','attackReleaseAt'])shiftTimer(q,k,delta);
+   for(const e of c.roomEvents)shiftTimer(e,'at',delta);
+   for(const e of c.partygoers)for(const k of ['stun','memory','next'])shiftTimer(e,k,delta);
+   c.shiftAt=c.shiftAt.map(t=>t>0?t+delta:t);if(c.nextShift>0)c.nextShift+=delta;
+  }
+  for(const p of people)if(p.ready)shiftScalePlayer(p,elapsed*(1-scaleActorRate(state,p.id)),now);
+  if(v===0&&delta){shiftTimer(shrineBell,'at',delta);shiftTimer(pondFeed,'at',delta);shiftTimer(pondFeed,'start',delta);}
+ }
+}
+function scaleCommand(p,s,now){
+ syncTimeScales(now);
+ const old=timeScales.get(p.variant);
+ if(s.enabled===false){
+  if(old&&old.owner!==p.id)return {status:409,error:'time controlled by another player'};
+  timeScales.delete(p.variant);return {status:200,body:{action:'timeScale',timeScale:scaleSnapshot(p),serverTime:now}};
+ }
+ const mode=s.mode,rate=scaleRate(s.rate);
+ if(s.enabled!==true||!['all','individual'].includes(mode)||rate===null||typeof s.includeSelf!=='boolean')return {status:400,error:'invalid time scale'};
+ if(!(mode==='all'?p.timeScaleEnabled:p.timeIndividualEnabled))return {status:403,error:'time scale not granted'};
+ if(stopFor(p.variant)||old&&old.owner!==p.id)return {status:409,error:'time already controlled'};
+ if(!travelReady(p,now)||p.deadUntil||p.floorFall)return {status:409,error:'not available'};
+ const target=mode==='individual'?s.target:null;
+ if(mode==='individual'&&(typeof target!=='string'||target===p.id||![...sessionsV2.values()].some(q=>q.id===target&&q.variant===p.variant&&travelReady(q,now)&&now-q.seen<=SCALE_OWNER_LEASE)))return {status:400,error:'choose a player in this map'};
+ timeScales.set(p.variant,{owner:p.id,mode,rate,includeSelf:s.includeSelf,target,at:now});
+ return {status:200,body:{action:'timeScale',timeScale:scaleSnapshot(p),serverTime:now}};
+}
+
 const clamp01=x=>Math.max(0,Math.min(1,x));
 const smoothTime=x=>{x=clamp01(x);return x*x*(3-2*x);};
 // Integrate the speed curve exactly: ramp-in 1 -> 0, 10 s hold,
@@ -1287,7 +1363,7 @@ function syncTimeStops(now){
 function startTimeStop(p,now){
  syncTimeStops(now);
  if(!p.timeStopEnabled)return {status:403,error:'time stop not granted'};
- if(stopFor(p.variant)||now<(timeCooldowns.get(p.id)||0))return {status:429,error:'time stop cooling down'};
+ if(stopFor(p.variant)||timeScales.has(p.variant)||now<(timeCooldowns.get(p.id)||0))return {status:429,error:'time stop cooling down'};
  if(!travelReady(p,now)||p.deadUntil||p.floorFall||!effectPositionOK(p.pos,p.variant))return {status:409,error:'not available'};
  const freezeAt=now+TIME_RAMP_MS,resumeAt=freezeAt+TIME_STOP_MS,endsAt=resumeAt+TIME_RAMP_MS;
  const ts={id:++timeStopSeq,owner:p.id,variant:p.variant,origin:p.pos.slice(),startsAt:now,freezeAt,resumeAt,endsAt,lost:0,locked:false};
@@ -1297,7 +1373,7 @@ function startTimeStop(p,now){
 }
 
 function handleV2(s,res,route){
- const now=Date.now();syncTimeStops(now);prune(now);
+ const now=Date.now();syncTimeStops(now);syncTimeScales(now);prune(now);
  const token=typeof s.token==='string'?s.token:'';
  if(sessionsV2.get(token)?.authChanging){reply(res,409,{error:'account changing'});return;}
  const actor=sessionsV2.get(token),actorStop=actor&&stopFor(actor.variant);
@@ -1312,6 +1388,7 @@ function handleV2(s,res,route){
  }
  if(route==='/api/rebuild-v2'){
   const p=sessionsV2.get(token);if(!p){reply(res,403,{error:'join first'});return;}
+  if(s.menuAction==='timeScaleControl'){const r=scaleCommand(p,s,now);reply(res,r.status,r.body||{error:r.error});return;}
   if(s.menuAction==='stopTime'){const r=startTimeStop(p,now);reply(res,r.status,r.body||{error:r.error});return;}
   if(now-(p.lastCode||0)<1200){reply(res,429,{error:'try again later'});return;}p.lastCode=now;
   if(codeMatches(s.code,process.env.SHRINE_MENU_CODE||'2512639104121')){p.secretMenu=!p.secretMenu;reply(res,200,{action:'menu',open:p.secretMenu,serverTime:now});return;}
@@ -1333,7 +1410,7 @@ function handleV2(s,res,route){
   }
   const directCode=typeof s.code==='string'?s.code.normalize('NFKC'):'';
    if(shortcut==='rocketConfig'||directCode.trim().startsWith('ロケ花設定')){const r=rocketConfigCommand(p,s,now);reply(res,r.status,r.body||{error:r.error});return;}
-  const ability=['map','fly','invincible','speed2','speed3','teleport','rocket','superGuard','attackRapid','attackVolley','attackSurround','rocketAutoDisplay','avatar','timeStop'].includes(shortcut)?shortcut:codeMatches(s.code,process.env.SHRINE_MIKO_CODE)?'avatar':directCode==='ロケ花121'?'rocket':directCode==='2512639104マップ'?'map':directCode==='2512639104'?'fly':null;
+  const ability=['map','fly','invincible','speed2','speed3','teleport','rocket','superGuard','attackRapid','attackVolley','attackSurround','rocketAutoDisplay','avatar','timeStop','timeScale','timeIndividual'].includes(shortcut)?shortcut:codeMatches(s.code,process.env.SHRINE_MIKO_CODE)?'avatar':directCode==='ロケ花121'?'rocket':directCode==='2512639104マップ'?'map':directCode==='2512639104'?'fly':null;
   if(ability){
    // Legacy capability codes remain personal unless the menu was separately unlocked.
    const command=p.secretMenu?s:{...s,scope:'self',target:''},r=applyAdminAbility(p,command,ability,now);
@@ -1352,7 +1429,7 @@ function handleV2(s,res,route){
  const ts=stopFor(p.variant),affected=!!ts&&p.id!==ts.owner,frozen=affected&&stopRate(ts,now)===0;
  const previousSeen=p.seen,previousAvatar=JSON.stringify(p.avatar||null),ready=frozen?(travelReady(p,now)||(!p.ready&&p.travel.duration===0&&acceptTravelState(p,s,now))):acceptTravelState(p,s,now),variant=p.variant;
  const acceptPos=!frozen&&ready&&!p.deadUntil&&(s.life===undefined||s.life===p.life||!p.pos);
- if(acceptPos){const blocked=fusumaClosed&&variant===0&&!(p.flyEnabled&&s.fly)&&brRayRect(p.pos,s.pos,FUSUMA,.24)!==null;if(!blocked){if(affected&&p.pos){const real=Math.max(0,Math.min(650,now-(p.last||now))),elapsed=Math.max(0,real-(lostTime(ts,now)-lostTime(ts,now-real))),cap=.20+elapsed*.018,d=s.pos.map((x,i)=>x-p.pos[i]),len=Math.hypot(...d);p.pos=len>cap?p.pos.map((x,i)=>x+d[i]*cap/len):s.pos;}else p.pos=s.pos;}p.yaw=s.yaw;p.pitch=s.pitch;}
+ if(acceptPos){const blocked=fusumaClosed&&variant===0&&!(p.flyEnabled&&s.fly)&&brRayRect(p.pos,s.pos,FUSUMA,.24)!==null;if(!blocked){if(!affected&&actorScale(p)<1&&p.pos){const real=Math.max(0,Math.min(1500,now-(p.last||now))),cap=.04+real*.017*actorScale(p),d=s.pos.map((x,i)=>x-p.pos[i]),len=Math.hypot(...d);p.pos=len>cap?p.pos.map((x,i)=>x+d[i]*cap/len):s.pos;}else if(affected&&p.pos){const real=Math.max(0,Math.min(650,now-(p.last||now))),elapsed=Math.max(0,real-(lostTime(ts,now)-lostTime(ts,now-real))),cap=.20+elapsed*.018,d=s.pos.map((x,i)=>x-p.pos[i]),len=Math.hypot(...d);p.pos=len>cap?p.pos.map((x,i)=>x+d[i]*cap/len):s.pos;}else p.pos=s.pos;}p.yaw=s.yaw;p.pitch=s.pitch;}
  if(!frozen&&ready){
   p.seat=acceptShrineSeat(p,s,variant,variant);
   if(p.seat!==null){const q=shrineSeat(p.seat,variant);p.pos=[q.x,q.eye,q.z];}
@@ -1363,7 +1440,7 @@ function handleV2(s,res,route){
  if(p.accountId&&!frozen){if(ready)p.playMs=(p.playMs||0)+Math.max(0,Math.min(2000,now-previousSeen)-(affected?lostTime(ts,now)-lostTime(ts,previousSeen):0));if(acceptPos&&p.variant===variant&&!p.deadUntil&&!p.fly&&!p.floorFall&&p.seat==null&&safeProfilePosition(variant,p.pos))p.lastStable={variant,pos:p.pos.slice()};queueProfile(p,previousAvatar!==JSON.stringify(p.avatar));}
  const all=[...sessionsV2.values()],visible=travelReady(p,now)?all.filter(x=>x!==p&&x.variant===p.variant&&travelReady(x,now)):[];
  const roster=rosterFor(p,now);
- reply(res,200,{token:id,timeStop:stopState(p),account:p.accountId?accountInfo(p):null,miko:p.miko===true,players:visible.map(publicV2),count:all.length,roomCount:visible.length+1,roster,world:p.travel,fusuma:{closed:fusumaClosed},noclipFloor:p.variant===0?{day:floorDay(now),id:dailyFloor(now).id}:null,bell:travelReady(p,now)&&p.variant===0?shrineBell:null,pondFeed:travelReady(p,now)&&p.variant===0?pondFeed:null,party:false,serverTime:now,self:{...abilitySnapshot(p),yaw:p.yaw,pitch:p.pitch,seat:p.seat,floorFall:p.floorFall||null,life:p.life||0,deadUntil:p.deadUntil||0,pos:p.pos,throwAt:p.throwAt||0,cooldown:p.cooldown||0,immuneUntil:p.immuneUntil||0},room:travelReady(p,now)&&[0,2,3,4].includes(p.variant)?withRoom(p.variant,()=>roomSnapshot(now)):null});
+ reply(res,200,{token:id,timeStop:stopState(p),timeScale:scaleSnapshot(p),account:p.accountId?accountInfo(p):null,miko:p.miko===true,players:visible.map(publicV2),count:all.length,roomCount:visible.length+1,roster,world:p.travel,fusuma:{closed:fusumaClosed},noclipFloor:p.variant===0?{day:floorDay(now),id:dailyFloor(now).id}:null,bell:travelReady(p,now)&&p.variant===0?shrineBell:null,pondFeed:travelReady(p,now)&&p.variant===0?pondFeed:null,party:false,serverTime:now,self:{...abilitySnapshot(p),yaw:p.yaw,pitch:p.pitch,seat:p.seat,floorFall:p.floorFall||null,life:p.life||0,deadUntil:p.deadUntil||0,pos:p.pos,throwAt:p.throwAt||0,cooldown:p.cooldown||0,immuneUntil:p.immuneUntil||0},room:travelReady(p,now)&&[0,2,3,4].includes(p.variant)?withRoom(p.variant,()=>roomSnapshot(now)):null});
 }
 const server=http.createServer((req,res)=>{
  const route=(req.url||'/').split('?')[0];
@@ -1390,7 +1467,7 @@ const server=http.createServer((req,res)=>{
  }catch(e){reply(res,400,{error:'bad request'});}});
 });
 const accountTimer=setInterval(()=>{const now=Date.now();retryAccountSaves(now);for(const [k,v] of authAttempts)if(now-v.start>60000)authAttempts.delete(k);},5000);accountTimer.unref();
-const gameTimer=setInterval(()=>{const now=Date.now();syncTimeStops(now);for(const [id,at] of timeCooldowns)if(at<=now)timeCooldowns.delete(id);for(const v of [0,2,3,4])withRoom(v,()=>tickBackrooms(now));},50);gameTimer.unref();
+const gameTimer=setInterval(()=>{const now=Date.now();syncTimeStops(now);syncTimeScales(now);for(const [id,at] of timeCooldowns)if(at<=now)timeCooldowns.delete(id);for(const v of [0,2,3,4])withRoom(v,()=>tickBackrooms(now));},50);gameTimer.unref();
 server.requestTimeout=10000;server.headersTimeout=10000;
 if(require.main===module)server.listen(PORT,'0.0.0.0',()=>console.log('Shrine VR listening on '+PORT));
 module.exports={server,validState,prune,sessions};
