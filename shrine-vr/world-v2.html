@@ -108,6 +108,17 @@ body.timeGray #scene{filter:grayscale(1) contrast(1.07)}
 body .controlStack .timeAction{background:#32323ae8;color:#fff;border:1px solid #c5c6d3;white-space:normal}
 body.timeGray .controlStack .timeAction{background:#686970}
 #vr[aria-pressed="true"]{background:#405b48;border-color:#405b48;color:#fff}
+#testBotPanel{position:absolute;right:max(8px,var(--safe-right));bottom:max(9px,var(--safe-bottom));z-index:3;width:clamp(126px,23cqw,195px);pointer-events:auto;font-size:11px;color:#eff5ff;text-align:center}
+#testBotPanel[hidden],#testBotBody[hidden]{display:none!important}
+#testBotPanel button,#testBotPanel select{font:inherit;min-width:0;padding:5px 4px;border-radius:6px;background:#e1e8ef;color:#253744;touch-action:manipulation}
+#testBotToggle{width:100%;font-weight:700!important;background:#31475be8!important;color:#fff!important;border-color:#8fb0c8}
+#testBotBody{position:absolute;bottom:100%;right:0;width:100%;max-height:64cqh;overflow:auto;overscroll-behavior:contain;background:#202e3aef;border:1px solid #9aaebf;border-radius:8px;padding:6px;margin-bottom:3px;box-shadow:0 3px 12px #0006}
+#testBotBody label{display:flex;align-items:center;gap:5px;margin:5px 0}#testBotMode{flex:1;width:0}#testBotStatus{font-variant-numeric:tabular-nums;font-size:10px}
+.testBotGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+#testBotPanel button[aria-pressed="true"]{background:#52876a;color:white}
+body.stereo #testBotPanel{width:clamp(115px,22cqw,160px)}
+body:has(#testBotPanel:not([hidden])) .controlStack{top:46%}
+
 .hpHud{position:absolute;left:max(12px,var(--safe-left));bottom:max(17px,var(--safe-bottom));z-index:2;width:clamp(108px,22cqw,190px);padding:6px 9px;border-radius:9px;background:#172420d9;border:1px solid #e5eddb77;color:#fff;font-size:12px;pointer-events:none}
 .hpHud[hidden]{display:none!important}.hpHud[data-eye="1"]{display:none}.hpTitle{display:flex;justify-content:space-between;gap:6px;font-variant-numeric:tabular-nums}.hpTrack{height:8px;border-radius:5px;background:#ffffff29;overflow:hidden;margin-top:4px}.hpFill{height:100%;width:100%;border-radius:5px;background:#6bc38a;transition:width .15s linear}
 body.stereo .hpHud{width:min(150px,23cqw);font-size:10px;padding:4px 7px}
@@ -201,7 +212,7 @@ let viewMode='first',nonVRMode='first',quality='medium',sensor=false,raw=null,of
 let pos=[0,1.65,64],lastSafe=pos.slice(),manualYaw=0,manualPitch=0,noclip=false,grounded=true,verticalVelocity=0,walking=false,walkPointer=null,keys={},editing=false,settingsOpen=false,previewYaw=.16,previewClose=false;
 let accountReady=false,accountNameLocal='',accountConfigured=null,accountBusy=false,accountEpoch=0;let peers=new Map(),token='',online=false,loadingEntity=null,lastSchedule=0,lastUpdate=0,modelSerial=0,netStarted=false,clockOffset=0;
 const WORLD_NAMES=['神社','','バックルーム','Level Fun','通路','テストプレイ部屋'];
-const TEST_HALF=60,TEST_CEILING=18;
+const TEST_HALF=150,TEST_CEILING=18;
 const MAP_PORTALS=[
  {id:'garden-twilight',from:0,to:4,x:16,z:39,arrival:[0,1.65,82.5],label:'通路',style:'torii'},
  {id:'twilight-garden',from:4,to:0,x:0,z:-180,arrival:[16,1.65,36.5],label:'神社へ',style:'torii'},
@@ -2012,35 +2023,28 @@ function fusumaBlocks(x,z,foot){
 }
 
 let testRoomBuilt=false;
+
 function buildTestRoom(){
  if(testRoomBuilt)return;
  const saved={data,solids,roofSurfaces};data=[];solids=[];roofSurfaces=[];
- // Flat tiled arena, distance marks every five metres, no entrances.
- for(let x=-60;x<60;x+=10)for(let z=-60;z<60;z+=10){
-  box(x+5,-.12,z+5,10,.24,10,((x+z)/10)%2===0?'#707c83':'#77838a');
-  box(x+5,18.12,z+5,10,.24,10,'#b8c3cb');
+ for(let x=-150;x<150;x+=25)for(let z=-150;z<150;z+=25){
+  box(x+12.5,-.12,z+12.5,25,.24,25,((x+z)/25)%2===0?'#707c83':'#77838a');
+  box(x+12.5,18.12,z+12.5,25,.24,25,'#b8c3cb');
  }
- for(let a=-55;a<=55;a+=5){
+ for(let a=-145;a<=145;a+=5){
   const color=a===0?'#81c5da':a%10===0?'#c5cfd4':'#929ea4',w=a===0?.11:a%10===0?.065:.03;
-  box(a,.009,0,w,.018,120,color);box(0,.01,a,120,.018,w,color);
+  box(a,.009,0,w,.018,300,color);box(0,.01,a,300,.018,w,color);
  }
  for(const sign of [-1,1]){
-  const p=sign*60.25;
-  box(p,9,0,.5,18,121,'#a2adb7');block(p,0,.25,60.5,18);
-  box(0,9,p,121,18,.5,'#a2adb7');block(0,p,60.5,.25,18);
-  for(let a=-50;a<=50;a+=10){
-   box(sign*59.97,9,a,.04,18,.12,'#536674');box(a,9,sign*59.97,.12,18,.04,'#536674');
-  }
-  for(const y of [1,6,12,17]){
-   box(sign*59.96,y,0,.06,.12,120,'#5b7383');box(0,y,sign*59.96,120,.12,.06,'#5b7383');
-  }
+  const p=sign*150.25;
+  for(let a=-150;a<150;a+=25){box(p,9,a+12.5,.5,18,25,'#a2adb7');box(a+12.5,9,p,25,18,.5,'#a2adb7');}
+  block(p,0,.25,150.5,18);block(0,p,150.5,.25,18);
+  for(let a=-140;a<=140;a+=10){box(sign*149.97,9,a,.04,18,.12,'#536674');box(a,9,sign*149.97,.12,18,.04,'#536674');}
+  for(const y of [1,6,12,17]){box(sign*149.96,y,0,.06,.12,300,'#5b7383');box(0,y,sign*149.96,300,.12,.06,'#5b7383');}
  }
- // Spawn mark is decorative and non-colliding.
  box(0,.02,45,4,.02,.09,'#8ae1c9');box(0,.02,45,.09,.02,4,'#8ae1c9');
- extraSolids[5]=solids.slice();extraRoofs[5]=[];
- variantChunks[5]=makeChunks(data,6);
- data=saved.data;solids=saved.solids;roofSurfaces=saved.roofSurfaces;
- testRoomBuilt=true;
+ extraSolids[5]=solids.slice();extraRoofs[5]=[];variantChunks[5]=makeChunks(data,6);
+ data=saved.data;solids=saved.solids;roofSurfaces=saved.roofSurfaces;testRoomBuilt=true;
 }
 
 function buildWorld(){
@@ -2057,7 +2061,7 @@ function setVariant(v){
  const next=[0,2,3,4,5].includes(v)?v:0,changedSpace=next!==currentVariant&&(currentVariant>=2||next>=2);
  if(next===4)buildTwilight();if(next===5)buildTestRoom();
  if(next!==currentVariant&&localSeat!==null)leaveSeat();
- if(next!==currentVariant){feedNonce=0;pondFeedKey='';pondFeedState={at:0,x:25,z:19,start:0};bellSeen=0;bellSeenSeq=-1;bellAt=0;voiceClearLinks();}
+ if(next!==currentVariant){testBotInfo=null;testBotStamp=0;testBotPanelOpen=false;feedNonce=0;pondFeedKey='';pondFeedState={at:0,x:25,z:19,start:0};bellSeen=0;bellSeenSeq=-1;bellAt=0;voiceClearLinks();}
  currentVariant=next;updateMapGuide();solids=next===2?roomColliders():next>=3?extraSolids[next].slice():commonSolids.concat(extraSolids[next]);document.body.classList.toggle('backrooms',combatRoom(next));roofSurfaces=next>=2?[]:commonRoofs.concat(extraRoofs[next]);
  if(next!==4)restoreTwilightLighting();
  if(scene){const indoors=indoor(next);scene.background.set(next===3?0x9a8267:indoors?0x736c49:0xb8d1d5);scene.fog.color.set(next===3?0xc4ad87:indoors?0xb2a67c:0xb8d1d5);scene.fog.near=next===3?26:indoors?20:54;scene.fog.far=next===3?65:indoors?58:154;if(next===5){scene.background.set(0x9cabb5);scene.fog.color.set(0xaab5be);scene.fog.near=95;scene.fog.far=190;}}
@@ -2420,7 +2424,7 @@ function bindVoiceUI(){
 // positions are overlaid live. The daily hidden floor is intentionally
 // not represented, and minimap data never leaves this browser.
 const MINI_SIZE=320;
-const MINI_BOUNDS={0:[-69,-69,69,72],2:[-56,-56,56,56],3:[-56,-56,56,56],4:[-18,-185,18,88],5:[-60,-60,60,60]};
+const MINI_BOUNDS={0:[-69,-69,69,72],2:[-56,-56,56,56],3:[-56,-56,56,56],4:[-18,-185,18,88],5:[-150,-150,150,150]};
 const MINI_LABELS={
  0:[{x:0,z:-14,text:'本殿',color:'#d7a27d'},{x:25,z:19,text:'鯉の池',color:'#8bd4dd'},{x:-44,z:-19.5,text:'茶屋・竹林',color:'#b8d39e'},{x:-25,z:-13,text:'枯山水',color:'#ded1af'},{x:-35,z:-34,text:'小さな社',color:'#d7a27d'},{x:35,z:-38,text:'御神木',color:'#b8d39e'},{x:6.3,z:-2.75,text:'おみくじ',color:'#ded1af'},{x:0,z:64,text:'参道',color:'#ded1af'}],
  2:[],3:[],
@@ -2486,7 +2490,7 @@ function miniMapBase(v){
   for(let z=-185;z<=-56;z+=.5){const x=1.65*Math.sin((-z-56)/33)+.4;miniRect(ctx,x,z+.25,8.5,.5,'#858b8b');}
   for(const b of extraSolids[4])miniObstacle(ctx,b,b.top>4?'#354c42':'#4d5450',.26);
  }else if(v===5){
-  miniRect(ctx,0,0,120,120,'#75838b');for(let a=-55;a<=55;a+=5){miniRect(ctx,a,0,a===0?.3:.12,120,'#b8c8d1');miniRect(ctx,0,a,120,a===0?.3:.12,'#b8c8d1');}miniRect(ctx,0,45,4,4,'#8ae1c9');
+  miniRect(ctx,0,0,300,300,'#75838b');for(let a=-145;a<=145;a+=5){miniRect(ctx,a,0,a===0?.3:.12,300,'#b8c8d1');miniRect(ctx,0,a,300,a===0?.3:.12,'#b8c8d1');}miniRect(ctx,0,45,4,4,'#8ae1c9');
  }
  const base={canvas:c,bounds};miniBases.set(v,base);return base;
 }
@@ -2566,7 +2570,55 @@ function setTeleport(on){
  teleportEnabled=on===true;document.body.classList.toggle('warpEnabled',teleportEnabled);
  for(const a of document.querySelectorAll('.teleportAction'))a.hidden=!teleportEnabled;
 }
+
+let testBotInfo=null,testBotStamp=0,testBotPending=false,testBotPanelOpen=false;
+function receiveTestBot(value,stamp){
+ if(!Number.isFinite(stamp)||stamp<testBotStamp)return;
+ testBotStamp=stamp;testBotInfo=value&&value.id==='test-mob'&&goodPoint(value.pos)?value:null;
+}
+async function sendTestBot(action,extra={}){
+ if(currentVariant!==5||testBotPending||!online||!token||timeState||transitioning)return;
+ const auth=accountEpoch;testBotPending=true;updateTestBotHud();
+ try{const r=await post('/api/rebuild-v2',{token,menuAction:'testBotControl',botAction:action,...extra});if(auth!==accountEpoch)return;receiveTestBot(r.testBot,r.serverTime);if(action==='shoot'&&r.launched===0)say('NPC：補充中、または発射できません');}
+ catch(e){say('NPC操作に失敗しました');}
+ finally{testBotPending=false;updateTestBotHud();}
+}
+function buildTestBotControls(){
+ const panel=document.createElement('section');panel.id='testBotPanel';panel.hidden=true;
+ panel.innerHTML='<button type="button" id="testBotToggle">NPC操作 ▴</button><div id="testBotBody" hidden><div id="testBotStatus">NPC / HP 200</div><label>能力 <select id="testBotMode"><option value="none">なし</option><option value="normal">通常ロケ花</option><option value="guard">超ガード</option><option value="rapid">連射型</option><option value="volley">一斉射撃型</option><option value="surround">包囲型</option></select></label><div class="testBotGrid"><button id="testBotShoot" type="button">撃つ</button><button id="testBotFirework" type="button">花火</button><button id="testBotAuto" type="button">自動 OFF</button><button id="testBotMove" type="button">追跡 OFF</button><button id="testBotInvincible" type="button">無敵 OFF</button><button id="testBotNear" type="button">近くへ</button><button id="testBotReset" type="button">リセット</button></div></div>';
+ $('hud').append(panel);
+ $('testBotToggle').onclick=()=>{testBotPanelOpen=!testBotPanelOpen;updateTestBotHud();};
+ $('testBotMode').onchange=()=>void sendTestBot('mode',{mode:$('testBotMode').value});
+ $('testBotShoot').onclick=()=>void sendTestBot('shoot');
+ $('testBotFirework').onclick=()=>void sendTestBot('firework');
+ $('testBotAuto').onclick=()=>void sendTestBot('auto',{enabled:!testBotInfo?.auto});
+ $('testBotMove').onclick=()=>void sendTestBot('move',{enabled:!testBotInfo?.move});
+ $('testBotInvincible').onclick=()=>void sendTestBot('invincible',{enabled:!testBotInfo?.invincible});
+ $('testBotNear').onclick=()=>void sendTestBot('near');
+ $('testBotReset').onclick=()=>void sendTestBot('reset');
+}
+function updateTestBotHud(){
+ const panel=$('testBotPanel');if(!panel)return;
+ panel.hidden=currentVariant!==5||transitioning||editing||settingsOpen||fortuneOpen||!accountReady;
+ if(panel.hidden)return;
+ const b=testBotInfo,body=$('testBotBody');body.hidden=!testBotPanelOpen;$('testBotToggle').textContent=testBotPanelOpen?'NPC操作 ▾':'NPC操作 ▴';
+ if(body.hidden)return;
+ const disabled=testBotPending||!online||!b||!!timeState;
+ const status=b?'HP '+b.hp+'/'+b.maxHP+' / '+Math.round(Math.hypot(...sub(pos,b.pos)))+'m / 残 '+b.ready+(b.dead?' / DEAD':''):'接続中';
+ if($('testBotStatus').textContent!==status)$('testBotStatus').textContent=status;
+ if(b&&!testBotPending&&document.activeElement!==$('testBotMode'))$('testBotMode').value=b.mode;
+ $('testBotMode').disabled=disabled;
+ for(const id of ['testBotShoot','testBotFirework','testBotAuto','testBotMove','testBotInvincible','testBotNear','testBotReset'])$(id).disabled=disabled;
+ if(b){
+  for(const [id,key,label] of [['testBotAuto','auto','自動'],['testBotMove','move','追跡'],['testBotInvincible','invincible','無敵']]){
+   const btn=$(id),on=b[key]===true;btn.textContent=label+(on?' ON':' OFF');btn.setAttribute('aria-pressed',String(on));
+  }
+  $('testBotShoot').disabled=disabled||b.dead||b.mode==='none';$('testBotFirework').disabled=disabled||b.dead;
+ }
+}
+
 function setupControlStacks(){
+ buildTestBotControls();
  for(const eye of ['0','1']){
   const hp=document.createElement('div');hp.className='hpHud';hp.dataset.eye=eye;hp.innerHTML='<div class="hpTitle"><strong>HP</strong><span class="hpValue">200 / 200</span></div><div class="hpTrack" role="progressbar" aria-label="体力" aria-valuemin="0" aria-valuemax="200" aria-valuenow="200"><div class="hpFill"></div></div>';$('hud').append(hp);
   const stack=document.createElement('div');stack.className='controlStack';stack.dataset.eye=eye;
@@ -2657,7 +2709,7 @@ function receiveScale(value,stamp){
  scaleStamp=stamp;scaleState=value;
  if(value.self&&value.owner){scaleRateDraft=value.rate;scaleSelfDraft=value.includeSelf;scaleTargetDraft=value.target||scaleTargetDraft;}
 }
-function scaleTargets(){return mapRoster.filter(p=>p.variant===currentVariant&&!p.moving);}
+function scaleTargets(){const list=mapRoster.filter(p=>p.variant===currentVariant&&!p.moving);if(currentVariant===5&&testBotInfo)list.push({id:testBotInfo.id,name:'テストNPC',variant:5,moving:false});return list;}
 function updateScaleHud(){
  const s=activeScale(),busy=!!s?.owner&&!s.self,active=!!s?.owner&&s.self,mode=s?.mode;
  for(const b of document.querySelectorAll('.scaleAction')){
@@ -3534,7 +3586,7 @@ function animateEntity(e,dt,preview=false){
 function move(dt){if(timeLocked()){stop();return;}if(!accountReady||!$('accountModal').hidden){stop();return;}if(updateFloorFall())return;if(floorRequest()!==null){stop();return;}if(portalRequest()){stop();return;}if(localSeat!==null){walking=false;running=false;if(!editing&&!settingsOpen&&!transitioning&&(keys.w||keys.a||keys.s||keys.d||keys[' ']))leaveSeat();return;}if(deadUntil>Date.now()+clockOffset||transitioning){walking=false;running=false;return;}if(editing||settingsOpen||fortuneOpen||fortuneDrawBusy){walking=false;running=false;stepBlastMotion(dt);if(!noclip&&blastAirborne)applyGravity(dt);return;}stepBlastMotion(dt);const h=heading(),f=h.f,flat=norm([f[0],0,f[2]]),r=[-flat[2],0,flat[0]];running=combatRoom(currentVariant)&&!noclip&&(runPointer!==null||!!keys.shift);walking=walkPointer!==null||runPointer!==null||!!keys.w||!!keys.a||!!keys.s||!!keys.d;const v=add(scale(noclip?f:flat,Number(walkPointer!==null||runPointer!==null||!!keys.w)-Number(!!keys.s)),scale(r,Number(!!keys.d)-Number(!!keys.a)));if(Math.hypot(...v)>.01){const d=scale(norm(v),dt*(noclip?4.3:running?5.05:2.45)*speedMultiplier);if(noclip)pos=add(pos,d);else{
  const n=Math.max(1,Math.ceil(Math.hypot(d[0],d[2])/.14));
  for(let i=0;i<n;i++){walkAxis(d[0]/n,0);walkAxis(0,d[2]/n);if(floorRequest()!==null||portalRequest()){stop();return;}}
- }}if(!noclip){if((currentVariant<=1||currentVariant===5)&&keys[' ']&&grounded){verticalVelocity=4.2;grounded=false;}applyGravity(dt);}if(currentVariant===5&&pos.every(Number.isFinite)){pos[0]=clamp(pos[0],-59.7,59.7);pos[1]=clamp(pos[1],EYE_HEIGHT,TEST_CEILING-.23);pos[2]=clamp(pos[2],-59.7,59.7);}if(!pos.every(Number.isFinite)||Math.abs(pos[0])+Math.abs(pos[2])>1e5)resetPosition();}
+ }}if(!noclip){if((currentVariant<=1||currentVariant===5)&&keys[' ']&&grounded){verticalVelocity=4.2;grounded=false;}applyGravity(dt);}if(currentVariant===5&&pos.every(Number.isFinite)){pos[0]=clamp(pos[0],-149.7,149.7);pos[1]=clamp(pos[1],EYE_HEIGHT,TEST_CEILING-.23);pos[2]=clamp(pos[2],-149.7,149.7);}if(!pos.every(Number.isFinite)||Math.abs(pos[0])+Math.abs(pos[2])>1e5)resetPosition();}
 
 
 // A physical, circular spatial tear with a shallow pocket of 3D objects.
@@ -4141,7 +4193,7 @@ function receiveRoomGame(self,room){
   if(deadUntil>Date.now()+clockOffset&&!wasDead){fireQueue=[];throwAt=0;if(goodPoint(self.pos))pos=self.pos.slice();stop();if(editing)endEditor(false);if(settingsOpen)closeSettings();}
  }
  if(!room||!effectRoot||(Number.isInteger(room.variant)&&room.variant!==currentVariant))return;
- receivePartygoers(room);
+ receivePartygoers(room);if(currentVariant===5)receiveTestBot(room.testBot,latestServerTime);
  const now=Date.now()+clockOffset,eventNow=frozenWorldNow(),eventShift=timeLost(timeState,Math.min(now,latestServerTime||now))+(activeScale()?.worldOffset||0),ids=new Set();
  for(const p of (Array.isArray(room.shots)?room.shots:[]) .slice(0,MAX_ROOM_SHOTS)){
   if(!Number.isInteger(p.id)||!goodPoint(p.pos)||!goodPoint(p.vel))continue;
@@ -4193,7 +4245,7 @@ function createBurst(ev){
 }
 function updateRoomEffects(dt){
  const realNow=Date.now()+clockOffset,now=peerClock(local,realNow),worldNow=frozenWorldNow(),rate=scaledWorldRate(),active=combatRoom(currentVariant),dead=deadUntil>now;
- document.body.classList.toggle('dead',dead);$('deathScreen').hidden=!dead;updateHealthHud();
+ document.body.classList.toggle('dead',dead);$('deathScreen').hidden=!dead;updateHealthHud();updateTestBotHud();
  if(dead)$('deathCountdown').textContent='リスポーンまで '+Math.max(1,Math.ceil((deadUntil-now)/1000))+' 秒';
  for(const b of document.querySelectorAll('.fireAction')){b.disabled=timeAffected()||!active||dead||transitioning||!online||(!fireworkParty&&(firePending||fireCooldown>now));const text=!fireworkParty&&fireCooldown>now?'取り出し '+Math.max(.1,(fireCooldown-now)/1000).toFixed(1)+'s':'花火';if(b.textContent!==text)b.textContent=text;}
  for(const b of document.querySelectorAll('.teleportAction')){b.hidden=!teleportEnabled;b.disabled=!!timeState||!online||dead||transitioning||teleportPending||now<teleportReadyAt;}
@@ -4241,7 +4293,7 @@ function updateAccountInfo(info){
 }
 function enterAccount(r){
  if(typeof r?.token!=='string'||typeof r.name!=='string')throw Error('invalid account response');
- token=r.token;accountNameLocal=r.name;accountEpoch++;accountReady=true;online=false;resetCombatState();resetTimeState();
+ token=r.token;accountNameLocal=r.name;accountEpoch++;accountReady=true;online=false;testBotInfo=null;testBotStamp=0;testBotPanelOpen=false;resetCombatState();resetTimeState();
  lastArrivalKey='';lastWorldKey='';latestServerTime=0;life=0;rocketStamp=0;abilityStamp=0;superGuardLocal=false;rocketNormalLocal=false;superAttackLocal=null;rapidOn=false;rapidPending=false;rapidStamp=0;rocketSlotsLocal=[];rocketStartsLocal=[];rocketAutoLocal=false;rocketAutoVisible=false;rocketOrbitLocal=30;rocketVolleyLocal=8;rocketVolleyConfiguredLocal=false;rocketRefillLocal='normal';invincibleLocal=false;speedMultiplier=1;setSecretMenu(r.secretMenu===true);setTeleport(false);setFly(false);setMiniMap(false);setCeremony(false);
  if(r.avatar){config=cleanConfig(r.avatar);config.miko=false;draft={...config};if(local)setEntityConfig(local,effective(config));}
  store('shrine.v2.account',{token:r.token,name:r.name});$('accountName').value=r.name;$('accountPassword').value='';
@@ -4335,7 +4387,7 @@ async function networkLoop(){
   }
   if(typeof r.party==='boolean')setFireworkParty(r.party,r.serverTime);
   if(!codePending&&epoch===codeEpoch&&r.self)applyAbilityState(r.self,r.serverTime,settled);
- const ids=new Set();for(const p of (settled?r.players:[]).slice(0,11)){if(p.variant!==currentVariant)continue;if(typeof p.id!=='string'||!Array.isArray(p.pos)||p.pos.length!==3||!p.pos.every(Number.isFinite)||!Number.isFinite(p.yaw)||!Number.isFinite(p.pitch))continue;ids.add(p.id);let e=peers.get(p.id);if(!e){e=newEntity(p.avatar);e.pos=p.pos.slice();e.target=e.pos.slice();e.yaw=p.yaw;e.pitch=p.pitch;e.full=false;peers.set(p.id,e);}e.variant=[0,2,3,4,5].includes(p.variant)?p.variant:currentVariant;e.seat=shrineSeat(p.seat,e.variant)?p.seat:null;e.target=p.pos.slice();e.targetYaw=p.yaw;e.targetPitch=p.pitch;e.walking=!!p.walking;e.fly=!!p.fly;e.dead=!!p.dead;e.hp=Number.isFinite(p.hp)?p.hp:PLAYER_MAX_HP;e.running=!!p.running;e.speedMultiplier=p.speedMultiplier===3?3:p.speedMultiplier===2?2:1;e.throwAt=Number.isFinite(p.throwAt)?p.throwAt:0;e.scaleRate=Number.isFinite(p.scaleRate)?p.scaleRate:1;e.scaleOffset=Number.isFinite(p.scaleOffset)?p.scaleOffset:0;e.fireworkParty=false;e.superGuard=p.superGuard===true;e.superAttack=attackMode(p.superAttack);e.rocketSlots=Array.isArray(p.rocketSlots)?p.rocketSlots:[];e.rocketStarts=Array.isArray(p.rocketStarts)?p.rocketStarts:[];e.rocketRefill=rocketRefillMode(p.rocketRefill);setEntityConfig(e,p.avatar);}for(const [id,e] of peers)if(!ids.has(id)){disposeEntity(e);peers.delete(id);}$('status').textContent=(accountNameLocal?accountNameLocal+' / ':'ゲスト / ')+WORLD_NAMES[currentVariant]+' / '+(peers.size+1)+'人（全体 '+(Number.isInteger(r.count)?r.count:peers.size+1)+'人）';delay=timeState||activeScale()?.owner?120:transitioning||floorFallState||floorNearby()||combatRoom(currentVariant)||rocketSlotsLocal.length||shotObjects.size||burstObjects.size||portalNearby(pos,currentVariant,10)?170:peers.size?260:650;}catch(e){if(authEpoch!==accountEpoch)return;online=false;$('status').textContent='単独プレイ / 再接続中';delay=1800;if(e.status===401){accountEpoch++;accountConfigured=true;accountReady=false;accountNameLocal='';token='';setSecretMenu(false);resetTimeState();store('shrine.v2.account',null);stop();$('accountModal').hidden=false;accountUI('再ログインしてください。');updateAccountInfo(null);}}finally{setTimeout(networkLoop,delay);}}
+ const ids=new Set();for(const p of (settled?r.players:[]).slice(0,currentVariant===5?12:11)){if(p.variant!==currentVariant)continue;if(typeof p.id!=='string'||!Array.isArray(p.pos)||p.pos.length!==3||!p.pos.every(Number.isFinite)||!Number.isFinite(p.yaw)||!Number.isFinite(p.pitch))continue;ids.add(p.id);let e=peers.get(p.id);if(!e){e=newEntity(p.avatar);e.pos=p.pos.slice();e.target=e.pos.slice();e.yaw=p.yaw;e.pitch=p.pitch;e.full=false;peers.set(p.id,e);}e.variant=[0,2,3,4,5].includes(p.variant)?p.variant:currentVariant;e.seat=shrineSeat(p.seat,e.variant)?p.seat:null;e.target=p.pos.slice();e.targetYaw=p.yaw;e.targetPitch=p.pitch;e.walking=!!p.walking;e.fly=!!p.fly;e.bot=p.bot===true;e.dead=!!p.dead;e.hp=Number.isFinite(p.hp)?p.hp:PLAYER_MAX_HP;e.running=!!p.running;e.speedMultiplier=p.speedMultiplier===3?3:p.speedMultiplier===2?2:1;e.throwAt=Number.isFinite(p.throwAt)?p.throwAt:0;e.scaleRate=Number.isFinite(p.scaleRate)?p.scaleRate:1;e.scaleOffset=Number.isFinite(p.scaleOffset)?p.scaleOffset:0;e.fireworkParty=false;e.superGuard=p.superGuard===true;e.superAttack=attackMode(p.superAttack);e.rocketSlots=Array.isArray(p.rocketSlots)?p.rocketSlots:[];e.rocketStarts=Array.isArray(p.rocketStarts)?p.rocketStarts:[];e.rocketRefill=rocketRefillMode(p.rocketRefill);setEntityConfig(e,p.avatar);}for(const [id,e] of peers)if(!ids.has(id)){disposeEntity(e);peers.delete(id);}$('status').textContent=(accountNameLocal?accountNameLocal+' / ':'ゲスト / ')+WORLD_NAMES[currentVariant]+' / '+(Number.isInteger(r.roomCount)?r.roomCount:peers.size+1)+'人（全体 '+(Number.isInteger(r.count)?r.count:peers.size+1)+'人）';delay=timeState||activeScale()?.owner?120:transitioning||floorFallState||floorNearby()||combatRoom(currentVariant)||rocketSlotsLocal.length||shotObjects.size||burstObjects.size||portalNearby(pos,currentVariant,10)?170:peers.size?260:650;}catch(e){if(authEpoch!==accountEpoch)return;online=false;$('status').textContent='単独プレイ / 再接続中';delay=1800;if(e.status===401){accountEpoch++;accountConfigured=true;accountReady=false;accountNameLocal='';token='';setSecretMenu(false);resetTimeState();store('shrine.v2.account',null);stop();$('accountModal').hidden=false;accountUI('再ログインしてください。');updateAccountInfo(null);}}finally{setTimeout(networkLoop,delay);}}
 // Position the pelvis using the actual posed hip joints, not a standing
 // camera-height offset. The bench's upper surface is y=.55.
 const SEAT_TOP=.55,SEAT_FORWARD=.075,SEAT_FRONT=.295-SEAT_FORWARD+.025;
