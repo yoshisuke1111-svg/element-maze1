@@ -1016,7 +1016,7 @@ const jsonObject=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
 function decodeProfile(row){try{return jsonObject(JSON.parse(row.profile_json));}catch{return {};}}
 function snapshotProfile(p){
  const v=[0,2,3,4].includes(p.variant)?p.variant:0,stable=p.lastStable,point=stable?.variant===v&&safeProfilePosition(v,stable.pos)?stable.pos:mapSpawn(v);
- return {version:1,avatar:validAvatar(p.avatar)?cleanAvatar(p.avatar):null,variant:v,pos:point.slice(),
+ return {version:1,avatar:validAvatar(p.avatar)?cleanAvatar(p.avatar):null,variant:v,pos:point.slice(),secretMenu:p.secretMenu===true,
   permissions:{map:p.mapEnabled===true,fly:p.flyEnabled===true,timeStop:p.timeStopEnabled===true,timeScale:p.timeScaleEnabled===true,timeIndividual:p.timeIndividualEnabled===true,invincible:p.invincible===true,speed:p.speedMultiplier===3?3:p.speedMultiplier===2?2:1,teleport:p.teleportEnabled===true,rocket:normalRocketEnabled(p),superGuard:p.superGuard===true,superAttack:attackMode(p.superAttack),autoDisplay:p.rocketAutoVisible===true,miko:p.miko===true},
   rocketConfig:{orbit:rocketOrbitCount(p),volley:rocketConfigured(p)?rocketVolleyCount(p):null,refill:rocketRefillMode(p.rocketRefill)},inventory:jsonObject(p.inventory),abilities:jsonObject(p.abilities),achievements:jsonObject(p.achievements),
   visited:[...new Set((p.visited||[v]).filter(x=>[0,2,3,4].includes(x)))],
@@ -1049,7 +1049,7 @@ function restoreAccount(row,token,now){
  p.variant=v;p.pos=safeProfilePosition(v,data.pos)?data.pos.slice():mapSpawn(v);p.lastStable={variant:v,pos:p.pos.slice()};
  p.travel={variant:v,fromVariant:v,revision:++travelSeq,startsAt:0,duration:0,arrival:p.pos.slice(),reason:'join'};
  p.avatar=validAvatar(data.avatar)?cleanAvatar(data.avatar):null;
- p.mapEnabled=perm.map===true;p.flyEnabled=perm.fly===true;p.timeStopEnabled=perm.timeStop===true;p.timeScaleEnabled=perm.timeScale===true;p.timeIndividualEnabled=perm.timeIndividual===true;p.invincible=perm.invincible===true;p.speedMultiplier=perm.speed===3?3:perm.speed===2?2:1;p.teleportEnabled=perm.teleport===true;
+ p.secretMenu=data.secretMenu===true;p.mapEnabled=perm.map===true;p.flyEnabled=perm.fly===true;p.timeStopEnabled=perm.timeStop===true;p.timeScaleEnabled=perm.timeScale===true;p.timeIndividualEnabled=perm.timeIndividual===true;p.invincible=perm.invincible===true;p.speedMultiplier=perm.speed===3?3:perm.speed===2?2:1;p.teleportEnabled=perm.teleport===true;
  const rocketConfig=jsonObject(data.rocketConfig);
  p.rocketOrbitCount=boundedRocketCount(rocketConfig.orbit,ROCKET_COUNT);p.rocketRefill=rocketRefillMode(rocketConfig.refill);
  if(Number.isInteger(rocketConfig.volley))p.rocketVolleyCount=boundedRocketCount(rocketConfig.volley,8);
@@ -1068,7 +1068,7 @@ async function resumeAccount(token,now,resetArrival=false){
  const existing=sessionsV2.get(token);
  if(existing?.accountId&&existing.accountExpires>now){
   if(existing.authChanging)return {status:409};
-  if(resetArrival&&!stopFor(existing.variant)){existing.ready=false;existing.travel={variant:existing.variant,fromVariant:existing.variant,revision:++travelSeq,startsAt:0,duration:0,arrival:(existing.lastStable?.variant===existing.variant?existing.lastStable.pos:mapSpawn(existing.variant)).slice(),reason:'join'};existing.pos=existing.travel.arrival.slice();existing.secretMenu=false;existing.rocketAuto=false;existing.seat=null;existing.floorFall=null;existing.seen=now;}
+  if(resetArrival&&!stopFor(existing.variant)){existing.ready=false;existing.travel={variant:existing.variant,fromVariant:existing.variant,revision:++travelSeq,startsAt:0,duration:0,arrival:(existing.lastStable?.variant===existing.variant?existing.lastStable.pos:mapSpawn(existing.variant)).slice(),reason:'join'};existing.pos=existing.travel.arrival.slice();existing.rocketAuto=false;existing.rapidEnabled=false;existing.seat=null;existing.floorFall=null;existing.seen=now;}
   return {status:200,p:existing};
  }
  if(existing){await queueProfile(existing,true);sessionsV2.delete(token);}
@@ -1083,7 +1083,7 @@ async function resumeAccount(token,now,resetArrival=false){
  })().catch(()=>({status:503}));
  accountLoads.set(token,task);try{return await task;}finally{if(accountLoads.get(token)===task)accountLoads.delete(token);}
 }
-function accountReply(p,token){return {token,name:p.name,avatar:p.avatar,account:accountInfo(p)};}
+function accountReply(p,token){return {token,name:p.name,avatar:p.avatar,secretMenu:p.secretMenu===true,account:accountInfo(p)};}
 function authAllowed(key,now){
  let v=authAttempts.get(key);if(!v||now-v.start>=60000){v={start:now,count:0};authAttempts.set(key,v);}
  return ++v.count<=8;
@@ -1106,7 +1106,7 @@ async function changeAccount(s,res,now){
   p.name=result.row.name;p.accountHash=result.row.login_hash;p.accountExpires=Number(result.row.login_expires);
   const token=result.token||s.token;
   if(token!==s.token){sessionsV2.delete(s.token);sessionsV2.set(token,p);failedAccountWrites.delete(oldHash);}
-  p.secretMenu=false;p.seen=Date.now();changed=true;
+  p.seen=Date.now();changed=true;
   reply(res,200,accountReply(p,token));
  }finally{
   p.authChanging=false;authBusy--;
@@ -1162,7 +1162,7 @@ async function handleAccount(s,res){
 function playerAbilities(p){
  return {map:p.mapEnabled===true,fly:p.flyEnabled===true,timeStop:p.timeStopEnabled===true,timeScale:p.timeScaleEnabled===true,timeIndividual:p.timeIndividualEnabled===true,invincible:p.invincible===true,speed2:p.speedMultiplier===2,speed3:p.speedMultiplier===3,teleport:p.teleportEnabled===true,rocket:normalRocketEnabled(p),superGuard:p.superGuard===true,superAttack:attackMode(p.superAttack),attackRapid:p.superAttack==='rapid',attackVolley:p.superAttack==='volley',attackSurround:p.superAttack==='surround',rocketAutoDisplay:p.rocketAutoVisible===true,avatar:p.miko===true,...rocketConfigState(p)};
 }
-function abilitySnapshot(p){return {...playerAbilities(p),rapidOn:p.superAttack==='rapid'&&p.rapidEnabled===true,timeReadyAt:timeCooldowns.get(p.id)||0,rocketSlots:rocketSlots(p),rocketStarts:rocketStarts(p),rocketAuto:p.rocketAuto===true,rocketAutoVisible:p.rocketAutoVisible===true};}
+function abilitySnapshot(p){return {...playerAbilities(p),secretMenu:p.secretMenu===true,rapidOn:p.superAttack==='rapid'&&p.rapidEnabled===true,timeReadyAt:timeCooldowns.get(p.id)||0,rocketSlots:rocketSlots(p),rocketStarts:rocketStarts(p),rocketAuto:p.rocketAuto===true,rocketAutoVisible:p.rocketAutoVisible===true};}
 function rosterFor(p,now){return [...sessionsV2.values()].filter(q=>q!==p).map(q=>({id:q.id,name:q.name||'',variant:q.variant,model:q.avatar?.model??0,miko:q.miko===true,moving:!travelReady(q,now),...(p.secretMenu?{abilities:playerAbilities(q)}:{})}));}
 function applyAdminAbility(p,s,ability,now){
  const selection=operationTargets(p,s);if(!selection)return {status:400,error:'invalid target'};
@@ -1250,10 +1250,10 @@ function scaleActorRate(state,id){
  if(id===state.owner&&!state.includeSelf)return 1;
  return state.rate;
 }
-function actorScale(p){return scaleActorRate(timeScales.get(p.variant),p.id);}
+function actorScale(p){return stopFor(p.variant)?1:scaleActorRate(timeScales.get(p.variant),p.id);}
 function scaleSnapshot(p){
- const state=timeScales.get(p.variant);
- return {variant:p.variant,owner:state?.owner||null,mode:state?.mode||null,rate:state?.rate||1,includeSelf:state?.includeSelf===true,target:state?.target||null,self:state?.owner===p.id,selfRate:scaleActorRate(state,p.id),worldOffset:scaleWorldOffsets.get(p.variant)||0,selfOffset:p.scaleOffset||0};
+ const state=timeScales.get(p.variant),suspended=!!stopFor(p.variant);
+ return {variant:p.variant,suspended,owner:state?.owner||null,mode:state?.mode||null,rate:state?.rate||1,includeSelf:state?.includeSelf===true,target:state?.target||null,self:state?.owner===p.id,selfRate:suspended?1:scaleActorRate(state,p.id),worldOffset:scaleWorldOffsets.get(p.variant)||0,selfOffset:p.scaleOffset||0};
 }
 function shiftScalePlayer(p,delta,now){
  if(!delta)return;
@@ -1270,9 +1270,12 @@ function syncTimeScales(now){
   const people=[...sessionsV2.values()].filter(p=>p.variant===v);
   const owner=people.find(p=>p.id===state.owner&&p.ready&&!p.deadUntil&&!p.floorFall&&now-p.seen<=SCALE_OWNER_LEASE);
   const target=state.mode==='individual'?people.find(p=>p.id===state.target&&p.ready&&now-p.seen<=SCALE_OWNER_LEASE):true;
-  if(!owner||!target||!(state.mode==='all'?owner.timeScaleEnabled:owner.timeIndividualEnabled)||stopFor(v)){
+  if(!owner||!target||!(state.mode==='all'?owner.timeScaleEnabled:owner.timeIndividualEnabled)){
    timeScales.delete(v);continue;
   }
+  // A hard stop temporarily takes precedence. Keep its previous scale setting and
+  // avoid shifting the same deadlines twice; resume the saved rate after the stop.
+  if(stopFor(v))continue;
   if(!elapsed)continue;
   const delta=elapsed*(1-state.rate);
   scaleWorldOffsets.set(v,(scaleWorldOffsets.get(v)||0)+delta);
@@ -1357,19 +1360,19 @@ function syncTimeStops(now){
    ts.locked=true;
    for(const p of sessionsV2.values())if(p.variant===v&&p.id!==ts.owner){p.life=(p.life||0)+1;p.walking=false;p.running=false;}
   }
-  if(now>=ts.endsAt)timeStops.delete(v);
+  if(now>=ts.endsAt){const sc=timeScales.get(v);if(sc)sc.at=Math.max(sc.at,ts.endsAt);timeStops.delete(v);}
  }
 }
 function startTimeStop(p,now){
  syncTimeStops(now);
  if(!p.timeStopEnabled)return {status:403,error:'time stop not granted'};
- if(stopFor(p.variant)||timeScales.has(p.variant)||now<(timeCooldowns.get(p.id)||0))return {status:429,error:'time stop cooling down'};
+ if(stopFor(p.variant)||now<(timeCooldowns.get(p.id)||0))return {status:429,error:'time stop cooling down'};
  if(!travelReady(p,now)||p.deadUntil||p.floorFall||!effectPositionOK(p.pos,p.variant))return {status:409,error:'not available'};
  const freezeAt=now+TIME_RAMP_MS,resumeAt=freezeAt+TIME_STOP_MS,endsAt=resumeAt+TIME_RAMP_MS;
  const ts={id:++timeStopSeq,owner:p.id,variant:p.variant,origin:p.pos.slice(),startsAt:now,freezeAt,resumeAt,endsAt,lost:0,locked:false};
- timeStops.set(p.variant,ts);timeCooldowns.set(p.id,endsAt+TIME_STOP_COOLDOWN);
+ timeStops.set(p.variant,ts);const sc=timeScales.get(p.variant);if(sc)sc.at=now;timeCooldowns.set(p.id,endsAt+TIME_STOP_COOLDOWN);
  for(const q of sessionsV2.values())if(q.variant===p.variant){q.voiceUntil=0;q.voiceMic=false;q.voiceInbox=[];}
- return {status:200,body:{action:'stopTime',timeStop:stopState(p),timeReadyAt:timeCooldowns.get(p.id),serverTime:now}};
+ return {status:200,body:{action:'stopTime',timeStop:stopState(p),timeScale:scaleSnapshot(p),timeReadyAt:timeCooldowns.get(p.id),serverTime:now}};
 }
 
 function handleV2(s,res,route){
@@ -1391,10 +1394,10 @@ function handleV2(s,res,route){
   if(s.menuAction==='timeScaleControl'){const r=scaleCommand(p,s,now);reply(res,r.status,r.body||{error:r.error});return;}
   if(s.menuAction==='stopTime'){const r=startTimeStop(p,now);reply(res,r.status,r.body||{error:r.error});return;}
   if(now-(p.lastCode||0)<1200){reply(res,429,{error:'try again later'});return;}p.lastCode=now;
-  if(codeMatches(s.code,process.env.SHRINE_MENU_CODE||'2512639104121')){p.secretMenu=!p.secretMenu;reply(res,200,{action:'menu',open:p.secretMenu,serverTime:now});return;}
+  if(codeMatches(s.code,process.env.SHRINE_MENU_CODE||'2512639104121')){p.secretMenu=!p.secretMenu;queueProfile(p,true);reply(res,200,{action:'menu',open:p.secretMenu,serverTime:now});return;}
   const shortcut=typeof s.menuAction==='string'?s.menuAction:'';
   if(shortcut&&shortcut!=='warp'&&!p.secretMenu){reply(res,403,{error:'menu locked'});return;}
-  if(shortcut==='lock'){p.secretMenu=false;reply(res,200,{action:'menu',open:false,serverTime:now});return;}
+  if(shortcut==='lock'){p.secretMenu=false;queueProfile(p,true);reply(res,200,{action:'menu',open:false,serverTime:now});return;}
   if(shortcut==='fusuma'){
    if(stopFor(0)){reply(res,423,{error:'time stopped'});return;}
    if(!fusumaClosed&&[...sessionsV2.values()].some(q=>q.variant===0&&q.ready&&!q.deadUntil&&q.pos&&Math.abs(q.pos[0])<FUSUMA.hx+.28&&Math.abs(q.pos[2]-FUSUMA.z)<.38)){reply(res,409,{error:'doorway occupied'});return;}
