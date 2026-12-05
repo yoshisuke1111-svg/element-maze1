@@ -173,6 +173,30 @@ body .controlStack .questAction{background:#374b3fe8;border-color:#e5dfc7;color:
 body .controlStack .questAction[data-role="fire"]{background:#3c4e6ae8;border-color:#c6d4eb}
 body .controlStack .questAction[data-role="heal"]{background:#3f684de8;border-color:#c4dfc7}
 body .controlStack .questAction[data-role="return"]{background:#77603ee8;border-color:#f2dfb0}
+.questGear{position:absolute;top:max(8px,var(--safe-top));left:50%;transform:translateX(-50%);z-index:4;pointer-events:auto;color:#fff;display:grid;gap:5px;justify-items:center;max-width:95%}
+.questGear[data-eye="1"]{display:none}
+body.stereo .questGear[data-eye="0"]{left:25%}body.stereo .questGear[data-eye="1"]:not([hidden]){display:grid;left:75%}
+.questGearMain{display:flex;gap:8px;align-items:stretch}
+.questHandSlot{display:flex;gap:3px;align-items:center;padding:3px;background:#16251ee8;border:1px solid #b4c5aa77;border-radius:9px}
+.questHandSlot.active{border-color:#e8c78a;box-shadow:0 0 8px #dbb66e55}
+.questGear button{background:#27372eea;border:1px solid #a4b6a488;color:#fff;border-radius:6px;min-width:36px;padding:3px 6px;min-height:34px;touch-action:manipulation}
+.questGear button:active{background:#667e61}.questGear button:disabled{opacity:.48}
+.questGear .slotIcon,.questGear .itemIcon{display:inline-flex;align-items:center;justify-content:center;gap:4px;position:relative}
+.questGear svg{width:27px;height:27px;display:block;flex:none}
+.questGear .sideMark{font:700 10px system-ui;color:#decdb0}.questGear .itemCount{font:700 11px system-ui;color:#fff3d8}
+.questGear .gearAction{font-size:11px;min-width:37px;padding:3px 5px;background:#344c47}
+.questGear .gearAction[data-ready="yes"]{border-color:#90d4b7;background:#376b55}
+.questGear .gearAuto{font-size:10px;color:#dbd6a0;padding:0 4px}
+.questInventory{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px;max-width:100%;padding:5px;border:1px solid #a08caf;border-radius:9px;background:#1c1929e8}
+.questInventory button{min-width:41px;background:#292436;min-height:40px;padding:3px 5px;display:flex;align-items:center;gap:3px}
+.questInventory button[data-equipped="yes"]{border-color:#cbaf70}
+.questInventory button[data-selected="yes"]{background:#6a557a;border-color:#ffe4a0}
+.questInventory .bagClose{font-size:20px;min-width:27px}
+body.stereo .questGear{max-width:47%;gap:4px}body.stereo .questGearMain{gap:4px}body.stereo .questHandSlot{gap:2px;padding:2px}
+body.stereo .questGear button{min-width:28px;padding:2px 4px;min-height:29px}body.stereo .questGear svg{width:22px;height:22px}
+body.stereo .questGear .gearAction{min-width:28px;font-size:10px}body.stereo .questInventory button{min-width:30px}
+body.questWorld .controlStack:has(.questAction:not([hidden])){gap:4px}
+
 @container game (max-height:320px){#questPanel .card{padding:8px 12px}#questPanel .questRow{min-height:29px;padding:5px 8px;font-size:12px}#questPanel h1{font-size:17px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/","@pixiv/three-vrm":"https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.5.5/lib/three-vrm.module.min.js"}}</script></head>
@@ -1636,7 +1660,7 @@ function walkAxis(dx,dz){
 const PLAYER_MAX_HP=200;
 let hpLocal=PLAYER_MAX_HP,blastEpochLocal=0,blastTotalLocal=[0,0,0],blastVelocity=[0,0,0],blastAirborne=false;
 function resetBlastMotion(){blastVelocity=[0,0,0];blastAirborne=false;}
-function resetCombatState(){hpLocal=PLAYER_MAX_HP;blastEpochLocal=0;blastTotalLocal=[0,0,0];resetBlastMotion();}
+function resetCombatState(){questStateStamp=0;questRpg=null;closeQuestBag();hpLocal=PLAYER_MAX_HP;blastEpochLocal=0;blastTotalLocal=[0,0,0];resetBlastMotion();}
 function receiveCombatState(state){
  if(!state)return;
  if(Number.isFinite(state.hp))hpLocal=clamp(state.hp,0,PLAYER_MAX_HP);
@@ -2509,7 +2533,7 @@ function setFly(on){
 }
 function toggleFly(){setFly(!noclip);refreshAbilityMenu();$('settingsStatus').textContent=noclip?'自由移動 ON':'通常移動 ON';}
 function closeSettings(){settingsOpen=false;$('settings').hidden=true;stop();}
-function openSettings(){stop();updateMapGuide();settingsOpen=true;$('settings').hidden=false;$('settingsStatus').textContent=noclip?'自由移動 ON':'';}
+function openSettings(){if(questBagOpen)closeQuestBag();stop();updateMapGuide();settingsOpen=true;$('settings').hidden=false;$('settingsStatus').textContent=noclip?'自由移動 ON':'';}
 function openEditor(){if(!local)return;stop();closeSettings();editing=true;draft={...config};previewYaw=.16;previewClose=false;document.body.classList.add('editing');$('editor').hidden=false;syncForm();setEntityConfig(local,effective(draft));}
 function endEditor(save){if(save){config=cleanConfig(draft);config.miko=false;if(!store('shrine.v2.avatar',config))say('この端末では保存できません');else say('アバターを適用しました');}editing=false;$('editor').hidden=true;document.body.classList.remove('editing');setEntityConfig(local,effective(config));stop();}
 function syncForm(){$('preset').value=String(draft.model);$('preset').disabled=mikoEnabled;$('random').disabled=mikoEnabled;$('outfit').disabled=mikoEnabled;document.querySelector('[data-default="outfit"]').disabled=mikoEnabled;$('specialStatus').hidden=!mikoEnabled;$('specialStatus').textContent=mikoEnabled?'専用衣装を適用中（コードで解除）':'';$('handPose').value=draft.handPose;$('height').value=String(draft.height);$('heightLabel').value=draft.height+'%';$('expression').value=draft.expression;for(const k of COLORS){$(k).value=draft[k]==='default'?'#ffffff':draft[k];$(k).title=draft[k]==='default'?'元の色':draft[k];}for(const b of document.querySelectorAll('[data-load]'))b.disabled=!readSave('shrine.v2.slot'+b.dataset.load);}
@@ -3151,18 +3175,17 @@ function closeQuestMenu(){
  if(questBagOpen)closeQuestBag();if(!questOpenMode)return;
  questOpenMode='';questDifficulty='';questSelected=0;questMenuKey='';questMessage='';fortuneOpen=false;if($('questPanel'))$('questPanel').hidden=true;stop();
 }
-async function questRequest(action,number){
+async function questRequest(action,number,hand){
  if(questPending||!online||!token||transitioning||timeState)return;
- questPending=true;questMenuKey='';const sent=Date.now(),aim=heading();
+ questPending=true;questMenuKey='';const sent=Date.now(),aim=heading(),sentToken=token;
  try{
-  const r=await post('/api/quest-v2',{token,action,number,aim:{yaw:aim.yaw,pitch:aim.pitch}});
+  const r=await post('/api/quest-v2',{token,action,number,hand,aim:{yaw:aim.yaw,pitch:aim.pitch}});if(token!==sentToken)return false;
   if(r.world){closeQuestMenu();receiveWorld(r.world,r.serverTime,sent);}
-  if(r.rpg)questRpg=r.rpg;if(Number.isFinite(r.hp))hpLocal=r.hp;
-  questMessage=action==='fire'||action==='accept'||action==='return'?'':action==='heal'?'回復しました':'完了しました';
-  if(!questOpenMode&&action==='heal')say('HPを回復しました');return true;
+  if(r.rpg)questAcceptState(r.rpg,r.serverTime);if(Number.isFinite(r.hp))hpLocal=r.hp;
+  questMessage=['fire','draw','cancelDraw','equip','heal','accept','return'].includes(action)?'':'完了しました';return true;
  }catch(e){
   questMessage=e.status===422?(action==='accept'?'体力1では依頼を受けられません。先に回復してください。':'HP・所持金・経験値・回復薬を確認してください。'):e.status===409?'現在は移動・操作できません。':e.status===429?'攻撃の準備中です。':'施設に近づいてください。';
-  if(!questOpenMode&&action!=='fire')say(questMessage);return false;
+  if(!questOpenMode&&!['fire','draw','cancelDraw'].includes(action))say(questMessage);return false;
  }finally{questPending=false;questMenuKey='';if(questOpenMode)renderQuestMenu();}
 }
 function renderQuestMenu(){
@@ -3207,20 +3230,13 @@ function renderQuestMenu(){
 }
 function updateQuestActions(reception,arena,allowed){
  const q=questRpg,info=questInfo,station=reception&&allowed&&!questBagOpen?questLookStation():null,completed=!!info?.completed;
- const settings=$('questSettings');if(settings)settings.hidden=!(allowed&&(reception||arena)&&!questBagOpen);
+ const settings=$('questSettings');if(settings)settings.hidden=!(allowed&&(reception||arena)&&!questBagOpen);updateQuestGear(allowed&&(arena||reception),arena,completed);
  for(const b of document.querySelectorAll('.questAction')){
   const role=b.dataset.role;let show=false,label='',disabled=questPending||!online;
-  if(allowed&&(arena||reception)&&questBagOpen){
-   const item=questBagItems[questBagIndex];
-   if(role==='bag'){show=true;label='亜空間を閉じる';disabled=!!questBagAnim;}
-   if(role==='next'){show=true;label='次の持ち物';disabled=!!questBagAnim||questBagItems.length<2;}
-   if(role==='take'){show=true;label=item?item.label+'を取る':'空';disabled=disabled||!!questBagAnim||!item||(item.key==='potion'?hpLocal>=PLAYER_MAX_HP:item.key===q?.weapon);}
-  }else{
-   if(allowed&&reception&&role==='look'&&station){show=true;label=({accept:'依頼を見る',shop:'売買する',forge:'武器強化',train:'能力強化'})[station[0]];}
-   if(allowed&&arena&&role==='status'){show=true;label='依頼状況';disabled=false;}
-   if(allowed&&(arena||reception)&&role==='bag'){show=true;label='亜空間';disabled=disabled||!q;}
-   if(allowed&&arena&&role==='fire'&&q&&!completed&&q.weapon!=='sword'){show=true;label=q.weapon==='bow'?'弓を放つ':'魔法を発動';}
-   if(allowed&&role==='return'&&(reception||arena&&(completed||questVisualFault))){show=true;label=reception?'神社へ戻る':'拠点へ帰還';}
+  if(allowed&&!questBagOpen){
+   if(reception&&role==='look'&&station){show=true;label=({accept:'依頼を見る',shop:'売買する',forge:'武器強化',train:'能力強化'})[station[0]];}
+   if(arena&&role==='status'){show=true;label='依頼状況';disabled=false;}
+   if(role==='return'&&(reception||arena&&(completed||questVisualFault))){show=true;label=reception?'神社へ戻る':'拠点へ帰還';}
   }
   b.hidden=!show;b.disabled=disabled;if(label&&b.textContent!==label)b.textContent=label;
  }
@@ -3233,17 +3249,94 @@ function buildQuestBoards(){
   const m=new THREE.Mesh(new THREE.PlaneGeometry(4.8,.84),new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide}));m.position.set(x,2.5,z-.345);scene.add(m);questBoards.push(m);
  }
 }
-function clearQuestShots(){for(const o of questShots.values()){o.removeFromParent();o.geometry.dispose();o.material.dispose();}questShots.clear();}
+function clearQuestShots(){for(const o of questShots.values())disposeQuestGroup(o.root);questShots.clear();}
 function updateQuestShots(dt){
- if(!THREE||!effectRoot)return;const seen=new Set();
+ if(!THREE||!effectRoot)return;const T=THREE,seen=new Set();
  for(const s of questInfo?.shots||[]){if(!goodPoint(s.pos)||!goodPoint(s.vel))continue;seen.add(s.id);let o=questShots.get(s.id);
-  if(!o){o=new THREE.Mesh(s.kind==='bow'?new THREE.CylinderGeometry(.026,.026,.62,6):new THREE.SphereGeometry(.16,10,8),new THREE.MeshBasicMaterial({color:s.kind==='bow'?0xe2c99a:0x82bafa}));o.position.set(...s.pos);effectRoot.add(o);questShots.set(s.id,o);}
-  o.position.lerp(new THREE.Vector3(...s.pos),Math.min(1,dt*14));o.material.color.setHex(s.reflected?0xff7b77:s.kind==='bow'?0xe2c99a:0x82bafa);if(s.kind==='bow'){const v=new THREE.Vector3(...s.vel);if(v.lengthSq()>.001)o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());}
+  if(!o){
+   const root=new T.Group();effectRoot.add(root);root.position.set(...s.pos);
+   let tint=null;
+   if(s.kind==='bow'){const arrow=questArrowModel();arrow.position.z=.33;root.add(arrow);}
+   else {const orb=new T.Mesh(new T.SphereGeometry(.135,14,10),new T.MeshBasicMaterial({color:0xc7e9ff}));root.add(orb);tint=orb;
+    const halo=new T.Mesh(new T.SphereGeometry(.225,12,8),new T.MeshBasicMaterial({color:0x6ebdff,transparent:true,opacity:.28,depthWrite:false,blending:T.AdditiveBlending}));root.add(halo);
+    for(let j=0;j<3;j++){const ring=new T.Mesh(new T.TorusGeometry(.15+j*.035,.008,5,18),new T.MeshBasicMaterial({color:0x9ed4ff,transparent:true,opacity:.65-j*.12,depthWrite:false}));ring.position.z=.10+j*.12;root.add(ring);}
+   }
+   o={root,tint,last:null,at:performance.now(),target:s.pos.slice()};questShots.set(s.id,o);
+  }
+  const now=performance.now();if(!o.last||s.pos.some((x,i)=>x!==o.last[i])){o.last=s.pos.slice();o.at=now;o.target=s.pos.slice();}
+  const ahead=Math.min(.16,Math.max(0,(now-o.at)/1000)),target=new T.Vector3(...o.target).addScaledVector(new T.Vector3(...s.vel),ahead);
+  if(o.root.position.distanceTo(target)>3)o.root.position.copy(target);else o.root.position.lerp(target,1-Math.exp(-dt*22));
+  const v=new T.Vector3(...s.vel);if(v.lengthSq()>.001)o.root.quaternion.setFromUnitVectors(new T.Vector3(0,0,-1),v.normalize());
+  if(o.tint)o.tint.material.color.setHex(s.reflected?0xff8e90:0xc7e9ff);
  }
- for(const [id,o] of questShots)if(!seen.has(id)){o.removeFromParent();o.geometry.dispose();o.material.dispose();questShots.delete(id);}
+ for(const [id,o] of questShots)if(!seen.has(id)){disposeQuestGroup(o.root);questShots.delete(id);}
 }
+
 // One shared visual language for stored equipment and the item in the player's hand.
-let questBagOpen=false,questBagRoot=null,questBagItems=[],questBagIndex=0,questBagAnim=null,questBagAnchor=null,questBagHand=null,questBagStarted=0,questBagKey='',questPotionUntil=0;
+let questBagOpen=false,questBagRoot=null,questBagItems=[],questBagAnim=null,questBagStarted=0,questBagKey='',questBagSide='right',questStateStamp=0;
+const QUEST_HANDS=['left','right'];
+const QUEST_ITEM_LABEL={sword:'剣',bow:'弓',magic:'魔法',potion:'回復薬',empty:'空き'};
+function questHands(q){return q?.hands?{left:q.hands.left||null,right:q.hands.right||null}:q?.weapon==='bow'?{left:'bow',right:'bow'}:{left:null,right:q?.weapon||null};}
+function questAcceptState(q,stamp){
+ const t=Number.isFinite(stamp)?stamp:Date.now()+clockOffset;if(t<questStateStamp)return;questStateStamp=t;questRpg=q;
+}
+function questAge(state,key,now){return Number.isFinite(state?.[key])&&state[key]>0?(now-state[key])/1000:Infinity;}
+function questItemIcon(key){
+ const paths={
+ sword:'<path d="M22 3 12 19l-3-3L22 3Z" fill="#dce9ef" stroke="#89a9bb"/><path d="m8 13 7 7M5 24l6-6" stroke="#e1bc6b" stroke-width="2.4" stroke-linecap="round"/><path d="m5 24-2 2" stroke="#9b7752" stroke-width="4" stroke-linecap="round"/>',
+ bow:'<path d="M9 3Q27 14 9 25" fill="none" stroke="#d1a16c" stroke-width="3" stroke-linecap="round"/><path d="M9 3v22M3 14h21" stroke="#e4dbc2" stroke-width="1.2"/><path d="m23 11 4 3-4 3" fill="#cbdce4"/>',
+ magic:'<path d="m7 25 11-15" stroke="#c7ab81" stroke-width="3" stroke-linecap="round"/><path d="m19 2 6 5-5 7-5-7Z" fill="#9fd6ff" stroke="#d6f1ff"/><circle cx="20" cy="8" r="9" fill="none" stroke="#80c6ff" stroke-width=".8" opacity=".7"/>',
+ potion:'<path d="M11 4h6v6q8 5 6 11c-2 6-16 6-18 0q-2-6 6-11Z" fill="#69c79e" stroke="#b8efcf" stroke-width="1.2"/><path d="M10 3h8v4h-8Z" fill="#d3ac75"/><path d="M8 17q6 3 12 0v4q-6 4-12 0Z" fill="#2d986b"/>',
+ empty:'<path d="M6 6h16v16H6Z" fill="none" stroke="#adb9aa" stroke-dasharray="2 3"/><path d="M10 14h8" stroke="#c0cbbd" stroke-width="1.5"/>'
+ };return '<svg viewBox="0 0 28 28" aria-hidden="true">'+(paths[key]||paths.empty)+'</svg>';
+}
+function buildQuestGear(){
+ for(const eye of ['0','1']){const g=document.createElement('div');g.className='questGear';g.dataset.eye=eye;g.hidden=true;
+  g.innerHTML='<div class="questGearMain"></div><div class="questInventory" hidden></div>';g.addEventListener('click',ev=>{
+   const b=ev.target.closest('button');if(!b||b.disabled)return;ev.stopPropagation();
+   if(b.dataset.slot)openQuestBag(b.dataset.slot);else if(b.dataset.use)void questHandAction(b.dataset.use);else if(b.dataset.item)takeQuestBag(b.dataset.item);else if(b.dataset.close)closeQuestBag();
+  });$('hud').append(g);
+ }
+}
+function questHandActionInfo(q,side,arena,completed,now){
+ const kind=questHands(q)[side],ready=q?.ready?.[kind]||0;
+ if(kind==='sword')return {auto:true};
+ if(kind==='potion'){return {label:'飲む',disabled:hpLocal>=PLAYER_MAX_HP||!q?.potions||questAge(q,'healAt',now)<1.05};}
+ if(kind==='bow'&&side==='right'&&arena&&!completed){const drawing=!!q?.drawAt&&questAge(q,'drawAt',now)<15;return {label:drawing?'放つ':'引く',disabled:ready>now||drawing&&questAge(q,'drawAt',now)<.20};}
+ if(kind==='magic'&&arena&&!completed)return {label:'発動',disabled:ready>now};
+ return null;
+}
+function updateQuestGear(allowed,arena,completed){
+ const q=questRpg,h=questHands(q),now=Date.now()+clockOffset,entries=questBagEntries();
+ for(const g of document.querySelectorAll('.questGear')){
+  g.hidden=!allowed||!q;if(g.hidden)continue;
+  const infos=QUEST_HANDS.map(s=>questHandActionInfo(q,s,arena,completed,now)),key=JSON.stringify([h,infos,questBagOpen,questBagSide,questBagAnim?.key,questPending,online,q.potions,q.owned,entries.map(e=>e.key)]);
+  if(g.dataset.key===key)continue;g.dataset.key=key;
+  const main=g.querySelector('.questGearMain'),inv=g.querySelector('.questInventory');main.replaceChildren();
+  for(let i=0;i<QUEST_HANDS.length;i++){
+   const side=QUEST_HANDS[i],kind=h[side]||'empty',a=infos[i],wrap=document.createElement('div');wrap.className='questHandSlot'+(questBagOpen&&questBagSide===side?' active':'');
+   const b=document.createElement('button');b.type='button';b.className='slotIcon';b.dataset.slot=side;b.disabled=!!questBagAnim||questPending||!online;b.setAttribute('aria-label',(side==='left'?'左手':'右手')+' '+QUEST_ITEM_LABEL[kind]+'：装備変更');
+   b.innerHTML='<span class="sideMark">'+(side==='left'?'L':'R')+'</span>'+questItemIcon(kind)+(kind==='potion'?'<span class="itemCount">'+q.potions+'</span>':'');wrap.append(b);
+   if(a?.auto){const t=document.createElement('span');t.className='gearAuto';t.textContent='AUTO';wrap.append(t);}
+   else if(a){const u=document.createElement('button');u.type='button';u.className='gearAction';u.dataset.use=side;u.textContent=a.label;u.disabled=!!questBagOpen||questPending||!online||a.disabled;u.dataset.ready=u.disabled?'no':'yes';wrap.append(u);}
+   main.append(wrap);
+  }
+  inv.hidden=!questBagOpen;if(!questBagOpen){inv.replaceChildren();continue;}inv.replaceChildren();
+  for(const entry of entries){
+   const b=document.createElement('button');b.type='button';b.dataset.item=entry.key;b.className='itemIcon';b.dataset.equipped=Object.values(h).includes(entry.key)?'yes':'no';b.dataset.selected=questBagAnim?.key===entry.key?'yes':'no';b.disabled=questPending||!!questBagAnim||!online;b.setAttribute('aria-label',QUEST_ITEM_LABEL[entry.key]);
+   b.innerHTML=questItemIcon(entry.key)+(entry.key==='potion'?'<span class="itemCount">'+q.potions+'</span>':q.owned[entry.key]>0?'<span class="itemCount">+'+q.owned[entry.key]+'</span>':'');inv.append(b);
+  }
+  const close=document.createElement('button');close.type='button';close.className='bagClose';close.dataset.close='yes';close.textContent='×';close.disabled=!!questBagAnim;close.setAttribute('aria-label','亜空間を閉じる');inv.append(close);
+ }
+}
+async function questHandAction(side){
+ if(questBagOpen||questPending||!online||!questRpg||editing||settingsOpen||fortuneOpen||transitioning||deadUntil>Date.now()+clockOffset)return;
+ const a=questHandActionInfo(questRpg,side,currentVariant===8,!!questInfo?.completed,Date.now()+clockOffset);if(!a||a.auto||a.disabled)return;
+ const kind=questHands(questRpg)[side];if(kind==='potion')return questRequest('heal',undefined,side);
+ if(kind==='bow')return questRequest(questRpg.drawAt?'fire':'draw',undefined,'right');
+ if(kind==='magic')return questRequest('fire',undefined,side);
+}
+
 function disposeQuestGroup(g){
  if(!g)return;g.removeFromParent();const gs=new Set(),ms=new Set();
  g.traverse(o=>{if(o.isMesh){gs.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])ms.add(m);}});
@@ -3261,21 +3354,18 @@ function questItemModel(kind){
  const T=THREE,g=new T.Group(),p=(geo,col,x,y,z,opt)=>questPart(g,geo,col,x,y,z,opt);
  if(kind==='sword'){
   const steel=0xd8e6ed,edge=0xf2f7fa;const blade=new T.Shape();blade.moveTo(-.046,.10);blade.lineTo(-.055,.64);blade.lineTo(0,.80);blade.lineTo(.055,.64);blade.lineTo(.046,.10);blade.closePath();
-  p(new T.ExtrudeGeometry(blade,{depth:.025,bevelEnabled:true,bevelSize:.008,bevelThickness:.008,bevelSegments:1,steps:1}),steel,0,0,-.012,{metalness:.52,roughness:.25});
-  p(new T.BoxGeometry(.012,.48,.035),edge,0,.36,0,{metalness:.6,roughness:.26});
+  p(new T.ExtrudeGeometry(blade,{depth:.025,bevelEnabled:true,bevelSize:.008,bevelThickness:.008,bevelSegments:1,steps:1}),steel,0,0,-.012,{metalness:.27,roughness:.25});
+  p(new T.BoxGeometry(.012,.48,.035),edge,0,.36,0,{metalness:.3,roughness:.26});
   p(new T.BoxGeometry(.24,.044,.067),0xc2a66c,0,.077,0,{metalness:.45});
   p(new T.CylinderGeometry(.028,.032,.19,12),0x443329,0,-.045,0);
   for(let j=0;j<6;j++)p(new T.TorusGeometry(.029,.004,5,12),0x826349,0,-.12+j*.028,0).rotation.x=Math.PI/2;
   p(new T.SphereGeometry(.042,12,8),0xc2a66c,0,-.155,0,{metalness:.45});
  }else if(kind==='bow'){
-  const curve=new T.CatmullRomCurve3([new T.Vector3(.01,-.38,0),new T.Vector3(.17,-.28,0),new T.Vector3(.27,-.06,0),new T.Vector3(.27,.06,0),new T.Vector3(.17,.28,0),new T.Vector3(.01,.38,0)]);
-  p(new T.TubeGeometry(curve,24,.021,8,false),0x93643b,0,0,0);
-  questSegment(g,[.01,-.38,0],[.01,.38,0],.004,.004,0xe2d8ba);
-  p(new T.CylinderGeometry(.032,.032,.11,10),0x4d392b,.265,0,0);
-  questSegment(g,[-.13,0,.01],[.36,0,.01],.009,.006,0x9e7748);
-  const tip=p(new T.ConeGeometry(.024,.085,4),0xb7c9ce,.39,0,.01);tip.rotation.z=-Math.PI/2;
-  for(const z of [-.025,.045])p(new T.BoxGeometry(.075,.042,.006),0xd7bd83,-.105,0,z);
-  g.position.x=-.265;
+  const curve=new T.CatmullRomCurve3([new T.Vector3(0,-.38,.13),new T.Vector3(0,-.29,.02),new T.Vector3(0,-.08,-.025),new T.Vector3(0,.08,-.025),new T.Vector3(0,.29,.02),new T.Vector3(0,.38,.13)]);
+  p(new T.TubeGeometry(curve,28,.024,10,false),0x93643b,0,0,0);
+  p(new T.CylinderGeometry(.033,.033,.115,12),0x493629,0,0,-.02);
+  const a=p(new T.CylinderGeometry(.003,.003,1,6),0xf4e9d0,0,0,0),b=p(new T.CylinderGeometry(.003,.003,1,6),0xf4e9d0,0,0,0);
+  const arrow=questArrowModel();g.add(arrow);g.userData.bow={a,b,arrow};setQuestBow(g,0,false);
  }else if(kind==='magic'){
   p(new T.CylinderGeometry(.027,.034,.64,12),0x493960,0,.18,0);
   for(const y of [.03,.41,.48])p(new T.TorusGeometry(.035,.008,6,14),0xd7c28c,0,y,0).rotation.x=Math.PI/2;
@@ -3290,9 +3380,9 @@ function questItemModel(kind){
  }
  return g;
 }
-function makeQuestGrip(){
+function makeQuestGrip(side='right',withArm=false){
  const T=THREE,g=new T.Group(),skin=local?.fallback?.userData?.mats?.skin?.color?.getHex()??0xe5bc9f,cloth=local?.fallback?.userData?.mats?.cloth?.color?.getHex()??0xe8dfd1;
- questSegment(g,[.015,-.42,.015],[0,-.09,0],.060,.040,cloth);
+ if(withArm)questSegment(g,[.015,-.42,.015],[0,-.09,0],.060,.040,cloth);
  questSegment(g,[0,-.12,0],[0,-.065,0],.045,.040,0xf2eee4);
  questSegment(g,[0,-.075,0],[0,-.012,0],.032,.029,skin);
  const palm=questPart(g,new T.SphereGeometry(1,16,10),skin,0,.015,.003);palm.scale.set(.041,.054,.020);
@@ -3308,94 +3398,206 @@ function makeQuestGrip(){
  const thumb=new T.Group();thumb.position.set(-.035,.002,.011);thumb.rotation.z=.70;g.add(thumb);
  questSegment(thumb,[0,0,0],[0,.031,0],.013,.010,skin);
  const thumbTip=new T.Group();thumbTip.position.y=.031;thumb.add(thumbTip);questSegment(thumbTip,[0,0,0],[0,.025,0],.010,.0075,skin);questPart(thumbTip,new T.SphereGeometry(.008,9,7),skin,0,.024,0);
- g.userData.fingers=fingers;g.userData.thumb=thumb;g.userData.thumbTip=thumbTip;poseQuestGrip(g,1);return g;
+ g.userData.fingers=fingers;g.userData.thumb=thumb;g.userData.thumbTip=thumbTip;if(side==='left')g.scale.x=-1;poseQuestGrip(g,1);return g;
 }
 function poseQuestGrip(g,grip){
  for(const {joint,middle,tip} of g.userData.fingers||[]){joint.rotation.x=.14+grip*1.12;middle.rotation.x=.12+grip*1.05;tip.rotation.x=.08+grip*.73;}
  if(g.userData.thumb){g.userData.thumb.rotation.x=.22+grip*.64;g.userData.thumb.rotation.z=.62+grip*.24;g.userData.thumbTip.rotation.x=.15+grip*.72;}
 }
-function clearQuestHeld(){disposeQuestGroup(questHeld);questHeld=null;questHeldKind='';}
-function updateQuestHeld(){
- const active=questRpg&&(currentVariant===8||currentVariant===7&&performance.now()<questPotionUntil)&&effectRoot&&!questBagOpen&&!editing&&!settingsOpen&&!transitioning&&viewMode!=='third'&&deadUntil<=Date.now()+clockOffset;
- if(!active){if(questHeld)questHeld.visible=false;return;}
- const T=THREE,kind=performance.now()<questPotionUntil?'potion':questRpg.weapon;
- if(!questHeld||questHeldKind!==kind){
-  clearQuestHeld();questHeld=new T.Group();questHeldKind=kind;effectRoot.add(questHeld);
-  const hand=makeQuestGrip(),item=questItemModel(kind);questHeld.add(hand,item);
-  item.position.set(kind==='bow'?-.265:0,.038,.022);if(kind==='potion')item.position.y=.095;
- }
- const q=new T.Quaternion(...orientation()),aspect=(canvas.clientWidth/Math.max(1,canvas.clientHeight))/(viewMode==='vr'?2:1),k=Math.min(1,Math.max(.52,aspect/.9));
- const offset=new T.Vector3(.29*k,-.34,-.64).applyQuaternion(q);
- questHeld.visible=true;questHeld.scale.setScalar(.90);questHeld.position.set(...pos).add(offset);questHeld.quaternion.copy(q);
- const age=(Date.now()+clockOffset-(kind==='sword'?questRpg.swingAt:questRpg.shotAt))/1000;
- if(kind==='potion'){const left=clamp((questPotionUntil-performance.now())/900,0,1);questHeld.translateY(.17*Math.sin(Math.PI*left));questHeld.rotateZ(-.4-1.0*Math.sin(Math.PI*left));}
- else if(age>=0&&age<.48){const t=Math.sin(Math.PI*age/.48);questHeld.rotateX(-t*(kind==='sword'?1.4:.45));questHeld.rotateZ(t*(kind==='sword'?1.35:.12));}
- else questHeld.rotateZ(-.18);
+function questArrowModel(){
+ const T=THREE,g=new T.Group();questSegment(g,[0,0,0],[0,0,-.64],.008,.007,0x987449);
+ const tip=questPart(g,new T.ConeGeometry(.023,.078,4),0xd2dce3,0,0,-.67,{metalness:.3});tip.rotation.x=-Math.PI/2;
+ for(let i=0;i<3;i++){const f=questPart(g,new T.BoxGeometry(.005,.029,.095),0xe2cb91,0,0,-.055);f.rotation.z=i*Math.PI*2/3;}
+ return g;
 }
+function questLink(mesh,a,b){
+ const T=THREE,A=a.isVector3?a:new T.Vector3(...a),B=b.isVector3?b:new T.Vector3(...b),v=B.clone().sub(A);
+ mesh.position.copy(A).lerp(B,.5);mesh.scale.y=Math.max(.001,v.length());mesh.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());
+}
+function setQuestBow(g,pull,arrow){
+ const bow=g.userData.bow;if(!bow)return;const z=.13+pull*.37;
+ questLink(bow.a,[0,.38,.13],[0,0,z]);questLink(bow.b,[0,-.38,.13],[0,0,z]);
+ bow.arrow.visible=arrow;bow.arrow.position.set(.014,0,z);
+}
+function questActorRotation(e){return new THREE.Quaternion().setFromEuler(new THREE.Euler(clamp(e.pitch||0,-.9,.9),e.yaw||0,0,'YXZ'));}
+function questPoseLerp(a,b,t){return a.map((v,i)=>v+(b[i]-v)*clamp(t,0,1));}
 function questBagEntries(){
  if(!questRpg)return [];
- return [...Object.keys(questRpg.owned||{}).filter(k=>Q_WEAPONS[k]).map(k=>({key:k,label:Q_WEAPONS[k][0],equipped:k===questRpg.weapon})),...(questRpg.potions>0?[{key:'potion',label:'回復薬 ×'+questRpg.potions}]:[])];
+ return [...Object.keys(questRpg.owned||{}).filter(k=>Q_WEAPONS[k]).map(k=>({key:k,label:Q_WEAPONS[k][0]})),...(questRpg.potions>0?[{key:'potion',label:'回復薬'}]:[]),{key:'empty',label:'収納'}];
+}
+function questPortalTransform(){
+ const aspect=(canvas.clientWidth/Math.max(1,canvas.clientHeight))/(viewMode==='vr'?2:1),k=Math.min(1,Math.max(.55,aspect/.95));return {offset:[.24*k,-.18,-1.07],k};
+}
+function questBagSlotPosition(key){
+ const i=questBagItems.findIndex(x=>x.key===key),slot=i>=0?[(i%2?1:-1)*.165,i<2?.15:-.16,.035]:[0,-.05,.035],p=questPortalTransform();
+ return p.offset.map((x,j)=>x+slot[j]*p.k);
+}
+function questHandPoses(state,now,yaw=0,bag=false){
+ const h=questHands(state),poses={};
+ const walk=bag?0:walking?Math.sin(performance.now()*.009)*.022:0;
+ for(const side of QUEST_HANDS){const s=side==='right'?1:-1,kind=h[side],empty=!kind;
+  poses[side]={kind,pos:[s*(empty?.32:.30),empty?-.49:-.36,-.61+walk*s],rot:[-.10,0,-s*.13],grip:empty?.12:1,pull:0,arrow:false,charge:0,slash:0,drink:0};
+ }
+ if(h.left==='bow'&&h.right==='bow'){
+  const age=questAge(state,'drawAt',now),release=state.shotKind==='bow'?questAge(state,'shotAt',now):Infinity;
+  const drawing=age>=0&&age<15,pull=drawing?reloadEase(0,.48,age):release>=0&&release<.14?1-reloadEase(0,.11,release):0;
+  const raise=drawing?reloadEase(0,.23,age):release>=0&&release<.55?1-reloadEase(.18,.55,release):0;
+  const left=poses.left,right=poses.right;
+  left.kind='bow';left.pos=[-.12,-.30+.16*raise,-.72-.12*raise];left.rot=[0,0,-.035];left.pull=pull;left.arrow=drawing||release>=0&&release<.065;
+  right.kind=null;right.pos=[left.pos[0]+.033+.045*pull,left.pos[1]+.01,left.pos[2]+.13+.37*pull];right.rot=[0,.15,Math.PI*.55];right.grip=drawing?.38:.12;
+  if(!drawing&&release>.55)right.pos=[.24,-.43,-.59];
+ }
+ for(const side of QUEST_HANDS){
+  const p=poses[side],s=side==='right'?1:-1;
+  const equip=questAge(state,'equipAt',now);if(state?.equipHand===side&&equip>=0&&equip<.18&&!bag)p.pos[1]-=.10*(1-reloadEase(0,.18,equip));
+  const slash=questAge(state,'swingAt',now);
+  if(p.kind==='sword'&&state.swingHand===side&&slash>=0&&slash<.46){
+   const wind=reloadEase(0,.105,slash),cut=reloadEase(.085,.205,slash),back=reloadEase(.24,.46,slash);
+   const angle=clamp(Math.atan2(Math.sin((state.swingYaw||0)-yaw),Math.cos((state.swingYaw||0)-yaw)),-1.0,1.0);
+   p.pos=[s*(.30+.15*wind-.58*cut*(1-back))+.14*Math.sin(angle),-.36+.21*wind-.11*cut-.10*back,-.61-.24*cut*(1-back)];
+   p.rot=[-.15+.76*wind-1.26*cut*(1-back),angle*.65,s*(-.13-1.12*wind+2.55*cut*(1-back))];p.slash=slash>=.09&&slash<.30?Math.sin(Math.PI*clamp((slash-.09)/.21,0,1)):0;
+  }
+  const cast=questAge(state,'shotAt',now);
+  if(p.kind==='magic'&&state.shotHand===side&&state.shotKind==='magic'&&cast>=0&&cast<.65){
+   const lift=reloadEase(0,.20,cast),thrust=reloadEase(.20,.31,cast),lower=reloadEase(.37,.65,cast);
+   p.pos=[s*(.30-.10*lift),-.36+.17*lift-.17*lower,-.61-.18*thrust*(1-lower)];p.rot=[-.10-1.25*thrust*(1-lower),0,-s*.13];p.charge=cast<.31?reloadEase(0,.24,cast):Math.max(0,1-(cast-.31)/.18)*.55;
+  }
+  const drink=questAge(state,'healAt',now);
+  if(state?.healHand===side&&drink>=0&&drink<1.04){
+   const raise=reloadEase(0,.32,drink),tilt=reloadEase(.29,.52,drink),lower=reloadEase(.72,1.04,drink);
+   p.kind='potion';p.pos=questPoseLerp([s*.30,-.36,-.61],[s*.065,-.16,-.28],raise*(1-lower));p.rot=[-.12+1.73*tilt*(1-lower),0,-s*.18];p.drink=drink;p.grip=1;
+   if(drink>=.88&&state.healedAt>=state.healAt){p.kind=null;p.grip=.12;}
+  }
+ }
+ if(bag&&questBagAnim){
+  const a=questBagAnim,t=Math.max(0,(performance.now()-a.at)/1000),oldSide=a.oldSide,newSide=a.newSide;
+  // Stow the old item first; only then take the replacement. Both hands can move independently.
+  if(a.old&&t<.48){const p=poses[oldSide],target=questBagSlotPosition(a.old),reach=reloadEase(0,.20,t)*(1-reloadEase(.29,.48,t));p.kind=t<.235?a.old:null;p.pos=questPoseLerp(p.pos,target,reach);p.rot=[-.35,0,-.17];p.grip=t<.235?1:.10;}
+  else if(a.old){poses[oldSide].kind=null;poses[oldSide].grip=.10;}
+  if(a.old==='bow'&&t>=.12){poses.right.kind=null;poses.right.grip=.1;}
+  if(a.sourceSide&&a.sourceSide!==newSide&&t>=.38){const p=poses[a.sourceSide];p.kind=null;p.grip=.1;}
+  if(a.key!=='empty'&&t>=.36){
+   const p=poses[newSide],target=questBagSlotPosition(a.key),reach=reloadEase(.36,.61,t)*(1-reloadEase(.67,.99,t));
+   p.pos=questPoseLerp([newSide==='right'?.30:-.30,-.36,-.61],target,reach);p.kind=t>=.63?a.key:null;p.rot=[-.32,0,-.15];p.grip=t>=.63?1:.12;
+  }
+  if(a.key==='bow'&&t>=.72){poses.right.kind=null;poses.right.pos=[.04,-.35,-.55];poses.right.grip=.35;}
+  if(a.key==='empty'&&t>=.48){poses[a.side].kind=null;poses[a.side].grip=.1;}
+ }
+ return poses;
+}
+function clearQuestHeld(){disposeQuestGroup(questHeld);questHeld=null;questHeldKind='';}
+function makeQuestRigHand(side,root){
+ const T=THREE,g=new T.Group(),grip=makeQuestGrip(side),cloth=local?.fallback?.userData?.mats?.cloth?.color?.getHex()??0xe7dfd4;
+ root.add(g);g.add(grip);
+ const upper=questPart(root,new T.CylinderGeometry(.062,.079,1,12),cloth),lower=questPart(root,new T.CylinderGeometry(.043,.062,1,12),cloth);
+ const elbow=questPart(root,new T.SphereGeometry(.061,12,8),cloth);
+ const cuff=questPart(root,new T.CylinderGeometry(.047,.049,1,12),0xece7dc);
+ const slash=new T.Mesh(new T.RingGeometry(.43,.72,40,1,.1,Math.PI*.74),new T.MeshBasicMaterial({color:0xddefff,transparent:true,opacity:0,side:T.DoubleSide,depthWrite:false}));root.add(slash);slash.visible=false;
+ return {g,grip,upper,lower,elbow,cuff,slash,item:null,kind:null,charge:null};
+}
+function questAssignItem(rig,kind){
+ if(rig.kind===kind)return;
+ if(rig.item)disposeQuestGroup(rig.item);rig.item=null;rig.kind=kind;rig.charge=null;
+ if(!kind)return;
+ const T=THREE,item=questItemModel(kind);rig.item=item;rig.g.add(item);
+ item.position.set(0,kind==='potion'?.09:kind==='bow'?0:.058,.033);
+ if(kind==='magic'){
+  const g=new T.Group();g.position.y=.61;item.add(g);
+  const orb=new T.Mesh(new T.SphereGeometry(.125,16,12),new T.MeshBasicMaterial({color:0x96d8ff,transparent:true,opacity:.65,depthWrite:false,blending:T.AdditiveBlending}));g.add(orb);
+  for(let j=0;j<3;j++){const ring=new T.Mesh(new T.TorusGeometry(.18+j*.035,.008,6,30),new T.MeshBasicMaterial({color:0xbee7ff,transparent:true,opacity:.65,depthWrite:false}));ring.rotation.set(j*.83,j*.6,j*1.9);g.add(ring);}
+  g.visible=false;rig.charge=g;
+ }
+}
+function questUpdateItemFX(rig,p){
+ if(rig.kind==='bow'&&rig.item)setQuestBow(rig.item,p.pull,p.arrow);
+ if(rig.charge){rig.charge.visible=p.charge>.02;rig.charge.scale.setScalar(.4+1.2*p.charge);rig.charge.rotation.set(performance.now()*.003,performance.now()*.004,0);}
+}
+function updateQuestHeld(){
+ const active=!!questRpg&&[7,8].includes(currentVariant)&&effectRoot&&!editing&&!settingsOpen&&!fortuneOpen&&!transitioning&&viewMode!=='third'&&deadUntil<=Date.now()+clockOffset;
+ if(!active){if(questHeld)questHeld.visible=false;return;}
+ const T=THREE;if(!questHeld){questHeld=new T.Group();effectRoot.add(questHeld);questHeld.userData.hands={left:makeQuestRigHand('left',questHeld),right:makeQuestRigHand('right',questHeld)};}
+ const q=new T.Quaternion(...orientation()),poses=questHandPoses(questRpg,Date.now()+clockOffset,heading().yaw,questBagOpen),aspect=canvas.clientWidth/Math.max(1,canvas.clientHeight)/(viewMode==='vr'?2:1),width=Math.min(1,Math.max(.62,aspect/.95));
+ questHeld.visible=true;questHeld.position.set(...pos);questHeld.quaternion.copy(q);questHeld.scale.setScalar(1);
+ for(const side of QUEST_HANDS){
+  const rig=questHeld.userData.hands[side],p=poses[side],s=side==='right'?1:-1;
+  const hand=new T.Vector3(p.pos[0]*width,p.pos[1],p.pos[2]);rig.g.position.copy(hand);rig.g.rotation.set(...p.rot);rig.g.scale.setScalar(.95);
+  questAssignItem(rig,p.kind);poseQuestGrip(rig.grip,p.grip);questUpdateItemFX(rig,p);
+  const wrist=new T.Vector3(0,-.085,0).applyEuler(rig.g.rotation).add(hand);
+  const shoulder=new T.Vector3(s*.235*width,-.34,.045),elbow=new T.Vector3(s*(.37*width),-.53,-.22);
+  elbow.x=elbow.x*.65+wrist.x*.35;elbow.z=elbow.z*.65+wrist.z*.35;
+  questLink(rig.upper,shoulder,elbow);questLink(rig.lower,elbow,wrist);rig.elbow.position.copy(elbow);
+  const cuffEnd=new T.Vector3(0,-.045,0).applyEuler(rig.g.rotation).add(hand);questLink(rig.cuff,wrist,cuffEnd);
+  rig.slash.visible=p.slash>.015;rig.slash.material.opacity=p.slash*.36;rig.slash.position.set(s*.08,-.12,-.89);rig.slash.rotation.set(.15,-s*.20,s*(-.7+1.5*p.slash));rig.slash.scale.setScalar(.9+p.slash*.22);
+ }
+}
+function clearQuestAvatarGear(e){
+ if(!e?.questGear3D)return;for(const r of Object.values(e.questGear3D))disposeQuestGroup(r.g);e.questGear3D=null;
+}
+function updateQuestAvatarGear(e){
+ if(!e)return;
+ const state=e===local?questRpg:e.questPose;
+ const visible=[7,8].includes(currentVariant)&&state&&e.vrm&&e.vrm.scene.visible&&e.root.visible&&!e.dead&&!editing&&!transitioning&&(e===local?viewMode==='third':e.variant===currentVariant&&peerDistance(e)<35);
+ if(!visible){if(e.questGear3D)for(const r of Object.values(e.questGear3D))r.g.visible=false;return;}
+ const T=THREE;
+ if(!e.questGear3D){e.questGear3D={};for(const side of QUEST_HANDS){const g=new T.Group();effectRoot.add(g);e.questGear3D[side]={g,item:null,kind:null,charge:null};}}
+ const poses=questHandPoses(state,peerClock(e),e.yaw||0,e===local&&questBagOpen),rot=questActorRotation(e);
+ for(const side of QUEST_HANDS){
+  const p=poses[side],r=e.questGear3D[side],hand=e.vrm.humanoid.getRawBoneNode?.(side+'Hand')||e.vrm.humanoid.getNormalizedBoneNode(side+'Hand');
+  r.g.visible=!!hand&&!!p.kind;if(!r.g.visible)continue;
+  questAssignItem(r,p.kind);r.g.position.copy(hand.getWorldPosition(new T.Vector3()));r.g.quaternion.copy(rot);r.g.rotateX(p.rot[0]);r.g.rotateY(p.rot[1]);r.g.rotateZ(p.rot[2]);r.g.scale.setScalar((e.wanted.height||100)/100*.86);questUpdateItemFX(r,p);
+ }
 }
 function rebuildQuestBag(){
  if(!questBagOpen||!effectRoot)return;
- disposeQuestGroup(questBagRoot);questBagRoot=null;questBagItems=questBagEntries();questBagIndex=Math.min(questBagIndex,Math.max(0,questBagItems.length-1));
+ disposeQuestGroup(questBagRoot);questBagRoot=null;questBagItems=questBagEntries().filter(e=>e.key!=='empty');
  const T=THREE,g=new T.Group();questBagRoot=g;effectRoot.add(g);
- const basic=(geo,col,x=0,y=0,z=0)=>{const m=new T.Mesh(geo,new T.MeshBasicMaterial({color:col,side:T.DoubleSide}));m.position.set(x,y,z);g.add(m);return m;};
- basic(new T.CircleGeometry(.42,64),0x090914,0,0,-.070);
- for(let i=0;i<4;i++){const ring=basic(new T.TorusGeometry(.42+i*.012,.006,6,64),[0xb9a2db,0x67547d,0xa18bc6,0x393149][i],0,0,-.005+i*.003);ring.scale.y=.91;}
+ const basic=(geo,col,x=0,y=0,z=0,opt={})=>{const m=new T.Mesh(geo,new T.MeshBasicMaterial({color:col,side:T.DoubleSide,...opt}));m.position.set(x,y,z);g.add(m);return m;};
+ basic(new T.CircleGeometry(.40,64),0x090914,0,0,-.070);
+ for(let i=0;i<3;i++){const ring=basic(new T.TorusGeometry(.40+i*.013,.007,6,64),[0xb9a2db,0x67547d,0xa18bc6][i],0,0,-.005+i*.003);ring.scale.y=.91;}
+ const halo=basic(new T.RingGeometry(.437,.457,64),0xa187d0,0,0,-.008,{transparent:true,opacity:.26,depthWrite:false});g.userData.halo=halo;
  for(let i=0;i<2;i++)basic(new T.BoxGeometry(.57,.022,.055),0x51445d,0,i===0?-.015:-.31,-.015);
  const slots=[];
  for(let i=0;i<questBagItems.length;i++){
-  const item=questBagItems[i],slot=new T.Group();slot.position.set((i%2?1:-1)*.167,i<2?.165:-.17,.015);g.add(slot);
-  const model=questItemModel(item.key);model.scale.setScalar(item.key==='potion'?.86:item.key==='bow'?.35:.30);if(item.key==='sword'||item.key==='magic')model.position.y=-.06;else if(item.key==='bow')model.position.x=-.035;slot.add(model);
-  const outline=new T.Mesh(new T.TorusGeometry(.125,.006,5,30),new T.MeshBasicMaterial({color:0xffdb92}));outline.position.z=-.012;slot.add(outline);outline.visible=i===questBagIndex;
-  slots.push({slot,model,outline});
+  const entry=questBagItems[i],slot=new T.Group();slot.position.set((i%2?1:-1)*.165,i<2?.15:-.16,.035);g.add(slot);
+  const model=questItemModel(entry.key);model.scale.setScalar(entry.key==='potion'?.86:entry.key==='bow'?.37:.30);
+  if(entry.key==='sword'||entry.key==='magic')model.position.y=-.06;slot.add(model);
+  const outline=new T.Mesh(new T.TorusGeometry(.12,.005,6,28),new T.MeshBasicMaterial({color:0x83718f,transparent:true,opacity:.6}));slot.add(outline);
+  slots.push({entry,slot,model,outline});
  }
- g.userData.slots=slots;questBagHand=makeQuestGrip();g.add(questBagHand);questBagHand.visible=false;
- questBagKey=JSON.stringify(questBagEntries());g.scale.setScalar(.01);
+ g.userData.slots=slots;questBagKey=JSON.stringify(questBagItems.map(e=>e.key));g.scale.setScalar(.01);
 }
-function openQuestBag(){
- if(![7,8].includes(currentVariant)||!questRpg||!accountReady||editing||settingsOpen||fortuneOpen||transitioning||timeState||deadUntil>Date.now()+clockOffset)return;
- if(questBagOpen){if(!questBagAnim)closeQuestBag();return;}
- const T=THREE,q=new T.Quaternion(...orientation()),aspect=(canvas.clientWidth/Math.max(1,canvas.clientHeight))/(viewMode==='vr'?2:1),k=Math.min(1,Math.max(.55,aspect/.95));
- questBagAnchor={q,center:new T.Vector3(.27*k,-.22,-1.03).applyQuaternion(q).add(new T.Vector3(...pos)),k};
- questBagOpen=true;questBagIndex=0;questBagStarted=performance.now();questBagAnim=null;stop();rebuildQuestBag();
- say('亜空間：持ち物を選んで取り出す');
+function openQuestBag(side='right'){
+ if(![7,8].includes(currentVariant)||!questRpg||!accountReady||editing||settingsOpen||fortuneOpen||transitioning||timeState||deadUntil>Date.now()+clockOffset||questPending||questBagAnim)return;
+ if(!QUEST_HANDS.includes(side))side='right';
+ if(questBagOpen&&questBagSide===side){closeQuestBag();return;}
+ questBagSide=side;
+ if(!questBagOpen){questBagOpen=true;questBagStarted=performance.now();questBagAnim=null;stop();rebuildQuestBag();}
+ if(questRpg.drawAt)void questRequest('cancelDraw');
 }
 function closeQuestBag(){
- questBagOpen=false;questBagAnim=null;questBagItems=[];questBagAnchor=null;questBagKey='';disposeQuestGroup(questBagRoot);questBagRoot=null;questBagHand=null;stop();
+ questBagOpen=false;questBagAnim=null;questBagItems=[];questBagKey='';disposeQuestGroup(questBagRoot);questBagRoot=null;stop();
 }
-function nextQuestBag(){if(!questBagOpen||questBagAnim||!questBagItems.length)return;questBagIndex=(questBagIndex+1)%questBagItems.length;questBagManualUntil=performance.now()+3500;}
-function takeQuestBag(){
- if(!questBagOpen||questBagAnim||questPending||!online)return;
- const item=questBagItems[questBagIndex];if(!item||item.key===questRpg.weapon||item.key==='potion'&&hpLocal>=PLAYER_MAX_HP)return;
- questBagAnim={key:item.key,index:questBagIndex,at:performance.now(),drawn:false};
+function takeQuestBag(key){
+ if(!questBagOpen||questBagAnim||questPending||!online||!questBagEntries().some(e=>e.key===key))return;
+ const h=questHands(questRpg),side=questBagSide,old=h[side],other=side==='right'?'left':'right';
+ if((key==='empty'&&!old)||old===key){closeQuestBag();return;}
+ questBagAnim={key,side,old,oldSide:old==='bow'?'left':side,newSide:key==='bow'?'left':side,sourceSide:h[other]===key?other:null,at:performance.now(),sent:false};
 }
 function updateQuestBag(){
  if(!questBagOpen)return;
- if(!questBagRoot||!questBagAnchor||!questRpg){closeQuestBag();return;}
- if(!questBagAnim&&questBagKey!==JSON.stringify(questBagEntries()))rebuildQuestBag();
- const T=THREE,g=questBagRoot,{q,center,k}=questBagAnchor,age=performance.now()-questBagStarted;
- g.position.copy(center);g.quaternion.copy(q);g.scale.setScalar(k*Math.max(.01,reloadEase(0,230,age)));
- const slots=g.userData.slots||[];
- for(let i=0;i<slots.length;i++){const s=slots[i];s.outline.visible=i===questBagIndex;s.model.visible=!(questBagAnim?.drawn&&questBagAnim.index===i);}
- if(!questBagAnim){
-  // The center of the view selects an actual physical object. The next button is
-  // also available for narrow stereo views and touch-only controls.
-  g.updateMatrixWorld(true);const eye=new T.Vector3(...pos),dir=new T.Vector3(...heading().f);
-  let best=-1,score=.10;
-  for(let i=0;i<slots.length;i++){const d=slots[i].slot.getWorldPosition(new T.Vector3()).sub(eye),t=d.dot(dir);if(t<=0)continue;const dist=d.addScaledVector(dir,-t).length();if(dist<score){score=dist;best=i;}}
-  if(best>=0&&performance.now()>(questBagManualUntil||0))questBagIndex=best;
-  return;
+ if(!questBagRoot||!questRpg){closeQuestBag();return;}
+ if(!questBagAnim&&questBagKey!==JSON.stringify(questBagEntries().filter(e=>e.key!=='empty').map(e=>e.key)))rebuildQuestBag();
+ const T=THREE,g=questBagRoot,q=new T.Quaternion(...orientation()),p=questPortalTransform(),age=performance.now()-questBagStarted;
+ g.position.set(...pos).add(new T.Vector3(...p.offset).applyQuaternion(q));g.quaternion.copy(q);g.scale.setScalar(p.k*Math.max(.01,reloadEase(0,220,age)));g.userData.halo.rotation.z=performance.now()*.0007;
+ const h=questHands(questRpg),a=questBagAnim,t=a?(performance.now()-a.at)/1000:0;
+ for(const slot of g.userData.slots){
+  const key=slot.entry.key,stowed=a&&a.old===key&&t>=.235,moving=a&&a.key===key&&a.sourceSide&&t>=.38,drawn=a&&a.key===key&&t>=.63;
+  slot.model.visible=(!Object.values(h).includes(key)||stowed||moving)&&!drawn;
+  slot.outline.material.color.setHex(a&&a.key===key?0xf4d39c:Object.values(h).includes(key)?0xc4ad71:0x83718f);
+  slot.outline.material.opacity=a&&a.key===key?1:.55;
  }
- const anim=questBagAnim,t=(performance.now()-anim.at)/1000,s=slots[anim.index];
- if(!s){closeQuestBag();return;}
- const hand=questBagHand,from=new T.Vector3(.29,-.39,.30),target=s.slot.position.clone().add(new T.Vector3(0,-.022,.025));
- hand.visible=true;hand.scale.setScalar(.72);hand.position.copy(from).lerp(target,reloadEase(0,.33,t)*(1-reloadEase(.46,.85,t)));hand.rotation.set(-.45,0,-.18);poseQuestGrip(hand,.12+.88*reloadEase(.25,.45,t));
- if(t>=.38&&!anim.drawn){anim.drawn=true;const item=questItemModel(anim.key);item.name='drawnQuestItem';item.position.set(anim.key==='bow'?-.265:0,.035,.025);item.scale.setScalar(anim.key==='potion'?1:.65);hand.add(item);}
- if(t>=.86){const key=anim.key;closeQuestBag();void questRequest(key==='potion'?'heal':'equip',key==='potion'?undefined:key).then(ok=>{if(ok&&key==='potion')questPotionUntil=performance.now()+900;});}
+ if(a&&t>=1.00&&!a.sent){a.sent=true;void questRequest('equip',a.key,a.side).then(ok=>{if(questBagAnim!==a)return;if(ok)closeQuestBag();else {questBagAnim=null;rebuildQuestBag();}});}
 }
-let questBagManualUntil=0;
 
 function makeQuestEnemy(type){
  const T=THREE,g=new T.Group(),owned=[],mats=[];
@@ -3430,7 +3632,7 @@ function makeQuestEnemy(type){
 }
 function removeQuestEnemy(o){o.g.removeFromParent();o.beam.removeFromParent();for(const geo of o.owned)geo.dispose();for(const m of o.mats)m.dispose();for(const m of [o.bg,o.fill,o.beam]){m.geometry.dispose();m.material.dispose();}}
 function clearQuestEnemies(){for(const o of questObjects.values())removeQuestEnemy(o);questObjects.clear();}
-function disposeQuestVisuals(){closeQuestMenu();questPotionUntil=0;clearQuestEnemies();clearQuestShots();clearQuestHeld();disposeQuestBoards();questInfo=null;questRpg=null;questMenuKey='';questVisualFault=false;questCompletionSeen=false;}
+function disposeQuestVisuals(){closeQuestMenu();questStateStamp=0;clearQuestEnemies();clearQuestShots();clearQuestHeld();disposeQuestBoards();questInfo=null;questRpg=null;questMenuKey='';questVisualFault=false;questCompletionSeen=false;}
 function receiveQuestRoom(room){
  if(currentVariant!==7&&currentVariant!==8)return;
  questInfo=room.quest||null;
@@ -3451,8 +3653,8 @@ function updateQuest(dt){
  if(!reception&&questBoards.length)disposeQuestBoards();
  if(reception&&!questBoards.length)buildQuestBoards();
  if(arena&&questInfo){if(questInfo.completed&&!questCompletionSeen){questCompletionSeen=true;say('依頼達成　報酬 '+(questInfo.number+10)+' G');}else if(!questInfo.completed)questCompletionSeen=false;}
- if(!arena){questCompletionSeen=false;if(questObjects.size)clearQuestEnemies();if(questShots.size)clearQuestShots();updateQuestHeld();return;}
- updateQuestShots(dt);updateQuestHeld();
+ if(!arena){questCompletionSeen=false;if(questObjects.size)clearQuestEnemies();if(questShots.size)clearQuestShots();updateQuestHeld();updateQuestAvatarGear(local);for(const e of peers.values())updateQuestAvatarGear(e);return;}
+ updateQuestShots(dt);updateQuestHeld();updateQuestAvatarGear(local);for(const e of peers.values())updateQuestAvatarGear(e);
  for(const o of questObjects.values()){
   if(!o.data||!o.target)continue;const e=o.data,k=Math.min(1,dt*9);o.g.position.lerp(new THREE.Vector3(...o.target),k);o.g.rotation.y=e.yaw||0;
   if(e.type==='slime'){const wave=Math.sin(performance.now()*.008+e.pos[0]);o.body.scale.set(1-wave*.08,1+wave*.15,1-wave*.08);o.body.position.y=.04+Math.max(0,wave)*.15;}
@@ -3465,7 +3667,7 @@ function updateQuest(dt){
 }
 
 function setupControlStacks(){
- buildTestBotControls();buildGalleryControls();buildQuestControls();
+ buildTestBotControls();buildGalleryControls();buildQuestControls();buildQuestGear();
  for(const eye of ['0','1']){
   const hp=document.createElement('div');hp.className='hpHud';hp.dataset.eye=eye;hp.innerHTML='<div class="hpTitle"><strong>HP</strong><span class="hpValue">200 / 200</span></div><div class="hpTrack" role="progressbar" aria-label="体力" aria-valuemin="0" aria-valuemax="200" aria-valuenow="200"><div class="hpFill"></div></div>';$('hud').append(hp);
   const stack=document.createElement('div');stack.className='controlStack';stack.dataset.eye=eye;
@@ -3488,7 +3690,7 @@ function setupControlStacks(){
   target.addEventListener('change',()=>void changeScale({target:target.value}));
   $('hud').append(panel);
   const warp=document.createElement('button');warp.className='roomAction teleportAction';warp.dataset.eye=eye;warp.type='button';warp.textContent='テレポート';warp.hidden=true;warp.onclick=teleport;stack.append(warp);
-  for(const [role,label,action] of [['look','施設を利用',()=>openQuestMenu('look')],['fire','攻撃',()=>questRequest('fire')],['bag','亜空間',openQuestBag],['next','次の持ち物',nextQuestBag],['take','取り出す',takeQuestBag],['status','依頼状況',()=>openQuestMenu('status')],['return','拠点へ帰還',()=>questRequest('return')]]){
+  for(const [role,label,action] of [['look','施設を利用',()=>openQuestMenu('look')],['status','依頼状況',()=>openQuestMenu('status')],['return','拠点へ帰還',()=>questRequest('return')]]){
    const b=document.createElement('button');b.type='button';b.className='roomAction questAction';b.dataset.role=role;b.dataset.eye=eye;b.textContent=label;b.hidden=true;b.onclick=action;stack.append(b);
   }
   for(const selector of ['.walkButton']){
@@ -3818,7 +4020,7 @@ function bindUI(){
  canvas.addEventListener('pointermove',e=>{if(!lookDrag||lookDrag.id!==e.pointerId)return;const revision=window.shrineLayout.revision;if(revision===lookDrag.revision){const [dx,dy]=window.shrineLayout.delta(e.clientX-lookDrag.x,e.clientY-lookDrag.y);dragView(dx,dy);}lookDrag.x=e.clientX;lookDrag.y=e.clientY;lookDrag.revision=revision;});
  for(const ev of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(ev,e=>{if(lookDrag?.id===e.pointerId)lookDrag=null;});
  let pd=null;const slot=$('previewSlot');slot.onpointerdown=e=>{e.preventDefault();pd={id:e.pointerId,x:e.clientX,y:e.clientY};slot.setPointerCapture(e.pointerId);};slot.onpointermove=e=>{if(pd&&e.pointerId===pd.id){const [dx]=window.shrineLayout.delta(e.clientX-pd.x,e.clientY-pd.y);previewYaw+=dx*.009;pd.x=e.clientX;pd.y=e.clientY;}};for(const ev of ['pointerup','pointercancel','lostpointercapture'])slot.addEventListener(ev,()=>pd=null);
- window.addEventListener('keydown',e=>{if(e.key==='Escape'){if(questBagOpen){closeQuestBag();return;}if(fortuneOpen)closeFortune();else if(editing)endEditor(false);else if(settingsOpen)closeSettings();else openSettings();return;}if(editing||settingsOpen||fortuneOpen)return;const k=e.key.toLowerCase();if(k==='t'&&!e.repeat){void activateTimeStop();e.preventDefault();return;}if(k==='e'&&!e.repeat){if(currentVariant===7)openQuestMenu('look');else if(currentVariant===8)openQuestMenu('status');else useShrineAction();e.preventDefault();return;}if(k==='f'&&!e.repeat){if(currentVariant===8)void questRequest('fire');else if(currentVariant!==7)throwFirework();e.preventDefault();return;}keys[k]=true;if(['w','a','s','d',' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();});
+ window.addEventListener('keydown',e=>{if(e.key==='Escape'){if(questBagOpen){closeQuestBag();return;}if(fortuneOpen)closeFortune();else if(editing)endEditor(false);else if(settingsOpen)closeSettings();else openSettings();return;}if(editing||settingsOpen||fortuneOpen)return;const k=e.key.toLowerCase();if(k==='t'&&!e.repeat){void activateTimeStop();e.preventDefault();return;}if(k==='e'&&!e.repeat){if(currentVariant===7)openQuestMenu('look');else if(currentVariant===8)openQuestMenu('status');else useShrineAction();e.preventDefault();return;}if(k==='b'&&!e.repeat&&[7,8].includes(currentVariant)){openQuestBag('right');e.preventDefault();return;}if(k==='f'&&!e.repeat){if(currentVariant===8){const h=questHands(questRpg);void questHandAction(['bow','magic','potion'].includes(h.right)?'right':'left');}else if(currentVariant!==7)throwFirework();e.preventDefault();return;}keys[k]=true;if(['w','a','s','d',' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();});
  window.addEventListener('keyup',e=>delete keys[e.key.toLowerCase()]);window.addEventListener('blur',stop);document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
 }
 function lights(sc){sc.add(new THREE.HemisphereLight(0xf5f8ff,0xc1b9a2,1.45));const sun=new THREE.DirectionalLight(0xfff2d5,1.85);sun.position.set(-9,15,12);sc.add(sun);const fill=new THREE.DirectionalLight(0xc9e1ff,.45);fill.position.set(5,4,-8);sc.add(fill);}
@@ -3928,7 +4130,7 @@ function classify(m){const n=(m.name||'').toLowerCase();if(/hair|髪/.test(n))re
 function setEntityConfig(e,c){if(!e||e.disposed)return;const next=cleanConfig(c),changed=modelKey(next)!==modelKey(e.wanted);if(changed){e.generation++;e.failedModel=-1;if(e.vrm&&(next.miko!==e.wanted.miko))clearVrm(e);}e.wanted=next;updateProxy(e.fallback,next);e.fallback.visible=false;if(e.vrm){e.vrm.scene.visible=e.model===modelKey(next);if(e.vrm.scene.visible)applyLook(e);}}
 function applyLook(e){if(!e.vrm)return;const cfg=e.wanted,scale=e.baseScale*cfg.height/100;e.vrm.scene.scale.setScalar(scale);e.vrm.scene.position.y=-e.baseMin*scale;for(const row of e.materialList){const val=cfg[row.cat];if(val&&val!=='default')row.m.color.set(val);else row.m.color.copy(row.base);if(row.shade&&row.m.shadeColorFactor){if(val&&val!=='default')row.m.shadeColorFactor.set(val).multiplyScalar(.65);else row.m.shadeColorFactor.copy(row.shade);}}}
 function clearVrm(e){if(!e.vrm)return;e.root.remove(e.vrm.scene);try{VRMUtils.deepDispose(e.vrm.scene);}catch(err){console.warn(err);}e.vrm=null;e.model=-1;e.materialList=[];e.fingers=null;e.arms=null;e.fallback.visible=false;}
-function disposeEntity(e){removeReloadFX(e);if(e.rocketFX){e.rocketFX.root.removeFromParent();e.rocketFX.rockets.dispose?.();}e.disposed=true;e.generation++;clearVrm(e);disposeProxy(e.fallback);e.root.removeFromParent();}
+function disposeEntity(e){clearQuestAvatarGear(e);removeReloadFX(e);if(e.rocketFX){e.rocketFX.root.removeFromParent();e.rocketFX.rockets.dispose?.();}e.disposed=true;e.generation++;clearVrm(e);disposeProxy(e.fallback);e.root.removeFromParent();}
 
 function removeOutlines(vrm){
  const seen=new Set();
@@ -3956,13 +4158,13 @@ function prepareFingers(vrm){
  return result;
 }
 function poseFingers(e,walking){
- const st=entityReloadState(e),gripping=combatRoom(currentVariant)&&!editing&&st.held;const mode=e.wanted.handPose||'relaxed';
+ const st=entityReloadState(e),gripping=combatRoom(currentVariant)&&!editing&&st.held,qhands=questHands(e===local?questRpg:e.questPose),inQuest=[7,8].includes(currentVariant)&&!editing;const mode=e.wanted.handPose||'relaxed';
  for(const f of e.fingers||[]){
   let a=([.23,.36,.23][f.i]||.2)+(walking?.09:0);
   if(mode==='open')a=.015;
   else if(mode==='fist')a=[.78,.94,.62][f.i];
   else if(mode==='peace'&&f.side==='right')a=['Index','Middle'].includes(f.digit)?.025:[.76,.88,.57][f.i];
-  if(gripping&&f.side==='right')a=[.66,.82,.50][f.i];if(f.digit==='Thumb')a*=.36;
+  if(gripping&&f.side==='right'||inQuest&&qhands[f.side])a=[.66,.82,.50][f.i];if(f.digit==='Thumb')a*=.36;
   if(f.digit==='Little'&&mode==='relaxed')a+=.05;
   f.b.quaternion.copy(f.rest).multiply(new THREE.Quaternion().setFromAxisAngle(f.axis,a));
  }
@@ -4429,9 +4631,12 @@ function poseArms(e,walking,step,seated=false){
   const lower=up.clone().negate().addScaledVector(across,sign*(clearance+.02)).addScaledVector(forward,swing+.09+sprint*.22);
   if(seated){upper.copy(up).negate().addScaledVector(across,sign*.09).addScaledVector(forward,.22);lower.copy(forward).addScaledVector(up,-.22).addScaledVector(across,-sign*.10);}
   const age=(peerClock(e)-(e.throwAt||0))/1000;
-  if(side==='right'&&combatRoom(currentVariant)&&!editing&&age>=0&&age<RELEASE_TIME){const wind=age<.52?Math.sin(age/.52*Math.PI/2):Math.max(0,1-(age-.52)/.13);upper.addScaledVector(forward,wind*(age<.52?-.65:2.5)).addScaledVector(up,wind*.75);lower.addScaledVector(forward,wind*(age<.52?1.1:2.7)).addScaledVector(up,wind*1.35);}
+  if(side==='right'&&combatRoom(currentVariant)&&currentVariant!==8&&!editing&&age>=0&&age<RELEASE_TIME){const wind=age<.52?Math.sin(age/.52*Math.PI/2):Math.max(0,1-(age-.52)/.13);upper.addScaledVector(forward,wind*(age<.52?-.65:2.5)).addScaledVector(up,wind*.75);lower.addScaledVector(forward,wind*(age<.52?1.1:2.7)).addScaledVector(up,wind*1.35);}
   aimArm(arm.upper,upper);aimArm(arm.lower,lower);
-  if(side==='right'&&combatRoom(currentVariant)&&!editing&&!seated&&(!e.throwAt||age>=RELEASE_TIME)&&!e.fireworkParty){
+  if([7,8].includes(currentVariant)&&!editing&&!seated){
+   const state=e===local?questRpg:e.questPose,hand=e.vrm?.humanoid?.getNormalizedBoneNode(side+'Hand');if(state&&hand){const poses=questHandPoses(state,peerClock(e),e.yaw||0,e===local&&questBagOpen),p=poses[side].pos,rot=questActorRotation(e),target=new T.Vector3(...p).multiplyScalar(.83*(e.wanted.height||100)/100).applyQuaternion(rot).add(new T.Vector3(...e.pos));reloadArmIK(arm.upper,arm.lower,hand.getWorldPosition(new T.Vector3()),target,up.clone().negate().addScaledVector(across,sign*.55));}continue;
+  }
+  if(side==='right'&&combatRoom(currentVariant)&&currentVariant!==8&&!editing&&!seated&&(!e.throwAt||age>=RELEASE_TIME)&&!e.fireworkParty){
    const st=entityReloadState(e),hand=e.vrm?.humanoid?.getNormalizedBoneNode('rightHand');
    if(hand)reloadArmIK(arm.upper,arm.lower,hand.getWorldPosition(new T.Vector3()),reloadTarget(e,st),up.clone().negate().addScaledVector(across,-.65));
   }
@@ -4946,7 +5151,7 @@ function updatePartygoers(dt){
  }
 }
 function clearRoomEffects(){
- clearQuestEnemies();clearQuestShots();clearQuestHeld();questInfo=null;questVisualFault=false;
+ closeQuestBag();if(local)clearQuestAvatarGear(local);for(const e of peers.values())clearQuestAvatarGear(e);clearQuestEnemies();clearQuestShots();clearQuestHeld();questInfo=null;questVisualFault=false;
  for(const e of partygoerObjects.values())e.root.removeFromParent();partygoerObjects.clear();
  for(const q of shotObjects.values())q.root.removeFromParent();
  for(const e of burstObjects.values())e.root.removeFromParent();
@@ -5150,7 +5355,7 @@ function receiveRoomGame(self,room){
   deadUntil=Number.isFinite(self.deadUntil)?self.deadUntil:0;
   if(!firePending){throwAt=Number.isFinite(self.throwAt)?self.throwAt:throwAt;fireCooldown=fireworkParty?0:Number.isFinite(self.cooldown)?self.cooldown:0;}
   localImmuneUntil=Number.isFinite(self.immuneUntil)?self.immuneUntil:0;
-  receiveCombatState(self);if(self.questRpg)questRpg=self.questRpg;
+  receiveCombatState(self);if(self.questRpg)questAcceptState(self.questRpg,latestServerTime);
   if(deadUntil>Date.now()+clockOffset&&!wasDead){fireQueue=[];throwAt=0;if(goodPoint(self.pos))pos=self.pos.slice();stop();if(editing)endEditor(false);if(settingsOpen)closeSettings();}
  }
  if(!room||!effectRoot||(Number.isInteger(room.variant)&&room.variant!==currentVariant))return;
@@ -5355,7 +5560,7 @@ async function networkLoop(){
   }
   if(typeof r.party==='boolean')setFireworkParty(r.party,r.serverTime);
   if(!codePending&&epoch===codeEpoch&&r.self)applyAbilityState(r.self,r.serverTime,settled);
- const ids=new Set();for(const p of (settled?r.players:[]).slice(0,currentVariant===5?13:11)){if(p.variant!==currentVariant)continue;if(typeof p.id!=='string'||!Array.isArray(p.pos)||p.pos.length!==3||!p.pos.every(Number.isFinite)||!Number.isFinite(p.yaw)||!Number.isFinite(p.pitch))continue;ids.add(p.id);let e=peers.get(p.id);if(!e){e=newEntity(p.avatar);e.pos=p.pos.slice();e.target=e.pos.slice();e.yaw=p.yaw;e.pitch=p.pitch;e.full=false;peers.set(p.id,e);}e.variant=[0,2,3,4,5,6,7,8].includes(p.variant)?p.variant:currentVariant;e.seat=shrineSeat(p.seat,e.variant)?p.seat:null;e.target=p.pos.slice();e.targetYaw=p.yaw;e.targetPitch=p.pitch;e.walking=!!p.walking;e.fly=!!p.fly;e.bot=p.bot===true;e.dead=!!p.dead;e.hp=Number.isFinite(p.hp)?p.hp:PLAYER_MAX_HP;e.running=!!p.running;e.speedMultiplier=p.speedMultiplier===3?3:p.speedMultiplier===2?2:1;e.throwAt=Number.isFinite(p.throwAt)?p.throwAt:0;e.scaleRate=Number.isFinite(p.scaleRate)?p.scaleRate:1;e.scaleOffset=Number.isFinite(p.scaleOffset)?p.scaleOffset:0;e.fireworkParty=false;e.superGuard=p.superGuard===true;e.superAttack=attackMode(p.superAttack);e.rocketSlots=Array.isArray(p.rocketSlots)?p.rocketSlots:[];e.rocketStarts=Array.isArray(p.rocketStarts)?p.rocketStarts:[];e.rocketRefill=rocketRefillMode(p.rocketRefill);setEntityConfig(e,p.avatar);}for(const [id,e] of peers)if(!ids.has(id)){disposeEntity(e);peers.delete(id);}$('status').textContent=(accountNameLocal?accountNameLocal+' / ':'ゲスト / ')+WORLD_NAMES[currentVariant]+' / '+(Number.isInteger(r.roomCount)?r.roomCount:peers.size+1)+'人（全体 '+(Number.isInteger(r.count)?r.count:peers.size+1)+'人）';delay=timeState||activeScale()?.owner?120:transitioning||floorFallState||floorNearby()||combatRoom(currentVariant)||rocketSlotsLocal.length||shotObjects.size||burstObjects.size||portalNearby(pos,currentVariant,10)?170:peers.size?260:650;}catch(e){if(authEpoch!==accountEpoch)return;online=false;$('status').textContent='単独プレイ / 再接続中';delay=1800;if(e.status===401){accountEpoch++;accountConfigured=true;accountReady=false;accountNameLocal='';token='';setSecretMenu(false);resetTimeState();store('shrine.v2.account',null);stop();$('accountModal').hidden=false;accountUI('再ログインしてください。');updateAccountInfo(null);}}finally{setTimeout(networkLoop,delay);}}
+ const ids=new Set();for(const p of (settled?r.players:[]).slice(0,currentVariant===5?13:11)){if(p.variant!==currentVariant)continue;if(typeof p.id!=='string'||!Array.isArray(p.pos)||p.pos.length!==3||!p.pos.every(Number.isFinite)||!Number.isFinite(p.yaw)||!Number.isFinite(p.pitch))continue;ids.add(p.id);let e=peers.get(p.id);if(!e){e=newEntity(p.avatar);e.pos=p.pos.slice();e.target=e.pos.slice();e.yaw=p.yaw;e.pitch=p.pitch;e.full=false;peers.set(p.id,e);}e.variant=[0,2,3,4,5,6,7,8].includes(p.variant)?p.variant:currentVariant;e.seat=shrineSeat(p.seat,e.variant)?p.seat:null;e.target=p.pos.slice();e.targetYaw=p.yaw;e.targetPitch=p.pitch;e.walking=!!p.walking;e.fly=!!p.fly;e.bot=p.bot===true;e.dead=!!p.dead;e.hp=Number.isFinite(p.hp)?p.hp:PLAYER_MAX_HP;e.running=!!p.running;e.speedMultiplier=p.speedMultiplier===3?3:p.speedMultiplier===2?2:1;e.throwAt=Number.isFinite(p.throwAt)?p.throwAt:0;e.scaleRate=Number.isFinite(p.scaleRate)?p.scaleRate:1;e.scaleOffset=Number.isFinite(p.scaleOffset)?p.scaleOffset:0;e.fireworkParty=false;e.superGuard=p.superGuard===true;e.superAttack=attackMode(p.superAttack);e.rocketSlots=Array.isArray(p.rocketSlots)?p.rocketSlots:[];e.rocketStarts=Array.isArray(p.rocketStarts)?p.rocketStarts:[];e.rocketRefill=rocketRefillMode(p.rocketRefill);e.questPose=p.questPose||null;setEntityConfig(e,p.avatar);}for(const [id,e] of peers)if(!ids.has(id)){disposeEntity(e);peers.delete(id);}$('status').textContent=(accountNameLocal?accountNameLocal+' / ':'ゲスト / ')+WORLD_NAMES[currentVariant]+' / '+(Number.isInteger(r.roomCount)?r.roomCount:peers.size+1)+'人（全体 '+(Number.isInteger(r.count)?r.count:peers.size+1)+'人）';delay=timeState||activeScale()?.owner?120:transitioning||floorFallState||floorNearby()||combatRoom(currentVariant)||rocketSlotsLocal.length||shotObjects.size||burstObjects.size||portalNearby(pos,currentVariant,10)?170:peers.size?260:650;}catch(e){if(authEpoch!==accountEpoch)return;online=false;$('status').textContent='単独プレイ / 再接続中';delay=1800;if(e.status===401){accountEpoch++;accountConfigured=true;accountReady=false;accountNameLocal='';token='';setSecretMenu(false);resetTimeState();store('shrine.v2.account',null);stop();$('accountModal').hidden=false;accountUI('再ログインしてください。');updateAccountInfo(null);}}finally{setTimeout(networkLoop,delay);}}
 // Position the pelvis using the actual posed hip joints, not a standing
 // camera-height offset. The bench's upper surface is y=.55.
 const SEAT_TOP=.55,SEAT_FORWARD=.075,SEAT_FRONT=.295-SEAT_FORWARD+.025;
