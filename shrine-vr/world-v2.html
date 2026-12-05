@@ -469,6 +469,8 @@ function updateShrineObjects(){
 let rocketRefillLocal='normal';
 let superGuardLocal=false,rocketNormalLocal=false,superAttackLocal=null,rapidPointer=null;
 let rocketSlotsLocal=[],rocketStartsLocal=[],rocketPending=false,rocketStamp=0,rocketAutoLocal=false,rocketAutoVisible=false,rocketOrbitLocal=30,rocketVolleyLocal=8,rocketVolleyConfiguredLocal=false;let runPointer=null,running=false,life=0,deadUntil=0,throwAt=0,fireCooldown=0,firePending=false,localImmuneUntil=0,fireworkParty=false,partyStamp=0,fireQueue=[];
+let massFlightMesh=null;
+const MAX_MASS_FLIGHT=1000,MAX_ROOM_SHOTS=1192;
 let shotObjects=new Map(),burstObjects=new Map(),eventSeen=new Map(),effectRoot=null,effectGeo=null,effectMat=null,heldFirework=null;
 let fireGlow=null,glowCount=0,fireLights=[];
 const GLOW_MAX=12000;
@@ -2495,7 +2497,7 @@ function refreshRocketConfigMenu(scope,target,chosen){
  const first=chosen[0]||{},same=valid&&chosen.every(a=>a.rocketOrbitCount===first.rocketOrbitCount&&a.rocketVolleyCount===first.rocketVolleyCount&&a.rocketVolleyConfigured===first.rocketVolleyConfigured&&rocketRefillMode(a.rocketRefill)===rocketRefillMode(first.rocketRefill));
  const guardActive=chosen.some(a=>a.superGuard===true);
  const attackActive=chosen.some(a=>attackMode(a.superAttack));
- const label=(attackActive?'超攻撃中：浮遊500 / 通常設定：':guardActive?'超ガード中：浮遊300（3＋2＋2列・立体回転）・自動迎撃 / 通常設定：':'')+(valid?(same?'現在：浮遊 '+first.rocketOrbitCount+' / 発射 '+(first.rocketVolleyConfigured===false?'7〜9（初期値）':first.rocketVolleyCount)+' / 補充 '+rocketRefillLabel(first.rocketRefill):'現在：参加者ごとに異なる設定'):'現在の設定を取得中');
+ const label=(attackActive?'超攻撃中：浮遊500 / 一斉200・包囲500（追尾60m） / 通常設定：':guardActive?'超ガード中：浮遊300（3＋2＋2列・立体回転）・自動迎撃 / 通常設定：':'')+(valid?(same?'現在：浮遊 '+first.rocketOrbitCount+' / 発射 '+(first.rocketVolleyConfigured===false?'7〜9（初期値）':first.rocketVolleyCount)+' / 補充 '+rocketRefillLabel(first.rocketRefill):'現在：参加者ごとに異なる設定'):'現在の設定を取得中');
  if(summary.textContent!==label)summary.textContent=label;
  apply.disabled=scope==='one'&&!target;
  const key=scope+':'+target;
@@ -3792,7 +3794,7 @@ function clearRoomEffects(){
  for(const e of partygoerObjects.values())e.root.removeFromParent();partygoerObjects.clear();
  for(const q of shotObjects.values())q.root.removeFromParent();
  for(const e of burstObjects.values())e.root.removeFromParent();
- shotObjects.clear();burstObjects.clear();eventSeen.clear();glowCount=0;endFireGlow([],false);
+ shotObjects.clear();if(massFlightMesh){massFlightMesh.count=0;massFlightMesh.visible=false;}burstObjects.clear();eventSeen.clear();glowCount=0;endFireGlow([],false);
  if(heldFirework)heldFirework.visible=false;resetReloadFX();
 }
 const ROCKET_COUNT=30,ROCKET_MIN_VOLLEY=7,ROCKET_MAX_VOLLEY=9;
@@ -3873,9 +3875,10 @@ async function toggleRocketAuto(){
 async function fireRockets(){
  if(timeAffected())return;
  const now=Date.now()+clockOffset;
- if(rocketPending||!online||!token||transitioning||editing||settingsOpen||deadUntil>now||((!superAttackLocal&&rocketVolleyLocal===0)||!rocketSlotsLocal.some(t=>t<=now)))return;
+ const needed=superAttackLocal==='surround'?500:superAttackLocal==='volley'?200:1;
+ if(rocketPending||!online||!token||transitioning||editing||settingsOpen||deadUntil>now||(!superAttackLocal&&rocketVolleyLocal===0)||rocketSlotsLocal.filter(t=>t<=now).length<needed)return;
  rocketPending=true;
- try{const aim=heading(),sight=viewWarpHit(),distance=sight?Math.max(.8,Math.min(72,dot(sub(sight.point,pos),aim.f))):72,r=await post('/api/firework-v2',{token,rocket:true,aim:{yaw:aim.yaw,pitch:aim.pitch,distance}});setRocketSlots(r.rocketSlots,r.serverTime,r.rocketAuto,r.rocketAutoVisible,r.rocketStarts);}catch(e){if(e.status!==429)say('ロケ花を発射できませんでした');}finally{rocketPending=false;}
+ try{const aim=heading(),sight=viewWarpHit(),distance=sight?Math.max(.8,Math.min(72,dot(sub(sight.point,pos),aim.f))):72,r=await post('/api/firework-v2',{token,rocket:true,aim:{yaw:aim.yaw,pitch:aim.pitch,distance}});setRocketSlots(r.rocketSlots,r.serverTime,r.rocketAuto,r.rocketAutoVisible,r.rocketStarts);}catch(e){if(e.status!==429)say('ロケ花を発射できませんでした');else if(superAttackLocal==='surround'||superAttackLocal==='volley')say('補充中・クールタイム中、または戦闘エフェクト上限です');}finally{rocketPending=false;}
 }
 function updateRocketFX(e,now){
  const mode=attackMode(e===local?superAttackLocal:e.superAttack),guard=e===local?superGuardLocal:e.superGuard===true,slots=e===local?rocketSlotsLocal:e.rocketSlots,visible=Array.isArray(slots)&&slots.length>0&&slots.length<=SUPER_ATTACK_COUNT&&!editing&&!transitioning&&!e.dead&&(e===local||e.root.visible&&peerDistance(e)<35);
@@ -3948,10 +3951,10 @@ function receiveRoomGame(self,room){
  if(!room||!effectRoot||(Number.isInteger(room.variant)&&room.variant!==currentVariant))return;
  receivePartygoers(room);
  const now=Date.now()+clockOffset,eventNow=frozenWorldNow(),eventShift=timeLost(timeState,Math.min(now,latestServerTime||now)),ids=new Set();
- for(const p of (Array.isArray(room.shots)?room.shots:[]).slice(0,144)){
+ for(const p of (Array.isArray(room.shots)?room.shots:[]) .slice(0,MAX_ROOM_SHOTS)){
   if(!Number.isInteger(p.id)||!goodPoint(p.pos)||!goodPoint(p.vel))continue;
   ids.add(p.id);let q=shotObjects.get(p.id);
-  if(!q){const root=p.rocket?makeRocket():makeFirework();root.position.set(...p.pos);effectRoot.add(root);q={id:p.id,root,target:p.pos.slice(),vel:p.vel.slice(),seen:now,trail:[],bounces:0,bounceAt:0,bouncePos:null};shotObjects.set(p.id,q);}
+  if(!q){const mass=p.rocket===true&&p.massRocket===true,root=mass?new THREE.Object3D():p.rocket?makeRocket():makeFirework();root.position.set(...p.pos);if(!mass)effectRoot.add(root);q={id:p.id,root,mass,target:p.pos.slice(),vel:p.vel.slice(),seen:now,trail:[],bounces:0,bounceAt:0,bouncePos:null};shotObjects.set(p.id,q);}
   if(Number.isInteger(p.bounces)&&p.bounces>q.bounces&&goodPoint(p.bouncePos)&&Number.isFinite(p.bounceAt)){
    q.bounces=p.bounces;q.bouncePos=p.bouncePos.slice();q.bounceAt=p.bounceAt-eventShift;
    q.trail.push({x:p.bouncePos[0],y:p.bouncePos[1],z:p.bouncePos[2],at:q.bounceAt});
@@ -3963,7 +3966,7 @@ function receiveRoomGame(self,room){
  for(const raw of (Array.isArray(room.events)?room.events:[]).slice(-48)){
   const ev={...raw,at:raw.at-eventShift};
   if(!Number.isInteger(ev.id)||!Number.isFinite(ev.at)||!goodPoint(ev.pos)||eventSeen.has(ev.id)||eventNow-ev.at>18000)continue;
-  eventSeen.set(ev.id,ev.at);if(eventNow-ev.at<1800||ev.victims?.length)createBurst(ev);
+  eventSeen.set(ev.id,ev.at);if(eventNow-ev.at<1800||ev.victims?.length){if(!ev.massRocket||ev.victims?.length||[...burstObjects.values()].filter(e=>e.mass).length<28)createBurst(ev);}
  }
  for(const [id,at] of eventSeen)if(eventNow-at>20000)eventSeen.delete(id);
 }
@@ -3971,7 +3974,7 @@ function createBurst(ev){
  const T=THREE,g=new T.Group();effectRoot.add(g);const parts=[],pools=[];let seed=ev.id*313+17;
  const rng=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
  const origin=new T.Vector3(...ev.pos);
- for(let i=0;i<48&&frozenWorldNow()-ev.at<1600;i++){
+ for(let i=0;i<(ev.massRocket?6:48)&&frozenWorldNow()-ev.at<1600;i++){
   const m=new T.Mesh(effectGeo.spark,effectMat.spark[i%5]);m.scale.setScalar(.8+rng()*1.7);g.add(m);
   const a=rng()*Math.PI*2,y=rng()*2-1,r=Math.sqrt(1-y*y),v=new T.Vector3(Math.cos(a)*r,y,Math.sin(a)*r).multiplyScalar(2.0+rng()*4);
   parts.push({m,p:origin.clone(),v,spin:0,ttl:.85+rng()*.65,chunk:false,color:effectMat.spark[i%5].color});
@@ -3994,7 +3997,7 @@ function createBurst(ev){
    parts.push({m,p,v:vv,spin:(rng()-.5)*8,ttl:2.4,chunk:true});
   }
  }
- burstObjects.set(ev.id,{root:g,at:ev.at,origin,parts,pools});
+ burstObjects.set(ev.id,{root:g,at:ev.at,origin,parts,pools,mass:ev.massRocket===true&&!ev.victims?.length});
 }
 function updateRoomEffects(dt){
  const realNow=Date.now()+clockOffset,now=peerClock(local,realNow),worldNow=frozenWorldNow(),rate=worldTimeRate(),active=indoor(currentVariant),dead=deadUntil>now;
@@ -4002,17 +4005,24 @@ function updateRoomEffects(dt){
  if(dead)$('deathCountdown').textContent='リスポーンまで '+Math.max(1,Math.ceil((deadUntil-now)/1000))+' 秒';
  for(const b of document.querySelectorAll('.fireAction')){b.disabled=timeAffected()||!active||dead||transitioning||!online||(!fireworkParty&&(firePending||fireCooldown>now));const text=!fireworkParty&&fireCooldown>now?'取り出し '+Math.max(.1,(fireCooldown-now)/1000).toFixed(1)+'s':'花火';if(b.textContent!==text)b.textContent=text;}
  for(const b of document.querySelectorAll('.teleportAction')){b.hidden=!teleportEnabled;b.disabled=!!timeState||!online||dead||transitioning||teleportPending||now<teleportReadyAt;}
- for(const b of document.querySelectorAll('.rocketAction')){const ready=rocketSlotsLocal.filter(t=>t<=now).length;b.hidden=!rocketSlotsLocal.length;b.disabled=timeAffected()||(!superAttackLocal&&(!ready||rocketVolleyLocal===0))||(superAttackLocal!=='rapid'&&(!ready||rocketPending))||dead||transitioning||!online;const label=(superAttackLocal?({rapid:'連射 ',volley:'一斉 ',surround:'包囲 '}[superAttackLocal]):superGuardLocal?'超ガード ':'ロケ花 ')+ready;if(b.textContent!==label)b.textContent=label;}
+ for(const b of document.querySelectorAll('.rocketAction')){const ready=rocketSlotsLocal.filter(t=>t<=now).length;b.hidden=!rocketSlotsLocal.length;const required=superAttackLocal==='surround'?500:superAttackLocal==='volley'?200:1;b.disabled=timeAffected()||(!superAttackLocal&&(!ready||rocketVolleyLocal===0))||(superAttackLocal!=='rapid'&&(ready<required||rocketPending))||dead||transitioning||!online;const label=(superAttackLocal?({rapid:'連射 ',volley:'一斉200 / ',surround:'包囲500 / '}[superAttackLocal]):superGuardLocal?'超ガード ':'ロケ花 ')+ready;if(b.textContent!==label)b.textContent=label;}
  for(const row of document.querySelectorAll('.rocketControlRow')){row.hidden=!rocketSlotsLocal.length&&!rocketAutoVisible;row.classList.toggle('singleRocketControl',!rocketSlotsLocal.length||!rocketAutoVisible||!!superAttackLocal);}
  for(const b of document.querySelectorAll('.rocketAutoAction')){b.hidden=!rocketAutoVisible||!!superAttackLocal;b.disabled=!!timeState||!rocketSlotsLocal.length||rocketVolleyLocal===0||rocketPending||dead||transitioning||!online;b.setAttribute('aria-pressed',String(rocketAutoLocal));const label='フルオート '+(rocketAutoLocal?'ON':'OFF');if(b.textContent!==label)b.textContent=label;}
  if(!effectRoot)return;effectRoot.visible=!transitioning;
- const T=THREE,lightCandidates=[];glowCount=0;
+ const T=THREE,lightCandidates=[];glowCount=0;let massCount=0;
+ const hasMass=[...shotObjects.values()].some(q=>q.mass);
+ if(hasMass&&!massFlightMesh){const model=makeRocket();massFlightMesh=new T.InstancedMesh(model.geometry,model.material,MAX_MASS_FLIGHT);massFlightMesh.instanceMatrix.setUsage(T.DynamicDrawUsage);massFlightMesh.frustumCulled=false;massFlightMesh.count=0;effectRoot.add(massFlightMesh);}
+ const target=new T.Vector3(),velocity=new T.Vector3(),up=new T.Vector3(0,1,0);
  for(const q of shotObjects.values()){
-  const target=new T.Vector3(...q.target).addScaledVector(new T.Vector3(...q.vel),rate*Math.max(0,Math.min(.045,(realNow-q.seen)/1000)));
-  if(rate<=0)q.root.position.copy(target);else q.root.position.lerp(target,1-Math.exp(-dt*20));const d=new T.Vector3(...q.vel);if(d.lengthSq()>1e-6)q.root.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());if(effectRoot.visible)addGlowTrail(q,worldNow,lightCandidates);
+  velocity.set(...q.vel);target.set(...q.target).addScaledVector(velocity,rate*Math.max(0,Math.min(.045,(realNow-q.seen)/1000)));
+  if(rate<=0)q.root.position.copy(target);else q.root.position.lerp(target,1-Math.exp(-dt*20));
+  if(velocity.lengthSq()>1e-6)q.root.quaternion.setFromUnitVectors(up,velocity.normalize());
+  if(q.mass&&massFlightMesh&&massCount<MAX_MASS_FLIGHT){q.root.updateMatrix();massFlightMesh.setMatrixAt(massCount++,q.root.matrix);}
+  if(effectRoot.visible){if(!q.mass||q.id%12===0)addGlowTrail(q,worldNow,lightCandidates);else{const p=q.root.position;glowPoint(p.x,p.y,p.z,effectMat.spark[q.id%5].color,.30,.85);}}
  }
+ if(massFlightMesh){massFlightMesh.count=massCount;massFlightMesh.visible=massCount>0;massFlightMesh.instanceMatrix.needsUpdate=true;}
  for(const [id,e] of burstObjects){
-  const age=(worldNow-e.at)/1000;if(age>18){e.root.removeFromParent();burstObjects.delete(id);continue;}
+  const age=(worldNow-e.at)/1000;if(age>(e.mass?1.6:18)){e.root.removeFromParent();burstObjects.delete(id);continue;}
   for(const q of e.parts){q.m.visible=age>=0&&age<q.ttl;if(!q.m.visible)continue;const p=q.p.clone().addScaledVector(q.v,age);p.y-=age*age*(q.chunk?4.8:2.8);if(q.chunk)p.y=Math.max(.055,p.y);q.m.position.copy(p);q.m.rotation.set(age*q.spin,age*q.spin*.6,age*q.spin*.2);if(!q.chunk){const life=Math.max(0,1-age/q.ttl);q.m.scale.setScalar(Math.max(.1,1.25*life));if(effectRoot.visible)for(let k=0;k<5;k++){const t=Math.max(0,age-k*.023),p2=q.p.clone().addScaledVector(q.v,t);p2.y-=t*t*2.8;glowPoint(p2.x,p2.y,p2.z,q.color,(.13+.15*life)*(1-k*.12),life*(1-k*.16)*1.1);}}}
   if(effectRoot.visible&&age>=0&&age<.55){const fade=Math.max(0,1-age/.55),o=e.origin,c=effectMat.spark[0].color;glowPoint(o.x,o.y,o.z,c,1.25+age*2.1,fade*1.7);lightCandidates.push({p:o,c,power:32*fade,distance:7,priority:Math.hypot(o.x-pos[0],o.y-pos[1],o.z-pos[2])-5});}
   for(const pool of e.pools){pool.visible=age>=0;pool.scale.setScalar(Math.min(1,.18+age*2.7)*Math.min(1,Math.max(0,(18-age)/2)));}
