@@ -3231,8 +3231,13 @@ function placeholder(cfg=DEFAULT){
  for(const sign of [-1,1])mesh(hakama,'box','red',sign*.054,.89,.132,.09,.065,.05,sign*.21);
  const lapels=new T.Group();trunk.add(lapels);
  for(const sign of [-1,1])mesh(lapels,'box','red',sign*.056,1.19,.111,.024,.235,.025,-sign*.37);
+ const scarf=new T.Group();trunk.add(scarf);
+ mesh(scarf,'sphere','rim',0,1.376,0,.086,.065,.080);
+ mesh(scarf,'sphere','red',0,1.411,0,.080,.048,.076);
+ mesh(scarf,'box','red',-.026,1.294,.089,.052,.166,.026,-.13);
+ mesh(scarf,'box','rim',.033,1.316,.084,.048,.124,.025,.13);
  const mikoShoes=new T.Group();parts.add(mikoShoes);for(const sign of [-1,1]){mesh(mikoShoes,'sphere','white',sign*.082,.075,.033,.073,.069,.114);mesh(mikoShoes,'box','shoe',sign*.082,.025,.04,.145,.038,.224);}
- group.userData={parts,head,body,hips,cap,fringe,sides,back,ribbon,arms,legs,hakama,skirt,seatedSkirt:null,lapels,mikoShoes,mats,key:'',phase:0,blend:0};
+ group.userData={parts,head,body,hips,cap,fringe,sides,back,ribbon,arms,legs,hakama,skirt,seatedSkirt:null,lapels,scarf,mikoShoes,mats,key:'',phase:0,blend:0};
  updateProxy(group,cfg);return group;
 }
 function updateProxy(group,cfg){
@@ -3246,7 +3251,7 @@ function updateProxy(group,cfg){
  const shape=miko?'long':style.shape;
  p.back.visible=shape!=='short';p.back.position.y=shape==='long'?-.122:.009;p.back.scale.y=shape==='long'?.28:.155;
  for(const a of p.sides){a.scale.y=shape==='long'?.19:shape==='bob'?.145:.079;a.position.y=shape==='long'?-.015:.067;}
- p.ribbon.visible=miko;p.hakama.visible=miko;p.lapels.visible=miko;p.hips.visible=!miko;p.mikoShoes.visible=miko;
+ p.scarf.visible=miko;p.ribbon.visible=miko;p.hakama.visible=miko;p.lapels.visible=miko;p.hips.visible=!miko;p.mikoShoes.visible=miko;
  for(const l of p.legs)l.l.visible=!miko;
  for(const a of p.arms){a.upper.scale.set(miko?.070:.066,.235,miko?.076:.067);a.lower.scale.set(miko?.089:.058,.225,miko?.094:.059);a.cuff.visible=miko;}
  group.scale.setScalar(cfg.height/100);
@@ -3378,7 +3383,7 @@ function buildCeremonialGarments(vrm,arms){
  for(const n of names)P[n]=point(n);
  const bones=names.map(n=>nodes[n]).filter(Boolean),boneIndex=new Map(bones.map((b,i)=>[b,i]));
  const skeleton=new T.Skeleton(bones);
- const palette={white:0xfaf8f4,lining:0xe9e2db,red:0xb52c39,redLight:0xc44049,redDark:0x982633,collar:0xfffdf8,sole:0x795d45,hairRibbon:0xb52c39,cord:0xaa2836,lapel:0xf5f2ed,lapelEdge:0xa92c37,hakama:0xaf2938,hakamaHem:0x982633,belt:0xb42d3a,beltEdge:0xa02b36,bow:0xb62e3b,bowFold:0xa62a36};
+ const palette={white:0xfaf8f4,lining:0xe9e2db,red:0xb52c39,redLight:0xc44049,redDark:0x982633,collar:0xfffdf8,sole:0x795d45,hairRibbon:0xb52c39,cord:0xaa2836,lapel:0xf5f2ed,lapelEdge:0xa92c37,hakama:0xaf2938,hakamaHem:0x982633,belt:0xb42d3a,beltEdge:0xa02b36,bow:0xb62e3b,bowFold:0xa62a36,scarf:0x9c303d,scarfFold:0x872533,scarfEdge:0xaa3b48};
  const buckets=new Map();
  const skinWeights=a=>{const out=a.filter(([n,w])=>nodes[n]&&w>0).map(([n,w])=>[boneIndex.get(nodes[n]),w]).slice(0,4);let sum=out.reduce((s,p)=>s+p[1],0);if(!sum)return [[boneIndex.get(nodes.hips),1]];return out.map(([i,w])=>[i,w/sum]);};
  const pt=(x,y,z)=>origin.clone().addScaledVector(lr,x).addScaledVector(up,y-origin.y).addScaledVector(front,z);
@@ -3463,6 +3468,45 @@ function buildCeremonialGarments(vrm,arms){
   return {p,w:mixWeights([[v.w,.55],[neck,.45]])};
  });
  for(let i=0;i<torsoSeg;i++){const k=(i+1)%torsoSeg;tailoringQuad('collar',foldInner[i],foldInner[k],underCollar[k],underCollar[i]);}
+ // A wrapped wool scarf conceals the neck opening without changing the face or skeleton.
+ // Its lower fold follows the chest and upper fold follows the neck/head.
+ {
+  const low=Math.min(collarY-H*.016,neckY-H*.012),high=Math.max(low+H*.043,P.head.y+H*.004),span=high-low;
+  const lowW=mixWeights([[neck,.55],[chest,.45]]),highW=mixWeights([[neck,.84],[[['head',1]],.16]]);
+  const scarfW=t=>mixWeights([[lowW,1-t],[highW,t]]);
+  const profile=[
+   [0,.238,.226,'scarfFold'],[.08,.290,.264,'scarf'],[.23,.310,.280,'scarf'],
+   [.40,.294,.266,'scarfFold'],[.53,.319,.286,'scarf'],[.68,.313,.280,'scarf'],
+   [.83,.288,.260,'scarfFold'],[.96,.268,.245,'scarf'],[1,.236,.218,'scarfEdge'],
+   [.97,.193,.175,'scarfFold'],[.09,.188,.172,'scarfFold'],[0,.238,.226,'scarfFold']
+  ];
+  const scarfSegments=64;
+  const wrap=profile.map(([t,rx,rz,col])=>({col,w:scarfW(t),p:Array.from({length:scarfSegments},(_,i)=>{
+   const a=2*Math.PI*i/scarfSegments,co=Math.cos(a),si=Math.sin(a);
+   const fold=1+.014*Math.cos(5*a+2.5*t)+.009*Math.sin(9*a-4*t);
+   const d=neckOffset+(P.head.clone().sub(P.neck).dot(front))*.40*t;
+   return pt(S*rx*co*fold,low+t*span+H*.004*Math.sin(a+.7)*Math.sin(Math.PI*t),d+S*rz*si*fold);
+  })}));
+  for(let j=0;j<wrap.length-1;j++)for(let i=0;i<scarfSegments;i++){
+   const a=wrap[j],b=wrap[j+1],k=(i+1)%scarfSegments;
+   quadC(a.col,a.p[i],a.p[k],b.p[k],b.p[i],a.w,a.w,b.w,b.w);
+  }
+  // Two short, asymmetrically hanging fabric ends, with shaped hems.
+  for(const sign of [-1,1]){
+   const length=H*(sign===1?.125:.090),rows=16,cols=10;
+   const tail=Array.from({length:rows+1},(_,j)=>{
+    const t=j/rows,cy=low+span*.36-length*t,half=S*(.061+.029*t);
+    const cx=sign*S*(.055+.092*t),centerZ=neckOffset+S*(.302+.092*Math.sin(Math.PI*.64*t));
+    const w=mixWeights([[lowW,Math.max(0,1-t*2.8)],[chest,Math.min(1,t*2.8)]]);
+    return Array.from({length:cols+1},(_,k)=>{
+     const u=k/cols*2-1,x=cx+half*u;
+     const z=centerZ+S*(.013*Math.cos(u*Math.PI)+.008*Math.sin(t*6+u*4));
+     return {p:pt(x,cy+H*.012*u*t*sign,z),w};
+    });
+   });
+   for(let j=0;j<rows;j++)for(let k=0;k<cols;k++)tailoringQuad(j===rows-1||k===0||k===cols-1?'scarfEdge':'scarf',tail[j][k],tail[j][k+1],tail[j+1][k+1],tail[j+1][k]);
+  }
+ }
  // The inner lapel terminates underneath the outer lapel at the V.
  function makeLapel(path,edgeSign,over){
   const rows=[];
