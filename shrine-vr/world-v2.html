@@ -155,6 +155,25 @@ body .controlStack .scaleAction{touch-action:manipulation}
 body .controlStack:has(.scaleAction:not([hidden])) button{height:clamp(23px,7.1cqh,39px)!important}
 
 @media(prefers-reduced-motion:reduce){#timeWave{background:transparent}}
+
+/* Quest worlds: facility interactions and battle information only on demand. */
+body.questWorld #top,body.questWorld #hint,body.questWorld #voiceHudStatus,body.questWorld .fireAction,body.questWorld .rocketControlRow,body.questWorld .timeAction,body.questWorld .scaleAction,body.questWorld .scalePanel,body.questWorld .teleportAction{display:none!important}
+body.questWorld #toast{top:auto;bottom:calc(max(10px,var(--safe-bottom)) + 5px);max-width:56%;font-size:11px}
+#questPanel .card{width:min(92%,390px);max-height:94cqh;padding:12px 16px;background:#f6f4e9;color:#304337}
+#questPanel h1{font-size:20px;margin:0 0 8px}
+#questPanel #questList{display:grid;gap:6px}
+#questPanel .questRow{display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;min-height:36px;padding:8px 11px;line-height:1.2;font-size:14px;background:#fdfbf4;border:1px solid #c7ccba}
+#questPanel .questRow .questReward{color:#766238;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:13px}
+#questPanel .questRow:active{background:#e5e9dc}
+#questPanel #questStatus{font-size:11px;color:#8d483d;min-height:0}
+#questPanel #questBalance,#questPanel #questProgress{font-size:12px;margin:7px 0;white-space:pre-line}
+#questPanel .questFooter{display:flex;gap:6px;margin-top:9px}#questPanel .questFooter button{flex:1;min-height:34px;padding:6px}
+#questSettings{position:absolute;left:max(12px,var(--safe-left));bottom:calc(max(17px,var(--safe-bottom)) + 48px);z-index:2;pointer-events:auto;min-width:38px;padding:5px 9px;background:#243a31c9;border:1px solid #f0e8d9aa;color:#fff;border-radius:8px;font-size:11px}
+body .controlStack .questAction{background:#374b3fe8;border-color:#e5dfc7;color:#fff}
+body .controlStack .questAction[data-role="fire"]{background:#3c4e6ae8;border-color:#c6d4eb}
+body .controlStack .questAction[data-role="heal"]{background:#3f684de8;border-color:#c4dfc7}
+body .controlStack .questAction[data-role="return"]{background:#77603ee8;border-color:#f2dfb0}
+@container game (max-height:320px){#questPanel .card{padding:8px 12px}#questPanel .questRow{min-height:29px;padding:5px 8px;font-size:12px}#questPanel h1{font-size:17px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/","@pixiv/three-vrm":"https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.5.5/lib/three-vrm.module.min.js"}}</script></head>
 <body><div id="gameStage"><canvas id="scene" aria-label="神社の3D世界"></canvas><div id="floorFallShade" aria-hidden="true"></div><div id="warpFlash" aria-hidden="true"></div><div id="timeWave" hidden aria-hidden="true"></div><div id="timeShield" hidden aria-hidden="true"></div>
@@ -430,7 +449,7 @@ function showFortune(f,saved){
  fortuneOpen=true;stop();$('fortuneTitle').textContent='おみくじ';$('fortuneHistory').hidden=true;$('fortuneLatest').hidden=false;
  $('fortuneRank').textContent=f.rank;$('fortuneText').textContent=fortuneText(f);$('fortuneNotice').textContent=saved?'設定 → おみくじ結果 からいつでも確認できます。':'端末の保存領域が利用できませんでした。';$('fortuneModal').hidden=false;
 }
-function closeFortune(){fortuneOpen=false;$('fortuneModal').hidden=true;stop();}
+function closeFortune(){if(questOpenMode){closeQuestMenu();return;}fortuneOpen=false;$('fortuneModal').hidden=true;stop();}
 function useShrineAction(){
  if(timeState)return;
  if(fortuneOpen||transitioning||editing||settingsOpen||fortuneDrawBusy)return;
@@ -2143,7 +2162,7 @@ function setVariant(v){
  if(next===4)buildTwilight();if(next===5)buildTestRoom();if(extraRoom(next))buildExtraRoom(next);
  if(next!==currentVariant&&localSeat!==null)leaveSeat();
  if(next!==currentVariant){scaleQueued=null;scaleInFlight=null;scalePending=false;scaleRequestId++;testBotInfo=null;testBotStamp=0;testBotPanelOpen=false;feedNonce=0;pondFeedKey='';pondFeedState={at:0,x:25,z:19,start:0};bellSeen=0;bellSeenSeq=-1;bellAt=0;voiceClearLinks();}
- currentVariant=next;updateTestPartition();if(next!==6)disposeGallery();if(next!==7&&next!==8)disposeQuestVisuals();updateMapGuide();solids=next===2?roomColliders():next>=3?extraSolids[next].slice():commonSolids.concat(extraSolids[next]);document.body.classList.toggle('backrooms',combatRoom(next));roofSurfaces=next>=2?[]:commonRoofs.concat(extraRoofs[next]);
+ if(next!==currentVariant)closeQuestMenu();currentVariant=next;document.body.classList.toggle('questWorld',next===7||next===8);updateTestPartition();if(next!==6)disposeGallery();if(next!==7&&next!==8)disposeQuestVisuals();updateMapGuide();solids=next===2?roomColliders():next>=3?extraSolids[next].slice():commonSolids.concat(extraSolids[next]);document.body.classList.toggle('backrooms',combatRoom(next));roofSurfaces=next>=2?[]:commonRoofs.concat(extraRoofs[next]);
  if(next!==4)restoreTwilightLighting();
  if(scene){const indoors=indoor(next);scene.background.set(next===3?0x9a8267:indoors?0x736c49:0xb8d1d5);scene.fog.color.set(next===3?0xc4ad87:indoors?0xb2a67c:0xb8d1d5);scene.fog.near=next===3?26:indoors?20:54;scene.fog.far=next===3?65:indoors?58:154;if(next===5){scene.background.set(0x9cabb5);scene.fog.color.set(0xaab5be);scene.fog.near=95;scene.fog.far=190;}else if(next===6){scene.background.set(0xdde5eb);scene.fog.color.set(0xdde5eb);scene.fog.near=45;scene.fog.far=105;}else if(next===7){scene.background.set(0xa2acb6);scene.fog.color.set(0xa2acb6);scene.fog.near=65;scene.fog.far=160;}}
  if(changedSpace){noclip=false;deadUntil=0;throwAt=0;fireCooldown=0;fireQueue=[];stop();clearRoomEffects();resetPosition();}
@@ -2850,34 +2869,101 @@ const QUEST_NAMES=['スライム','眼球','結晶'],EASY_QUESTS=[[10,0,0],[0,10
 const questObjects=new Map(),questShots=new Map(),questBoards=[];
 const Q_STATIONS=[['accept',0,40,'討伐依頼','#65564b'],['shop',-12,40,'売買・回復','#586e56'],['forge',12,40,'武器強化','#625b67'],['train',0,29,'経験値振分','#4e6973']];
 const Q_WEAPONS={sword:['剣',5],bow:['弓',8],magic:['魔法',10]},Q_STATS={attack:'攻撃力',defense:'防御力',speed:'攻撃速度'};
-let questInfo=null,questRpg=null,questBoard=null,questPending=false,questMessage='',questMeleeAt=0,questMenuKey='',questHeld=null,questHeldKind='',questVisualFault=false;
+let questInfo=null,questRpg=null,questBoard=null,questPending=false,questMessage='',questMenuKey='',questHeld=null,questHeldKind='',questVisualFault=false,questOpenMode='',questDifficulty='',questSelected=0,questCompletionSeen=false;
 function buildQuestControls(){
- const panel=document.createElement('section');panel.id='questPanel';panel.hidden=true;
- panel.style.cssText='position:absolute;z-index:8;left:50%;top:48px;transform:translateX(-50%);width:max-content;max-width:min(74%,430px);max-height:58%;overflow:auto;padding:7px 10px;border-radius:10px;background:#172329e8;color:#fff;font:12px system-ui;pointer-events:auto;border:1px solid #9cabaa';
- panel.innerHTML='<div id="questHeader" style="font-weight:bold"></div><div id="questBalance" style="color:#fae0a3;margin:3px 0"></div><div id="questList" style="display:grid;gap:4px"></div><div id="questProgress"></div><div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:5px"><button id="questMelee" type="button">発射</button><button id="questHeal" type="button">回復薬</button><button id="questReturn" type="button">戻る</button></div><small id="questStatus" role="status"></small>';
- $('hud').append(panel);
- $('questReturn').onclick=()=>questRequest('return');$('questMelee').onclick=()=>questRequest('fire');$('questHeal').onclick=()=>questRequest('heal');
+ const panel=document.createElement('div');panel.id='questPanel';panel.className='modal';panel.hidden=true;
+ panel.innerHTML='<div class="card"><h1 id="questHeader"></h1><div id="questBalance" hidden></div><div id="questList"></div><div id="questProgress" hidden></div><p id="questStatus" role="status" hidden></p><div class="questFooter"><button id="questBack" type="button" hidden>戻る</button><button id="questClose" class="primary" type="button">閉じる</button></div></div>';
+ $('fortuneModal').parentNode.append(panel);$('questClose').onclick=closeQuestMenu;
+ $('questBack').onclick=()=>{if(questSelected)questSelected=0;else questDifficulty='';questMessage='';questMenuKey='';renderQuestMenu();};
+ const settings=document.createElement('button');settings.id='questSettings';settings.type='button';settings.textContent='設定';settings.hidden=true;settings.onclick=openSettings;$('hud').append(settings);
+}
+function questLookStation(){
+ if(currentVariant!==7)return null;
+ const f=heading().f;
+ let best=null,bestScore=.73;
+ for(const station of Q_STATIONS){const [,x,z]=station,dx=x-pos[0],dy=2.1-pos[1],dz=z-pos[2],distance=Math.hypot(dx,dz);
+  if(distance>5.5||distance<.2)continue;
+  const score=(dx*f[0]+dy*f[1]+dz*f[2])/(Math.hypot(dx,dy,dz)||1);
+  if(score>bestScore){best=station;bestScore=score;}
+ }
+ return best;
+}
+function openQuestMenu(mode){
+ if(!accountReady||transitioning||editing||settingsOpen||fortuneOpen||timeState||deadUntil>Date.now()+clockOffset)return;
+ if(mode==='look'){const station=questLookStation();if(!station)return;mode=station[0];}
+ if(mode==='status'&&currentVariant!==8||mode==='bag'&&currentVariant!==7||!['status','bag'].includes(mode)&&currentVariant!==7)return;
+ questOpenMode=mode;questDifficulty='';questSelected=0;questMessage='';questMenuKey='';fortuneOpen=true;stop();$('questPanel').hidden=false;renderQuestMenu();
+}
+function closeQuestMenu(){
+ if(!questOpenMode)return;
+ questOpenMode='';questDifficulty='';questSelected=0;questMenuKey='';questMessage='';fortuneOpen=false;if($('questPanel'))$('questPanel').hidden=true;stop();
 }
 async function questRequest(action,number){
  if(questPending||!online||!token||transitioning||timeState)return;
- questPending=true;const sent=Date.now(),aim=heading();
- try{const r=await post('/api/quest-v2',{token,action,number,aim:{yaw:aim.yaw,pitch:aim.pitch}});if(r.world)receiveWorld(r.world,r.serverTime,sent);if(r.rpg)questRpg=r.rpg;if(Number.isFinite(r.hp))hpLocal=r.hp;questMessage=action==='fire'?'発射':action==='heal'?'回復しました':action==='accept'||action==='return'?'':'完了';}
- catch(e){questMessage=e.status===422?'HP・所持金・経験値・回復薬を確認してください。':e.status===409?'移動・操作できません。他の依頼が進行中の場合は終了を待ってください。':e.status===429?'攻撃の準備中です。':'施設に近づいてください。';}
- finally{questPending=false;questMenuKey='';}
+ questPending=true;questMenuKey='';const sent=Date.now(),aim=heading();
+ try{
+  const r=await post('/api/quest-v2',{token,action,number,aim:{yaw:aim.yaw,pitch:aim.pitch}});
+  if(r.world){closeQuestMenu();receiveWorld(r.world,r.serverTime,sent);}
+  if(r.rpg)questRpg=r.rpg;if(Number.isFinite(r.hp))hpLocal=r.hp;
+  questMessage=action==='fire'||action==='accept'||action==='return'?'':action==='heal'?'回復しました':'完了しました';
+  if(!questOpenMode&&action==='heal')say('HPを回復しました');
+ }catch(e){
+  questMessage=e.status===422?(action==='accept'?'体力1では依頼を受けられません。先に回復してください。':'HP・所持金・経験値・回復薬を確認してください。'):e.status===409?'現在は移動・操作できません。':e.status===429?'攻撃の準備中です。':'施設に近づいてください。';
+  if(!questOpenMode&&action!=='fire')say(questMessage);
+ }finally{questPending=false;questMenuKey='';if(questOpenMode)renderQuestMenu();}
 }
-function questMenu(station,q,info){
- const list=$('questList'),key=JSON.stringify([station,q.gold,q.exp,q.potions,q.weapon,q.owned,q.stats,hpLocal<=1,info?.number,info?.completed,!!info?.players,questPending,online]);
- if(key===questMenuKey)return;questMenuKey=key;list.replaceChildren();
- const add=(label,a,k,disabled=false)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.style.cssText='min-height:30px;font-size:12px;padding:4px 8px';b.disabled=disabled||questPending||!online;b.onclick=()=>questRequest(a,k);list.append(b);};
- if(station==='accept'){for(let i=0;i<5;i++)add('依頼'+(i+1)+' / '+(i+11)+' G　'+EASY_QUESTS[i].map((n,k)=>n?QUEST_NAMES[k]+n+'体':'').filter(Boolean).join('・'),'accept',i+1,hpLocal<=1||!!(info?.players&&(info.number!==i+1||info.completed)));}
- if(station==='shop'){
-  add('回復薬 +60 HP / 3 G','buy','potion',q.gold<3);
-  if(hpLocal<=1&&q.potions===0&&q.gold<3)add('救済：応急処置 +30 HP','rescue');
-  for(const [k,[label,price]] of Object.entries(Q_WEAPONS)){if(Object.hasOwn(q.owned,k)){add(label+(q.weapon===k?'（装備中）':'を装備'),'equip',k,q.weapon===k);add(label+'売却 / '+(Math.floor(price/2)+q.owned[k]*2)+' G','sell',k,Object.keys(q.owned).length<=1);}else add(label+'購入 / '+price+' G','buy',k,q.gold<price);}
+function renderQuestMenu(){
+ if(!questOpenMode)return;
+ const mode=questOpenMode,q=questRpg,info=questInfo,list=$('questList'),balance=$('questBalance'),progress=$('questProgress'),status=$('questStatus'),back=$('questBack');
+ const key=JSON.stringify([mode,questDifficulty,questSelected,q?.gold,q?.exp,q?.potions,q?.weapon,q?.owned,q?.stats,hpLocal<=1,hpLocal>=PLAYER_MAX_HP,info?.number,info?.completed,!!info?.players,info?.left,questPending,online,questMessage,questVisualFault]);
+ if(key===questMenuKey)return;questMenuKey=key;list.replaceChildren();balance.hidden=true;progress.hidden=true;progress.textContent='';back.hidden=true;
+ const add=(label,right,fn,disabled=false)=>{const b=document.createElement('button'),l=document.createElement('span');b.type='button';b.className='questRow';l.textContent=label;b.append(l);if(right){const r=document.createElement('span');r.className='questReward';r.textContent=right;b.append(r);}b.disabled=disabled;b.onclick=fn;list.append(b);return b;};
+ const act=(label,right,a,n,disabled=false)=>add(label,right,()=>questRequest(a,n),disabled||questPending||!online);
+ $('questHeader').textContent=({accept:'討伐依頼',shop:'売買・回復',forge:'武器強化',train:'経験値振分',status:'依頼状況',bag:'持ち物'})[mode]||'';
+ status.textContent=questMessage;status.hidden=!questMessage;
+ if(!q){progress.hidden=false;progress.textContent='同期中…';return;}
+ if(mode==='accept'){
+  if(!questDifficulty){for(const d of ['EASY','NORMAL','HARD','BOSS'])add(d,'›',()=>{questDifficulty=d;questSelected=0;questMessage='';questMenuKey='';renderQuestMenu();});return;}
+  $('questHeader').textContent=questDifficulty;back.hidden=false;
+  if(questDifficulty!=='EASY'){progress.hidden=false;progress.textContent='依頼はまだありません。';return;}
+  if(!questSelected){for(let i=0;i<5;i++)add('依頼'+(i+1),(i+11)+' G',()=>{questSelected=i+1;questMessage='';questMenuKey='';renderQuestMenu();});return;}
+  $('questHeader').textContent='EASY　依頼'+questSelected;
+  const n=questSelected;progress.hidden=false;progress.textContent=EASY_QUESTS[n-1].map((count,k)=>count?QUEST_NAMES[k]+' '+count+'体':'').filter(Boolean).join(' / ')+'\n報酬　'+(10+n)+' G'+(hpLocal<=1?'\n先に回復してください。':'');
+  act('依頼を受ける','','accept',n,hpLocal<=1||!!(info?.players&&(info.number!==n||info.completed)));return;
  }
- if(station==='forge')for(const [k,n] of Object.entries(q.owned)){add(Q_WEAPONS[k][0]+' +'+n+' → +'+(n+1)+' / '+(4+n*3)+' G','upgrade',k,q.gold<4+n*3||n>=20);if(q.weapon!==k)add(Q_WEAPONS[k][0]+'を装備','equip',k);}
- if(station==='train')for(const [k,n] of Object.entries(q.stats))add(Q_STATS[k]+' Lv.'+n+' → '+(n+1)+' / '+(3+n*2)+' EXP','train',k,q.exp<3+n*2||n>=20);
- list.style.display=station?'grid':'none';
+ balance.hidden=false;balance.textContent='所持金 '+q.gold+' G　/　経験値 '+q.exp+' EXP';
+ if(mode==='shop'){
+  act('回復薬 +60 HP','3 G','buy','potion',q.gold<3);
+  if(hpLocal<=1&&q.potions===0&&q.gold<3)act('応急処置 +30 HP','無料','rescue');
+  for(const [k,[label,price]] of Object.entries(Q_WEAPONS)){
+   if(Object.hasOwn(q.owned,k)){act(label+(q.weapon===k?'（装備中）':'を装備'),'','equip',k,q.weapon===k);act(label+'を売却',(Math.floor(price/2)+q.owned[k]*2)+' G','sell',k,Object.keys(q.owned).length<=1);}
+   else act(label+'を購入',price+' G','buy',k,q.gold<price);
+  }
+ }
+ if(mode==='forge')for(const [k,n] of Object.entries(q.owned)){act(Q_WEAPONS[k][0]+' +'+n+' → +'+(n+1),(4+n*3)+' G','upgrade',k,q.gold<4+n*3||n>=20);if(q.weapon!==k)act(Q_WEAPONS[k][0]+'を装備','','equip',k);}
+ if(mode==='train')for(const [k,n] of Object.entries(q.stats))act(Q_STATS[k]+' Lv.'+n+' → '+(n+1),(3+n*2)+' EXP','train',k,q.exp<3+n*2||n>=20);
+ if(mode==='bag'){
+  progress.hidden=false;progress.textContent='装備：'+(Q_WEAPONS[q.weapon]?.[0]||'')+' +'+(q.owned[q.weapon]||0)+'\n回復薬：'+q.potions+' 個\n'+Object.entries(q.owned).map(([k,n])=>(Q_WEAPONS[k]?.[0]||k)+' +'+n).join(' / ');
+  act('回復薬を使う','','heal',undefined,!q.potions||hpLocal>=PLAYER_MAX_HP);act('神社へ戻る','','return');
+ }
+ if(mode==='status'){
+  progress.hidden=false;progress.textContent=info?'EASY　依頼'+info.number+(info.completed?'　達成':'')+'\n'+info.left.map((n,i)=>QUEST_NAMES[i]+' 残り'+n+'体').join(' / ')+'\n'+(info.completed?'報酬 '+(info.number+10)+' G 獲得':'残り '+info.left.reduce((a,b)=>a+b,0)+' / '+info.total):'戦闘情報を取得中';
+  if(questVisualFault)progress.textContent+='\n描画エラー：拠点へ戻って再入場できます。';
+  act(info?.completed?'拠点へ帰還':'中断して拠点へ','','return');
+ }
+}
+function updateQuestActions(reception,arena,allowed){
+ const q=questRpg,info=questInfo,station=reception&&allowed?questLookStation():null,completed=!!info?.completed;
+ const settings=$('questSettings');if(settings)settings.hidden=!(allowed&&(reception||arena));
+ for(const b of document.querySelectorAll('.questAction')){
+  const role=b.dataset.role;let show=false,label='',disabled=questPending||!online;
+  if(allowed&&reception&&role==='look'&&station){show=true;label=({accept:'依頼を見る',shop:'売買する',forge:'武器強化',train:'能力強化'})[station[0]];}
+  if(allowed&&(arena||reception)&&role==='status'){show=true;label=arena?'依頼状況':'持ち物';disabled=false;}
+  if(allowed&&arena&&role==='fire'&&q&&!completed&&q.weapon!=='sword'){show=true;label=q.weapon==='bow'?'弓を放つ':'魔法を発動';}
+  if(allowed&&arena&&role==='heal'&&q?.potions>0){show=true;label='回復薬 '+q.potions;disabled=disabled||hpLocal>=PLAYER_MAX_HP;}
+  if(allowed&&arena&&role==='return'&&(completed||questVisualFault)){show=true;label='拠点へ帰還';}
+  b.hidden=!show;b.disabled=disabled;if(label&&b.textContent!==label)b.textContent=label;
+ }
 }
 function disposeQuestBoards(){for(const m of questBoards){m.removeFromParent();m.geometry.dispose();m.material.map?.dispose();m.material.dispose();}questBoards.length=0;}
 function buildQuestBoards(){
@@ -2946,7 +3032,7 @@ function makeQuestEnemy(type){
 }
 function removeQuestEnemy(o){o.g.removeFromParent();o.beam.removeFromParent();for(const geo of o.owned)geo.dispose();for(const m of o.mats)m.dispose();for(const m of [o.bg,o.fill,o.beam]){m.geometry.dispose();m.material.dispose();}}
 function clearQuestEnemies(){for(const o of questObjects.values())removeQuestEnemy(o);questObjects.clear();}
-function disposeQuestVisuals(){clearQuestEnemies();clearQuestShots();clearQuestHeld();disposeQuestBoards();questInfo=null;questRpg=null;questMenuKey='';questVisualFault=false;}
+function disposeQuestVisuals(){closeQuestMenu();clearQuestEnemies();clearQuestShots();clearQuestHeld();disposeQuestBoards();questInfo=null;questRpg=null;questMenuKey='';questVisualFault=false;questCompletionSeen=false;}
 function receiveQuestRoom(room){
  if(currentVariant!==7&&currentVariant!==8)return;
  questInfo=room.quest||null;
@@ -2956,24 +3042,16 @@ function receiveQuestRoom(room){
  for(const [id,o] of questObjects)if(!seen.has(id)){removeQuestEnemy(o);questObjects.delete(id);}
 }
 function updateQuest(dt){
- const panel=$('questPanel');if(!panel)return;
- const reception=currentVariant===7,arena=currentVariant===8,show=(reception||arena)&&accountReady&&!editing&&!settingsOpen&&!fortuneOpen&&!transitioning;
- panel.hidden=!show;
+ if(!$('questPanel'))return;
+ const reception=currentVariant===7,arena=currentVariant===8,inQuest=reception||arena;
+ const ready=inQuest&&accountReady&&!editing&&!settingsOpen&&!transitioning&&!timeState&&deadUntil<=Date.now()+clockOffset;
+ if(questOpenMode&&(!ready||(questOpenMode==='status'?!arena:!reception)))closeQuestMenu();
+ if(questOpenMode)renderQuestMenu();
+ updateQuestActions(reception,arena,ready&&!fortuneOpen);
  if(!reception&&questBoards.length)disposeQuestBoards();
  if(reception&&!questBoards.length)buildQuestBoards();
- if(show){
-  const info=questInfo,q=questRpg;
-  const station=reception?Q_STATIONS.find(([,x,z])=>Math.hypot(pos[0]-x,pos[2]-z)<=5.5):null;
-  $('questHeader').textContent=reception?(station?.[3]||'討伐拠点'):'EASY　依頼'+(info?.number||'')+(info?.completed?'　達成！':'');
-  $('questBalance').textContent=q?'金 '+q.gold+' G / 経験値 '+q.exp+' EXP / '+(Q_WEAPONS[q.weapon]?.[0]||'')+' +'+(q.owned[q.weapon]||0):'同期中…';
-  if(q)questMenu(station?.[0]||'',q,info);else $('questList').style.display='none';
-  $('questProgress').textContent=reception?(hpLocal<=1?'体力1：回復するまで依頼を受けられません。':station?'施設を利用できます':'各施設の看板へ近づいてください'):(info?'残り '+info.left.reduce((a,b)=>a+b,0)+' / '+info.total+(info.completed?'　報酬 '+(info.number+10)+' G 獲得':''):'戦闘情報を取得中');
-  const sword=q?.weapon==='sword';$('questMelee').hidden=!arena||!!info?.completed;$('questMelee').textContent=sword?'剣：自動攻撃':q?.weapon==='bow'?'弓を放つ':'魔法を発動';$('questMelee').disabled=sword||questPending||!online||!q||deadUntil>Date.now()+clockOffset;
-  $('questHeal').textContent='回復薬 '+(q?.potions??0)+'個';$('questHeal').disabled=questPending||!q?.potions||hpLocal>=PLAYER_MAX_HP||!online||deadUntil>Date.now()+clockOffset;
-  $('questReturn').textContent=reception?'神社へ戻る':info?.completed?'拠点へ帰還':'中断して拠点へ';$('questReturn').disabled=questPending||!online||deadUntil>Date.now()+clockOffset;
-  $('questStatus').textContent=questVisualFault?'描画エラー：拠点へ戻って再入場してください。':questMessage;
- }
- if(!arena){if(questObjects.size)clearQuestEnemies();if(questShots.size)clearQuestShots();if(questHeld)questHeld.visible=false;return;}
+ if(arena&&questInfo){if(questInfo.completed&&!questCompletionSeen){questCompletionSeen=true;say('依頼達成　報酬 '+(questInfo.number+10)+' G');}else if(!questInfo.completed)questCompletionSeen=false;}
+ if(!arena){questCompletionSeen=false;if(questObjects.size)clearQuestEnemies();if(questShots.size)clearQuestShots();if(questHeld)questHeld.visible=false;return;}
  updateQuestShots(dt);updateQuestHeld();
  for(const o of questObjects.values()){
   if(!o.data||!o.target)continue;const e=o.data,k=Math.min(1,dt*9);o.g.position.lerp(new THREE.Vector3(...o.target),k);o.g.rotation.y=e.yaw||0;
@@ -3010,6 +3088,9 @@ function setupControlStacks(){
   target.addEventListener('change',()=>void changeScale({target:target.value}));
   $('hud').append(panel);
   const warp=document.createElement('button');warp.className='roomAction teleportAction';warp.dataset.eye=eye;warp.type='button';warp.textContent='テレポート';warp.hidden=true;warp.onclick=teleport;stack.append(warp);
+  for(const [role,label,action] of [['look','施設を利用',()=>openQuestMenu('look')],['fire','攻撃',()=>questRequest('fire')],['heal','回復薬',()=>questRequest('heal')],['status','依頼状況',()=>openQuestMenu(currentVariant===8?'status':'bag')],['return','拠点へ帰還',()=>questRequest('return')]]){
+   const b=document.createElement('button');b.type='button';b.className='roomAction questAction';b.dataset.role=role;b.dataset.eye=eye;b.textContent=label;b.hidden=true;b.onclick=action;stack.append(b);
+  }
   for(const selector of ['.walkButton']){
    const b=document.querySelector(selector+'[data-eye="'+eye+'"]');if(b)stack.append(b);
   }
@@ -3229,6 +3310,7 @@ function updateTimeHud(){
  }
 }
 async function activateTimeStop(){
+ if(currentVariant===7||currentVariant===8)return;
  const now=Date.now()+clockOffset;
  if(!timeEnabled||!online||!token||timePending||timeState||timeReadyAt>now||transitioning||editing||settingsOpen||fortuneOpen||floorFallState||deadUntil>now)return;
  const sent=Date.now(),auth=accountEpoch;timePending=true;
@@ -3336,7 +3418,7 @@ function bindUI(){
  canvas.addEventListener('pointermove',e=>{if(!lookDrag||lookDrag.id!==e.pointerId)return;const revision=window.shrineLayout.revision;if(revision===lookDrag.revision){const [dx,dy]=window.shrineLayout.delta(e.clientX-lookDrag.x,e.clientY-lookDrag.y);dragView(dx,dy);}lookDrag.x=e.clientX;lookDrag.y=e.clientY;lookDrag.revision=revision;});
  for(const ev of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(ev,e=>{if(lookDrag?.id===e.pointerId)lookDrag=null;});
  let pd=null;const slot=$('previewSlot');slot.onpointerdown=e=>{e.preventDefault();pd={id:e.pointerId,x:e.clientX,y:e.clientY};slot.setPointerCapture(e.pointerId);};slot.onpointermove=e=>{if(pd&&e.pointerId===pd.id){const [dx]=window.shrineLayout.delta(e.clientX-pd.x,e.clientY-pd.y);previewYaw+=dx*.009;pd.x=e.clientX;pd.y=e.clientY;}};for(const ev of ['pointerup','pointercancel','lostpointercapture'])slot.addEventListener(ev,()=>pd=null);
- window.addEventListener('keydown',e=>{if(e.key==='Escape'){if(fortuneOpen)closeFortune();else if(editing)endEditor(false);else if(settingsOpen)closeSettings();else openSettings();return;}if(editing||settingsOpen||fortuneOpen)return;const k=e.key.toLowerCase();if(k==='t'&&!e.repeat){void activateTimeStop();e.preventDefault();return;}if(k==='e'&&!e.repeat){useShrineAction();e.preventDefault();return;}if(k==='f'&&!e.repeat){throwFirework();e.preventDefault();return;}keys[k]=true;if(['w','a','s','d',' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();});
+ window.addEventListener('keydown',e=>{if(e.key==='Escape'){if(fortuneOpen)closeFortune();else if(editing)endEditor(false);else if(settingsOpen)closeSettings();else openSettings();return;}if(editing||settingsOpen||fortuneOpen)return;const k=e.key.toLowerCase();if(k==='t'&&!e.repeat){void activateTimeStop();e.preventDefault();return;}if(k==='e'&&!e.repeat){if(currentVariant===7)openQuestMenu('look');else if(currentVariant===8)openQuestMenu('status');else useShrineAction();e.preventDefault();return;}if(k==='f'&&!e.repeat){if(currentVariant===8)void questRequest('fire');else if(currentVariant!==7)throwFirework();e.preventDefault();return;}keys[k]=true;if(['w','a','s','d',' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();});
  window.addEventListener('keyup',e=>delete keys[e.key.toLowerCase()]);window.addEventListener('blur',stop);document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
 }
 function lights(sc){sc.add(new THREE.HemisphereLight(0xf5f8ff,0xc1b9a2,1.45));const sun=new THREE.DirectionalLight(0xfff2d5,1.85);sun.position.set(-9,15,12);sc.add(sun);const fill=new THREE.DirectionalLight(0xc9e1ff,.45);fill.position.set(5,4,-8);sc.add(fill);}
@@ -4558,7 +4640,7 @@ async function toggleRapidAttack(){
  finally{if(token===sentToken&&accountEpoch===sentEpoch)rapidPending=false;}
 }
 async function fireRockets(){
- if(quietRoom(currentVariant)||timeAffected())return;
+ if(currentVariant===8||quietRoom(currentVariant)||timeAffected())return;
  const now=Date.now()+clockOffset;
  const needed=superAttackLocal==='surround'?500:superAttackLocal==='volley'?200:1;
  if(rocketPending||!online||!token||transitioning||editing||settingsOpen||deadUntil>now||(!superAttackLocal&&rocketVolleyLocal===0)||rocketSlotsLocal.filter(t=>t<=now).length<needed)return;
@@ -4566,7 +4648,7 @@ async function fireRockets(){
  try{const aim=heading(),sight=viewWarpHit(),distance=sight?Math.max(.8,Math.min(72,dot(sub(sight.point,pos),aim.f))):72,r=await post('/api/firework-v2',{token,rocket:true,aim:{yaw:aim.yaw,pitch:aim.pitch,distance}});setRocketSlots(r.rocketSlots,r.serverTime,r.rocketAuto,r.rocketAutoVisible,r.rocketStarts);}catch(e){if(e.status!==429)say('ロケ花を発射できませんでした');else if(superAttackLocal==='surround'||superAttackLocal==='volley')say('補充中・クールタイム中、または戦闘エフェクト上限です');}finally{rocketPending=false;}
 }
 function updateRocketFX(e,now){
- if(quietRoom(currentVariant)){if(e.rocketFX)e.rocketFX.root.visible=false;return;}
+ if(currentVariant===8||quietRoom(currentVariant)){if(e.rocketFX)e.rocketFX.root.visible=false;return;}
  const mode=attackMode(e===local?superAttackLocal:e.superAttack),guard=e===local?superGuardLocal:e.superGuard===true,slots=e===local?rocketSlotsLocal:e.rocketSlots,visible=Array.isArray(slots)&&slots.length>0&&slots.length<=SUPER_ATTACK_COUNT&&!editing&&!transitioning&&!e.dead&&(e===local||e.root.visible&&peerDistance(e)<35);
  if(!visible){if(e.rocketFX)e.rocketFX.root.visible=false;return;}
  const T=THREE;
@@ -4601,7 +4683,7 @@ function setFireworkParty(on,stamp){
  partyStamp=stamp;const next=false;if(next!==fireworkParty){fireworkParty=next;fireCooldown=0;fireQueue=[];}
 }
 function throwFirework(){
- if(timeAffected())return;
+ if(currentVariant===7||currentVariant===8||timeAffected())return;
  const now=Date.now()+clockOffset;
  if(!combatRoom(currentVariant)||transitioning||editing||settingsOpen||deadUntil>now)return;
  if(!online||!token){say('オンライン接続後に花火を使えます');return;}
@@ -4612,7 +4694,7 @@ function throwFirework(){
  flushFireQueue();
 }
 async function flushFireQueue(){
- if(timeAffected()){fireQueue=[];return;}
+ if(currentVariant===7||currentVariant===8||timeAffected()){fireQueue=[];return;}
  if(firePending||!fireQueue.length)return;
  if(!combatRoom(currentVariant)||transitioning||deadUntil>Date.now()+clockOffset||!online){fireQueue=[];return;}
  firePending=true;
@@ -4689,7 +4771,7 @@ function createBurst(ev){
 }
 function updateRoomEffects(dt){
  const realNow=Date.now()+clockOffset,now=peerClock(local,realNow),worldNow=frozenWorldNow(),rate=scaledWorldRate(),active=combatRoom(currentVariant),dead=deadUntil>now;
- document.body.classList.toggle('dead',dead);$('deathScreen').hidden=!dead;updateHealthHud();updateTestBotHud();updateGallery(dt);try{updateQuest(dt);}catch(e){if(!questVisualFault)console.warn('quest HUD',e);questVisualFault=true;const b=$('questPanel');if(b){b.hidden=false;$('questStatus').textContent='描画エラー：拠点へ戻って再入場してください。';}}
+ document.body.classList.toggle('dead',dead);$('deathScreen').hidden=!dead;updateHealthHud();updateTestBotHud();updateGallery(dt);try{updateQuest(dt);}catch(e){if(!questVisualFault){console.warn('quest HUD',e);say('描画エラー：依頼状況から拠点へ戻れます。');}questVisualFault=true;}
  if(dead)$('deathCountdown').textContent='リスポーンまで '+Math.max(1,Math.ceil((deadUntil-now)/1000))+' 秒';
  for(const b of document.querySelectorAll('.fireAction')){b.disabled=timeAffected()||!active||dead||transitioning||!online||(!fireworkParty&&(firePending||fireCooldown>now));const text=!fireworkParty&&fireCooldown>now?'取り出し '+Math.max(.1,(fireCooldown-now)/1000).toFixed(1)+'s':'花火';if(b.textContent!==text)b.textContent=text;}
  for(const b of document.querySelectorAll('.teleportAction')){b.hidden=!teleportEnabled;b.disabled=!!timeState||!online||dead||transitioning||teleportPending||now<teleportReadyAt;}
