@@ -301,7 +301,7 @@ function handleQuest(p,s,res,now){
   if(p.variant!==7||p.deadUntil||Math.hypot(p.pos[0],p.pos[2]-40)>10||!Number.isInteger(s.number)||s.number<1||s.number>5){reply(res,400,{error:'approach the reception'});return;}
   if(!questPeople().length)questRun=null;
   if(questRun&&(questRun.number!==s.number||questRun.completed)){reply(res,409,{error:'another quest is running'});return;}
-  if(!questRun){questRun=newQuest(s.number,now);const r=roomStates.get(8);r.fireworks=[];r.roomEvents=[];}
+  if(!questRun){questRun=newQuest(s.number,now);const r=roomStates.get(8);r.fireworks=[];r.roomEvents=[];r.lastGameTick=now;}
   if(!beginTravel(p,8,now,mapSpawn(8),'quest-start')){reply(res,409,{error:'travel unavailable'});return;}
   resetHealth(p);reply(res,200,{world:p.travel,serverTime:now});return;
  }
@@ -850,7 +850,7 @@ function defenseTarget(q,now){
 const GUARD_REHOMING_DELAY=1500;
 function isDefenseRocket(q){return q.guardIntercept===true||q.defenseIntercept===true||q.autoKey?.startsWith('s:')===true;}
 function interceptionThreat(owner,q,now){
- return !!q&&!q.exploded&&q.owner!==owner&&!isDefenseRocket(q)&&q.explodeAt>now&&!(q.guardDeflectUntil>now);
+ return !!q&&!q.exploded&&q.owner!==owner&&(world.variant!==8||q.questReflect===owner)&&!isDefenseRocket(q)&&q.explodeAt>now&&!(q.guardDeflectUntil>now);
 }
 function interceptionContact(a,d,prior,dt,radius){
  if(dt<=1e-9)return null;
@@ -1257,9 +1257,10 @@ function attackTarget(p,aim,rects){
   if(along<.8||along>best||Math.hypot(...d.map((v,i)=>v-dir[i]*along))>1.1||!brClear(origin,point,rects,.015))return;
   best=along;target=point;key=id;
  };
- for(const q of sessionsV2.values())if(!p.bot&&q!==p&&q.variant===p.variant&&travelReady(q,Date.now())&&!q.deadUntil&&q.pos)consider([q.pos[0],q.pos[1]-.60,q.pos[2]],'p:'+q.id);
+ for(const q of sessionsV2.values())if(p.variant!==8&&!p.bot&&q!==p&&q.variant===p.variant&&travelReady(q,Date.now())&&!q.deadUntil&&q.pos)consider([q.pos[0],q.pos[1]-.60,q.pos[2]],'p:'+q.id);
  if(p.variant===5&&testBattlePhase==='running')for(const bot of testBots)if(bot!==p&&!bot.deadUntil)consider([bot.pos[0],bot.pos[1]-.60,bot.pos[2]],'p:'+bot.id);
  if(p.variant===3)for(const e of partygoers)consider([e.pos[0],1.05,e.pos[2]],'e:'+e.id);
+ if(p.variant===8)for(const e of questEnemies())consider([e.pos[0],e.type==='slime'?.55:1.05,e.pos[2]],'e:'+e.id);
  target[1]=Math.max(rocketGround(target[0],target[2],p.variant)+.22,target[1]);
  if(indoor(p.variant))target[1]=Math.min(BR_CEILING-.22,target[1]);
  return {target,key};
