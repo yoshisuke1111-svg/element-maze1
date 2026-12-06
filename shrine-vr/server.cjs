@@ -228,7 +228,14 @@ function mothTakeSlot(e,now,target=null){
 function mothLaunch(e,i,point,now,extra={}){
  const center=questEnemyCenter(e),slot=mothSlotPosition(e,i,now),origin=brClear(center,slot,questRocks(),.04)?slot:center;
  const v=point.map((x,k)=>x-origin[k]),n=Math.hypot(...v)||1;
- questRun.shots.push({id:'qshot-'+(++questShotSeq),kind:'rocket',bossShot:true,owner:e.id,pos:origin,vel:v.map(x=>x/n*(extra.interceptId?18:MOTH.speed)),raw:MOTH.damage,until:now+(extra.interceptId?1800:4500),reflected:false,...extra});
+ if(extra.interceptId){
+  questRun.shots.push({id:'qshot-'+(++questShotSeq),kind:'rocket',bossShot:true,owner:e.id,pos:origin,vel:v.map(x=>x/n*18),raw:MOTH.damage,until:now+1800,reflected:false,...extra});
+ }else if(extra.fireworkTarget!==undefined){
+  const key='s:'+extra.fireworkTarget;
+  fireworks.push({id:++gameSeq,owner:e.id,at:now,explodeAt:now+2200,pos:origin,vel:v.map(x=>x/n*20),rocket:true,guardIntercept:true,mothGuard:true,bounces:0,autoKey:key,homingKey:key});
+ }else{
+  fireworks.push({id:++gameSeq,owner:e.id,at:now,explodeAt:now+4500,pos:origin,vel:v.map(x=>x/n*MOTH.speed),rocket:true,mothAttack:true,mothTarget:extra.target,bounces:0});
+ }
 }
 const QUEST_EXP={slime:1,eye:2,crystal:3,boss:HARD_QUEST.exp};
 const QUEST_WEAPONS={sword:{price:5,damage:25,delay:650,range:2.55},bow:{price:8,damage:30,delay:900,range:32},magic:{price:10,damage:38,delay:1200,range:25}};
@@ -377,10 +384,14 @@ function questMothShotTick(space,s,dt,people,now){
   if(!target){return false;}
   const a=s.pos,delta=target.pos.map((v,i)=>v-a[i]),lead=rocketInterceptLead(delta,target.vel,18,.8),aim=delta.map((v,i)=>v+target.vel[i]*lead),n=Math.hypot(...aim)||1;s.vel=aim.map(v=>v/n*18);
   const d=s.vel.map(v=>v*dt),b=a.map((v,i)=>v+d[i]),wall=questRockHit(a,b,rocks);
-  // Swept relative collision against the moving incoming projectile.
-  const rv=target.vel.map((v,i)=>(v-s.vel[i])*dt),den=rv.reduce((sum,v)=>sum+v*v,0)||1;
-  const t=Math.max(0,Math.min(1,-delta.reduce((sum,v,i)=>sum+v*rv[i],0)/den));
-  if(t<=wall&&Math.hypot(...delta.map((v,i)=>v+rv[i]*t))<=.55){target.destroyed=true;questWorldFX(space,a.map((v,i)=>v+d[i]*t),'block',now);return false;}
+  const contact=interceptionContact(a,d,target,dt,.60);
+  if(contact&&contact.t<=wall){
+   if(target.kind==='rocket'){
+    const n=contact.n,closing=s.vel.reduce((sum,v,i)=>sum+(v-target.vel[i])*n[i],0);
+    target.vel=target.vel.map((v,i)=>v+.65*closing*n[i]);target.pos=contact.at.slice();target.guardDeflectUntil=now+1500;target.stepRemaining=dt*(1-contact.t);
+   }else target.destroyed=true;
+   questWorldFX(space,contact.at,'intercept',now);return false;
+  }
   if(wall<=1){questWorldFX(space,a.map((v,i)=>v+d[i]*wall),'rocket',now);return false;}
   s.pos=b;return Math.abs(b[0])<39.8&&Math.abs(b[2])<39.8&&b[1]>.05&&b[1]<11.9;
  }
@@ -400,11 +411,11 @@ function questShotTick(now,dt,people,space=questRun){
   if(s.destroyed)continue;
   if(now>=s.until){if(s.kind!=='bow'&&!s.interceptId)questWorldFX(space,s.pos,s.kind==='rocket'?'rocket':'hit',now);continue;}
   if(s.bossShot){if(questMothShotTick(space,s,dt,people,now))keep.push(s);continue;}
-  if(!practice&&s.kind==='rocket'&&!s.reflected){
+  if(!practice&&s.kind==='rocket'&&!s.reflected&&!(s.guardDeflectUntil>now)){
    const target=questEnemies().map(e=>({e,d:Math.hypot(...questEnemyCenter(e).map((v,i)=>v-s.pos[i]))})).filter(x=>x.d<3).sort((a,b)=>a.d-b.d)[0];
    if(target){const v=questEnemyCenter(target.e).map((x,i)=>x-s.pos[i]),n=Math.hypot(...v)||1;s.vel=v.map(x=>x/n*19);}
   }
-  const a=s.pos,b=a.map((x,i)=>x+s.vel[i]*dt),d=b.map((x,i)=>x-a[i]),len2=d.reduce((n,x)=>n+x*x,0)||1;
+  const moveDt=s.stepRemaining??dt;delete s.stepRemaining;const a=s.pos,b=a.map((x,i)=>x+s.vel[i]*moveDt),d=b.map((x,i)=>x-a[i]),len2=d.reduce((n,x)=>n+x*x,0)||1;
   let best=null,bt=2;
   const test=(obj,center,r)=>{const t=Math.max(0,Math.min(1,center.reduce((n,x,i)=>n+(x-a[i])*d[i],0)/len2));if(t<bt&&Math.hypot(...center.map((x,i)=>x-a[i]-d[i]*t))<=r){best=obj;bt=t;}};
   if(!practice&&s.reflected){const p=people.find(x=>x.id===s.owner&&!x.deadUntil);if(p)test(p,[p.pos[0],p.pos[1]-.55,p.pos[2]],.72);}
@@ -440,7 +451,7 @@ function questSnapshot(v,now){
  const base=run?{number:run.number,difficulty:hard?'HARD':'EASY',name:hard?run.name:null,reward:hard?run.reward:run.number+10,total:run.total,left:QUEST_TYPES.map(type=>run.enemies.filter(e=>e.type===type&&e.hp>0).length),bossLeft:boss&&boss.hp>0?1:0,bossHP:boss?Math.ceil(boss.hp):null,bossMaxHP:boss?.maxHP??null,completed:run.completed,players:questPeople().length}:{number:0,difficulty:'EASY',total:0,left:[0,0,0],completed:false,players:0};
  if(v===7)return {...base,shots:questCamp.shots.map(s=>({id:s.id,kind:s.kind,pos:s.pos,vel:s.vel,reflected:false})),fx:questCamp.fx.filter(e=>now-e.at<1100),enemies:[]};
  if(!run)return null;
- return {...base,fx:(run.fx||[]).filter(e=>now-e.at<1100),shots:(run.shots||[]).map(s=>({id:s.id,kind:s.kind,pos:s.pos,vel:s.vel,reflected:s.reflected})),enemies:questEnemies().map(e=>({id:e.id,type:e.type,hp:Math.ceil(e.hp),maxHP:e.maxHP,pos:e.pos,yaw:e.yaw,beam:e.beam,attackAt:e.attackAt||0,flash:e.flashUntil>now,...(e.type==='boss'?{rocketSlots:e.rocketReady.map(t=>t<=now),airborne:e.pos[1]>.35,charging:e.windupAt>0&&now<e.windupAt}: {})}))};
+ return {...base,fx:(run.fx||[]).filter(e=>now-e.at<1100),shots:(run.shots||[]).map(s=>({id:s.id,kind:s.kind,pos:s.pos,vel:s.vel,reflected:s.reflected,interceptor:!!s.interceptId})),enemies:questEnemies().map(e=>({id:e.id,type:e.type,hp:Math.ceil(e.hp),maxHP:e.maxHP,pos:e.pos,yaw:e.yaw,beam:e.beam,attackAt:e.attackAt||0,flash:e.flashUntil>now,...(e.type==='boss'?{rocketSlots:e.rocketReady.map(t=>t<=now),airborne:e.pos[1]>.35,charging:e.windupAt>0&&now<e.windupAt}: {})}))};
 }
 function questDamagePlayer(p,amount,now){
  if(!p||p.invincible===true||p.deadUntil||p.immuneUntil>now)return;
@@ -451,10 +462,19 @@ function questDamage(e,raw,kind,p,now,force=false){
  if(!e||e.hp<=0)return false;
  if(!force&&e.type==='crystal'&&Math.random()<.8){e.flashUntil=now+350;questImpact(e,'block',now);if(kind==='remote')questDamagePlayer(p,raw,now);return false;}
  e.hp=Math.max(0,e.hp-Math.max(1,raw-e.def));e.hitAt=now;questImpact(e,e.hp<=0?'defeat':kind==='melee'?'slash':'hit',now);if(e.hp<=0){e.beam=null;if(p){questProfile(p).exp+=QUEST_EXP[e.type]||0;questSave(p);}}
- if(questRun&&!questRun.completed&&!questEnemies().length){questRun.completed=true;for(const member of questPeople()){if(!member.deadUntil){questProfile(member).gold+=questRun.reward??questRun.number+10;questSave(member);}}}
+ if(questRun&&!questRun.completed&&!questEnemies().length){questRun.completed=true;if(questRun.difficulty==='HARD'){for(const q of fireworks)if(q.mothAttack||q.mothGuard)q.exploded=true;}for(const member of questPeople()){if(!member.deadUntil){questProfile(member).gold+=questRun.reward??questRun.number+10;questSave(member);}}}
  return true;
 }
 function questExplosion(q,hit,now,rects){
+ if(q.mothAttack){
+  if(questRun&&!questRun.completed)for(const p of questPeople()){
+   if(p.deadUntil||p.immuneUntil>now)continue;
+   const center=[p.pos[0],p.pos[1]-.55,p.pos[2]],dist=brDistance(q.pos,center);
+   if(p===hit)questDamagePlayer(p,MOTH.damage,now);
+   else if(dist<1.8&&brClear(q.pos,center,rects,.015))questDamagePlayer(p,Math.max(1,Math.round(MOTH.damage*(1-dist/1.8))),now);
+  }
+  return;
+ }
  const owner=questPeople().find(p=>p.id===q.owner);
  if(q.questReflect){const p=questPeople().find(p=>p.id===q.questReflect);if(p&&(hit===p||brDistance(q.pos,[p.pos[0],p.pos[1]-.65,p.pos[2]])<2.15))questDamagePlayer(p,40,now);return;}
  if(!owner)return;
@@ -484,9 +504,9 @@ function questBossTick(e,targets,now,dt){
  e.pos[1]+=Math.max(-3.5*dt,Math.min(3.5*dt,desired-e.pos[1]));if(Math.abs(e.pos[1])<.01)e.pos[1]=0;
  const dx=p.pos[0]-e.pos[0],dz=p.pos[2]-e.pos[2],dist=Math.hypot(dx,dz),air=e.pos[1]>1.5;e.yaw=Math.atan2(dx,dz);
  // Ground phase lets melee close the gap; airborne phase keeps a wider firing distance.
- const move=(dist>(air?10:3.7)?1:air&&dist<6?-1:0);
- if(move&&dist>1e-5){
-  const step=(air?2.8:2.3)*dt*move,base=Math.atan2(dz,dx);
+ const move=(dist>(air?18:14)?1:dist<(air?14:10)?-1:0);
+ if(move){
+  const step=(air?2.8:move<0?1.45:2.3)*dt*move,base=dist>1e-5?Math.atan2(dz,dx):e.yaw+Math.PI/2;
   for(const angle of [0,.6,-.6,1.2,-1.2,1.65,-1.65]){
    const x=Math.max(-35,Math.min(35,e.pos[0]+Math.cos(base+angle)*step)),z=Math.max(-35,Math.min(35,e.pos[2]+Math.sin(base+angle)*step));
    if(!questRocks().some(r=>Math.abs(x-r.x)<r.hx+1.35&&Math.abs(z-r.z)<r.hz+1.35)){e.pos[0]=x;e.pos[2]=z;break;}
@@ -494,8 +514,13 @@ function questBossTick(e,targets,now,dt){
  }
  if(now>=e.interceptAt){
   const center=questEnemyCenter(e);
-  const incoming=questRun.shots.filter(q=>!q.bossShot&&!q.destroyed&&!q.reflected&&!questRun.shots.some(r=>r.interceptId===q.id)).map(q=>({q,d:q.pos.map((v,i)=>v-center[i])})).filter(t=>Math.hypot(...t.d)<8&&t.d.reduce((sum,v,i)=>sum+v*t.q.vel[i],0)<0&&brClear(center,t.q.pos,questRocks(),.03)).sort((a,b)=>Math.hypot(...a.d)-Math.hypot(...b.d))[0];
-  if(incoming){const i=mothTakeSlot(e,now,incoming.q.pos);if(i>=0){const origin=mothSlotPosition(e,i,now),delta=incoming.q.pos.map((v,k)=>v-origin[k]),lead=rocketInterceptLead(delta,incoming.q.vel,18,.8);mothLaunch(e,i,incoming.q.pos.map((v,k)=>v+incoming.q.vel[k]*lead),now,{interceptId:incoming.q.id});e.interceptAt=now+MOTH.interceptInterval;}}
+  const regular=fireworks.filter(q=>interceptionThreat(e.id,q,now)&&!fireworks.some(r=>!r.exploded&&r.owner===e.id&&r.autoKey==='s:'+q.id)).map(q=>({q,regular:true}));
+  const quest=questRun.shots.filter(q=>!q.bossShot&&!q.destroyed&&!q.reflected&&!(q.guardDeflectUntil>now)&&!questRun.shots.some(r=>r.interceptId===q.id)).map(q=>({q,regular:false}));
+  const incoming=regular.concat(quest).map(t=>({...t,d:t.q.pos.map((v,i)=>v-center[i])})).filter(t=>{
+   const vv=t.q.vel.reduce((a,v)=>a+v*v,0),dot=t.d.reduce((a,v,i)=>a+v*t.q.vel[i],0),eta=Math.max(0,Math.min(1.3,-dot/(vv||1))),closest=Math.hypot(...t.d.map((v,i)=>v+t.q.vel[i]*eta));
+   return Math.hypot(...t.d)<14&&dot<0&&closest<4.0&&brClear(center,t.q.pos,questRocks(),.03);
+  }).sort((a,b)=>Math.hypot(...a.d)-Math.hypot(...b.d))[0];
+  if(incoming){const i=mothTakeSlot(e,now,incoming.q.pos);if(i>=0){const origin=mothSlotPosition(e,i,now),delta=incoming.q.pos.map((v,k)=>v-origin[k]),lead=rocketInterceptLead(delta,incoming.q.vel,incoming.regular?20:18,.8);mothLaunch(e,i,incoming.q.pos.map((v,k)=>v+incoming.q.vel[k]*lead),now,incoming.regular?{fireworkTarget:incoming.q.id}:{interceptId:incoming.q.id});e.interceptAt=now+MOTH.interceptInterval;}}
  }
  const eligible=targets.filter(q=>Math.hypot(q.pos[0]-e.pos[0],q.pos[2]-e.pos[2])<=32);
  if(e.windupAt&&now>=e.windupAt){
@@ -1146,7 +1171,7 @@ function defenseTarget(q,now){
 const GUARD_REHOMING_DELAY=1500;
 function isDefenseRocket(q){return q.guardIntercept===true||q.defenseIntercept===true||q.autoKey?.startsWith('s:')===true;}
 function interceptionThreat(owner,q,now){
- return !!q&&!q.exploded&&q.owner!==owner&&(world.variant!==8||q.questReflect===owner)&&!isDefenseRocket(q)&&q.explodeAt>now&&!(q.guardDeflectUntil>now);
+ return !!q&&!q.exploded&&q.owner!==owner&&(world.variant!==8||q.questReflect===owner||q.mothAttack===true||questEnemies().some(e=>e.type==='boss'&&e.id===owner)&&!q.mothAttack&&!q.mothGuard&&!q.questReflect)&&!isDefenseRocket(q)&&q.explodeAt>now&&!(q.guardDeflectUntil>now);
 }
 function interceptionContact(a,d,prior,dt,radius){
  if(dt<=1e-9)return null;
@@ -1237,6 +1262,11 @@ function steerRocket(q,dt,rects,people,enemies,now){
  if(q.surround){steerSurround(q,dt,people,enemies,now);return;}
 
  if(dt<=0||q.deflectedUntil>now)return;
+ if(q.mothAttack){
+  const target=people.find(p=>p.id===q.mothTarget&&!p.deadUntil&&p.immuneUntil<=now);
+  if(target){const point=[target.pos[0],target.pos[1]-.55,target.pos[2]],delta=point.map((v,i)=>v-q.pos[i]),len=Math.hypot(...delta);if(len>.01&&len<=MOTH.homing&&brClear(q.pos,point,rects,.015))q.vel=delta.map(v=>v/len*MOTH.speed);}
+  return;
+ }
  if(isDefenseRocket(q)){
   const target=defenseTarget(q,now);
   // Lost targets do not erase interceptors in flight; they expire harmlessly.
@@ -1284,7 +1314,7 @@ function autoTargets(p,people,rects,now){
  };
  for(const q of fireworks)if(interceptionThreat(p.id,q,now))add('s:'+q.id,q.pos.slice(),0);
  for(const other of people)if(world.variant!==8&&world.variant!==7&&other!==p&&(!p.bot||other.bot)&&!other.deadUntil&&!(other.immuneUntil>now))add('p:'+other.id,[other.pos[0],other.pos[1]-.60,other.pos[2]],1);
- if(world.variant===8)for(const e of questEnemies())add('e:'+e.id,[e.pos[0],1.05,e.pos[2]],1);
+ if(world.variant===8)for(const e of questEnemies())add('e:'+e.id,questEnemyCenter(e),1);
  if(world.variant===3)for(const e of partygoers)if(e.stun<=now)add('e:'+e.id,[e.pos[0],1.05,e.pos[2]],1);
  return targets.sort((a,b)=>a.priority-b.priority||a.dist-b.dist);
 }
@@ -1439,7 +1469,7 @@ function rocketWallCandidates(a,d,rects,pad=.055){
  return rects.filter(r=>r.x+r.hx>=loX&&r.x-r.hx<=hiX&&r.z+r.hz>=loZ&&r.z-r.hz<=hiZ&&r.top>=loY&&(r.bottom||0)<=hiY);
 }
 function advanceRocket(q,dt,rects,people,now,stepStart){
- steerRocket(q,dt,rects,world.variant===7?[]:world.variant===8?(q.questReflect?people.filter(p=>p.id===q.questReflect):[]):people,world.variant===8?(q.questReflect?[]:questEnemies()):world.variant===3?partygoers:[],now);
+ steerRocket(q,dt,rects,world.variant===7?[]:world.variant===8?(q.mothAttack?people:q.questReflect?people.filter(p=>p.id===q.questReflect):[]):people,world.variant===8?(q.questReflect?[]:questEnemies()):world.variant===3?partygoers:[],now);
  if(q.exploded)return false;
  const a=q.pos.slice(),d=q.vel.map(v=>v*dt);let best=1,impact=false,victim=null,intercept=null,terrain=null;
  const consider=(t,p=null,shot=null,surface=null)=>{if(t!==null&&t>=0&&t<=best){best=t;impact=true;victim=p;intercept=shot;terrain=surface;}};
@@ -1451,8 +1481,8 @@ function advanceRocket(q,dt,rects,people,now,stepStart){
  function actor(pos,half,hit){const r={x:pos[0],z:pos[2],hx:half,hz:half,bottom:pos[1]-1.65,top:pos[1]+.22};const v=brWallImpact(a,d,r,.055);if(v)consider(v.t,hit);}
  const defensive=isDefenseRocket(q);
  if(!defensive){
-  for(const p of people)if(world.variant!==7&&(world.variant!==8||q.questReflect===p.id)&&testBotCombatAllowed(p)&&!p.deadUntil&&p.id!==q.owner&&(!TEST_BOT_IDS.includes(q.owner)||p.bot))actor(p.pos,.30,p.immuneUntil<=now?p:null);
-   if(world.variant===8&&!q.questReflect)for(const e of questEnemies())actor([e.pos[0],(e.pos[1]||0)+(e.type==='slime'?.78:1.65),e.pos[2]],e.type==='boss'?1.20:e.type==='slime'?.52:.48,e);
+  for(const p of people)if(world.variant!==7&&(world.variant!==8||q.mothAttack||q.questReflect===p.id)&&testBotCombatAllowed(p)&&!p.deadUntil&&p.id!==q.owner&&(!TEST_BOT_IDS.includes(q.owner)||p.bot))actor(p.pos,.30,p.immuneUntil<=now?p:null);
+   if(world.variant===8&&!q.questReflect&&!q.mothAttack)for(const e of questEnemies())actor([e.pos[0],(e.pos[1]||0)+(e.type==='slime'?.78:1.65),e.pos[2]],e.type==='boss'?1.20:e.type==='slime'?.52:.48,e);
   if(world.variant===3)for(const e of partygoers)actor([e.pos[0],1.95,e.pos[2]],.37,null);
  }else for(const other of nearbyShots(a,Math.hypot(...d)+Math.max(25,shotMaxSpeed)*dt+1)){
   if(other===q||!interceptionThreat(q.owner,other,now))continue;

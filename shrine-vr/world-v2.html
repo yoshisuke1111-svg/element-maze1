@@ -3287,7 +3287,7 @@ function updateQuestShots(dt){
    const root=new T.Group();effectRoot.add(root);root.position.set(...s.pos);
    let tint=null;
    if(s.kind==='bow'){const arrow=questArrowModel();arrow.position.z=.33;root.add(arrow);}
-   else if(s.kind==='rocket'){const model=questRocketModel();model.rotation.x=-Math.PI/2;model.scale.setScalar(1.35);root.add(model);const flame=new T.Mesh(new T.ConeGeometry(.036,.22,10),new T.MeshBasicMaterial({color:0xffb758,transparent:true,opacity:.9}));flame.rotation.x=Math.PI/2;flame.position.z=.34;root.add(flame);}
+   else if(s.kind==='rocket'){const model=questRocketModel();model.rotation.x=-Math.PI/2;model.scale.setScalar(1.35);root.add(model);const flame=new T.Mesh(new T.ConeGeometry(s.interceptor?.075:.036,s.interceptor?.44:.22,10),new T.MeshBasicMaterial({color:s.interceptor?0xffecad:0xffb758,transparent:true,opacity:.9}));flame.rotation.x=Math.PI/2;flame.position.z=.34;root.add(flame);}
    else {const orb=new T.Mesh(new T.SphereGeometry(.135,14,10),new T.MeshBasicMaterial({color:0xc7e9ff}));root.add(orb);tint=orb;
     const halo=new T.Mesh(new T.SphereGeometry(.225,12,8),new T.MeshBasicMaterial({color:0x6ebdff,transparent:true,opacity:.28,depthWrite:false,blending:T.AdditiveBlending}));root.add(halo);
     for(let j=0;j<3;j++){const ring=new T.Mesh(new T.TorusGeometry(.15+j*.035,.008,5,18),new T.MeshBasicMaterial({color:0x9ed4ff,transparent:true,opacity:.65-j*.12,depthWrite:false}));ring.position.z=.10+j*.12;root.add(ring);}
@@ -3702,9 +3702,10 @@ function makeQuestEnemy(type){
   part(body,new T.SphereGeometry(.57,12,9),dark,0,.06,1.02,1,.95,.92);
   for(let i=0;i<7;i++)part(body,new T.SphereGeometry(.53-i*.025,12,8),fur,0,-.03,-.3-i*.24,1,.74,.68);
   const makeEye=(parent,x,y,z,r,up=true)=>{
-   const a=part(parent,new T.SphereGeometry(r,10,7),eyeWhite,x,y,z,1,up?.48:1,up?1:.48);
-   part(parent,new T.SphereGeometry(r*.58,9,6),iris,x,y+(up?r*.35:0),z+(up?0:r*.35),1,up?.42:1,up?1:.42);
-   part(parent,new T.SphereGeometry(r*.26,8,6),pupil,x,y+(up?r*.51:0),z+(up?0:r*.51),.7,up?.42:1,up?1:.42);
+   const plane=up!==false,sign=up==='down'?-1:1;
+   const a=part(parent,new T.SphereGeometry(r,12,8),eyeWhite,x,y,z,1,plane?.48:1,plane?1:.48);
+   part(parent,new T.SphereGeometry(r*.60,10,7),iris,x,y+(plane?sign*r*.35:0),z+(plane?0:r*.35),1,plane?.42:1,plane?1:.42);
+   part(parent,new T.SphereGeometry(r*.29,9,6),pupil,x,y+(plane?sign*r*.51:0),z+(plane?0:r*.51),.72,plane?.42:1,plane?1:.42);
    return a;
   };
   for(const side of [-1,1]){
@@ -3721,10 +3722,9 @@ function makeQuestEnemy(type){
    const fore=new T.Shape();fore.moveTo(0,0);fore.bezierCurveTo(.8,1.5,3.1,2.4,4.35,1.4);fore.bezierCurveTo(4.3,.3,3.3,-.85,1.6,-1.0);fore.quadraticCurveTo(.3,-.7,0,0);
    const hind=new T.Shape();hind.moveTo(.1,-.2);hind.bezierCurveTo(1.9,-.4,3.7,-1.7,3.1,-2.45);hind.bezierCurveTo(2,-2.9,.6,-2.2,.1,-.2);
    for(const [shape,mat,y] of [[hind,hindMat,-.04],[fore,wingMat,.03]]){const m=part(wing,new T.ShapeGeometry(shape,14),mat,0,y,0);m.rotation.x=-Math.PI/2;}
-   for(const [x,z,r] of [[.8,-.3,.17],[1.35,-.85,.25],[2.05,-1.24,.29],[2.75,-1.38,.34],[3.45,-1.19,.23],[1.65,.15,.20],[2.5,.18,.26],[3.3,.30,.22],[1.0,1.12,.16],[1.7,1.56,.25],[2.35,1.94,.25],[2.7,1.52,.19]])makeEye(wing,x,.12,z,r,true);
-   for(const [x,z,r] of [[1.4,-.85,.18],[2.8,-1.3,.24],[2.1,.28,.19],[1.7,1.6,.2]])makeEye(wing,x,-.10,z,r,false).rotation.x=Math.PI/2;
+   for(const [x,z,r] of [[.8,-.3,.21],[1.35,-.85,.30],[2.05,-1.24,.35],[2.75,-1.38,.40],[3.45,-1.19,.29],[1.65,.15,.26],[2.5,.18,.32],[3.3,.30,.27],[1.0,1.12,.22],[1.7,1.56,.31],[2.35,1.94,.31],[2.7,1.52,.25]]){makeEye(wing,x,.10,z,r,true);makeEye(wing,x,-.13,z,r,'down');}
   }
-  body.userData.wings=wings;body.userData.rocketPool=pool;
+  body.userData.wings=wings;body.userData.rocketPool=pool;body.userData.rocketDummy=new T.Object3D();
  }else if(type==='slime'){
   body=new T.Group();g.add(body);body.position.y=.04;
   const skin=material(0xd9bc35,0x4a3910);skin.roughness=.27;skin.metalness=.05;skin.transparent=true;skin.opacity=.88;skin.vertexColors=true;
@@ -3761,17 +3761,17 @@ function updateQuestImpact(){
  for(const fx of questInfo?.fx||[]){
   if(!Number.isFinite(fx.id)||!goodPoint(fx.pos)||!Number.isFinite(fx.at)||now-fx.at>800||questImpactSeen.has(fx.id))continue;
   questImpactSeen.set(fx.id,fx.at);if(questImpactObjects.size>=24)continue;
-  const root=new T.Group(),col=fx.kind==='block'?0x8bcbff:fx.kind==='rocket'?0xffa248:fx.kind==='bossImpact'?0xff5845:fx.kind==='defeat'?0xe8d3a1:0xffe5bc,particles=[];
+  const root=new T.Group(),col=fx.kind==='intercept'?0xffbd60:fx.kind==='block'?0x8bcbff:fx.kind==='rocket'?0xffa248:fx.kind==='bossImpact'?0xff5845:fx.kind==='defeat'?0xe8d3a1:0xffe5bc,particles=[];
   root.position.set(...fx.pos);effectRoot.add(root);
   const ring=new T.Mesh(new T.RingGeometry(.20,.265,32),new T.MeshBasicMaterial({color:col,transparent:true,opacity:1,side:T.DoubleSide,depthWrite:false}));root.add(ring);
-  for(let i=0;i<(fx.kind==='defeat'?10:6);i++){const m=new T.Mesh(new T.OctahedronGeometry(fx.kind==='defeat'?.065:.037),new T.MeshBasicMaterial({color:col,transparent:true,opacity:1,depthWrite:false}));root.add(m);particles.push(m);}
+  for(let i=0;i<(fx.kind==='intercept'?16:fx.kind==='defeat'?10:6);i++){const m=new T.Mesh(new T.OctahedronGeometry(fx.kind==='defeat'?.065:.037),new T.MeshBasicMaterial({color:col,transparent:true,opacity:1,depthWrite:false}));root.add(m);particles.push(m);}
   questImpactObjects.set(fx.id,{root,ring,particles,fx});
  }
  for(const [id,t] of questImpactSeen)if(now-t>3000)questImpactSeen.delete(id);
- for(const [id,o] of questImpactObjects){const age=Math.max(0,(now-o.fx.at)/1000),limit=o.fx.kind==='rocket'?.65:o.fx.kind==='defeat'?.82:.42;
+ for(const [id,o] of questImpactObjects){const age=Math.max(0,(now-o.fx.at)/1000),limit=o.fx.kind==='rocket'?.65:o.fx.kind==='intercept'?.68:o.fx.kind==='defeat'?.82:.42;
   if(age>limit){disposeQuestGroup(o.root);questImpactObjects.delete(id);continue;}
-  const u=age/limit,fade=1-u;o.ring.quaternion.copy(new T.Quaternion(...orientation()));o.ring.scale.setScalar(.65+u*(o.fx.kind==='rocket'?6.0:3.1));o.ring.material.opacity=fade*.75;
-  for(let j=0;j<o.particles.length;j++){const p=o.particles[j],angle=j*2.39996+id*.71,d=.13+u*(o.fx.kind==='defeat'?.95:.62);p.position.set(Math.cos(angle)*d,Math.sin(j*1.71)*d*.70+.28*u,Math.sin(angle)*d);p.rotation.set(u*3+j,u*4,0);p.material.opacity=fade;p.scale.setScalar(.5+fade*.5);}
+  const u=age/limit,fade=1-u;o.ring.quaternion.copy(new T.Quaternion(...orientation()));o.ring.scale.setScalar(.65+u*(o.fx.kind==='rocket'?6.0:o.fx.kind==='intercept'?5.0:3.1));o.ring.material.opacity=fade*.75;
+  for(let j=0;j<o.particles.length;j++){const p=o.particles[j],angle=j*2.39996+id*.71,d=.13+u*(o.fx.kind==='intercept'?1.7:o.fx.kind==='defeat'?.95:.62);p.position.set(Math.cos(angle)*d,Math.sin(j*1.71)*d*.70+.28*u,Math.sin(angle)*d);p.rotation.set(u*3+j,u*4,0);p.material.opacity=fade;p.scale.setScalar(.5+fade*.5);}
  }
 }
 function updateQuestHealGlow(){
@@ -3813,10 +3813,11 @@ function updateQuest(dt){
   if(e.type==='crystal'){o.body.rotation.y+=dt*(e.flash?2.4:.65);o.body.position.y=1.05+.12*Math.sin(performance.now()*.002+e.pos[2]);o.body.scale.setScalar(e.flash?1.12:1);}
   for(const m of o.mats)if('emissiveIntensity' in m)m.emissiveIntensity=e.flash?2.3:e.type==='boss'&&e.charging?1.35:.35;
   if(e.type==='boss'){
-   const now=Date.now()+clockOffset,air=e.airborne,wingPhase=performance.now()*(air?.012:.006);
-   o.body.position.y=1.18+(air?.08*Math.sin(wingPhase*.5):0);
-   for(const [i,w] of o.body.userData.wings.entries()){const side=i===0?-1:1;w.rotation.z=side*(air?.28+.55*Math.sin(wingPhase):.66+.08*Math.sin(wingPhase));}
-   const pool=o.body.userData.rocketPool,dummy=new THREE.Object3D(),yaw=e.yaw||0,c=Math.cos(yaw),ss=Math.sin(yaw);let count=0;
+   const now=Date.now()+clockOffset,air=e.airborne,wingPhase=performance.now()*.012;
+    o.body.position.y=1.18+.07*Math.sin(wingPhase*.5);
+    o.body.rotation.x=-.52+(air?.07:0)*Math.sin(wingPhase*.5);
+    for(const [i,w] of o.body.userData.wings.entries()){const side=i===0?-1:1;w.rotation.z=side*(.58+(air?.52:.36)*Math.sin(wingPhase));}
+    const pool=o.body.userData.rocketPool,dummy=o.body.userData.rocketDummy,yaw=e.yaw||0,c=Math.cos(yaw),ss=Math.sin(yaw);let count=0;
    for(let i=0;i<30;i++)if(e.rocketSlots?.[i]){const row=Math.floor(i/10),a=(i%10+row/3)*Math.PI/5+(now*.001*.48)%(Math.PI*2),r=2.45+row*.34,x=Math.cos(a)*r,z=Math.sin(a)*r;dummy.position.set(c*x-ss*z,.9+row*.45,ss*x+c*z);dummy.rotation.set(.45,0,.25*Math.sin(a));dummy.scale.setScalar(2.0);dummy.updateMatrix();pool.setMatrixAt(count++,dummy.matrix);}
    pool.count=count;pool.instanceMatrix.needsUpdate=true;
   }
