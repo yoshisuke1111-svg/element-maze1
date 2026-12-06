@@ -3665,7 +3665,7 @@ function updateQuestRocket(e){
  const {root,ball,m}=e.questRocketFX,now=peerClock(e),yaw=e.yaw||0,c=Math.cos(yaw),s=Math.sin(yaw),[x,y,z]=rocketLayoutAt(0),zz=z+.05*Math.sin(now*.0017),readyAt=q.rocketReadyAt||0;
  root.visible=true;root.position.set(...e.pos);
  const center=new T.Vector3(.12*Math.sin(yaw),.43,.12*Math.cos(yaw)),target=new T.Vector3(c*x-s*zz,y+.037*Math.sin(now*.003),-s*x-c*zz);
- ball.position.copy(center);ball.visible=true;
+ ball.position.copy(center);ball.visible=!(e===local?rocketSlotsLocal:e.rocketSlots)?.length;
  const u=readyAt?clamp((now-(readyAt-1000))/1000,0,1):1,dir=target.clone().sub(center).normalize(),front=new T.Vector3(-Math.sin(yaw),.06,-Math.cos(yaw)).normalize();
  m.visible=u>0;m.position.copy(center).addScaledVector(dir,.36*reloadEase(0,.46,u)).lerp(target,reloadEase(.32,1,u));m.scale.setScalar(1);m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),dir.lerp(front,reloadEase(.45,1,u)).normalize());
 }
@@ -6023,11 +6023,12 @@ function viewWarpHit(){
 }
 
 let questRift=null,riftPreview=null,questFallShade=null;
+function questFallGround(p){let y=0;for(const b of solids)if(Math.abs(p[0]-b.x)<b.hx&&Math.abs(p[2]-b.z)<b.hz&&b.top<=p[1]-1.65+.13)y=Math.max(y,b.top);return y+.045;}
 function riftMode(){
  const now=Date.now()+clockOffset,w=worldState,fall=w.reason==='quest-gameover'&&transitioning&&currentVariant===8&&goodPoint(w.departure);
  if(fall||currentVariant===8&&questRpg?.lives===0&&deadUntil>now){
   const p=fall?w.departure:pos;
-  return {key:'fall',target:7,number:0,source:[p[0],Math.max(.035,p[1]-1.65+.035),p[2]],destination:[0,.035,48],horizontal:true};
+  return {key:'fall',target:7,number:0,source:[p[0],questFallGround(p),p[2]],destination:[0,.035,48],horizontal:true};
  }
  if(transitioning||editing)return null;
  if(currentVariant===7&&questRpg?.selectedQuest){
@@ -6088,7 +6089,7 @@ function prepareRiftPreview(mode){
  const enemies=[];
  if(mode.target===8){
   const kinds=mode.number===6?['boss']:(EASY_QUESTS[mode.number-1]||[1,0,0]).flatMap((n,i)=>n?[['slime','eye','crystal'][i]]:[]);
-  for(const [i,kind] of kinds.entries()){const e=makeQuestEnemy(kind);e.g.position.set((i-1)*3.4,kind==='boss'?2.4:0,-9+i*2);if(kind==='boss')e.g.position.x=0;e.bar.visible=false;e.beam.visible=false;preview.add(e.g);enemies.push(e);}
+  for(const [i,kind] of kinds.entries()){const e=makeQuestEnemy(kind);e.g.position.set((i-1)*3.4,kind==='boss'?2.4:0,-9+i*2);if(kind==='boss'){e.g.position.x=0;if(e.body.userData.rocketPool)e.body.userData.rocketPool.count=0;}e.bar.visible=false;e.beam.visible=false;preview.add(e.g);enemies.push(e);}
  }
  const target=new T.WebGLRenderTarget(480,270,{minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:true,stencilBuffer:false});
  riftPreview={key,scene:preview,camera:new T.PerspectiveCamera(),target,enemies};return riftPreview;
@@ -6113,7 +6114,8 @@ function drawRiftPreview(view,x,ew,h){
  // The virtual eye is translated from the source aperture to its counterpart.
  // Reusing the exact eye projection and sampling the screen-space pixels makes
  // head turns, strafing and the two stereo eyes show their corresponding rays.
- const distance=view.position.distanceTo(source);if(distance>45)return;
+ const distance=view.position.distanceTo(source);if(distance>65)return;
+ if(!mode.horizontal&&distance>3){view.updateMatrixWorld(true);const frustum=new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(view.projectionMatrix,view.matrixWorldInverse));if(!frustum.intersectsSphere(new T.Sphere(source,2.4)))return;}
  const dpr=renderer.getPixelRatio(),width=Math.max(2,Math.round(ew*dpr)),height=Math.max(2,Math.round(h*dpr));
  const factor=Math.min(1,(quality==='low'?420:640)/Math.max(width,height)),rw=Math.max(2,Math.round(width*factor)),rh=Math.max(2,Math.round(height*factor));
  if(p.target.width!==rw||p.target.height!==rh)p.target.setSize(rw,rh);
@@ -6122,7 +6124,7 @@ function drawRiftPreview(view,x,ew,h){
  try{
   // Clip away the destination geometry between the virtual eye and opening.
   const sign=mode.horizontal?(view.position.y>=source.y?-1:1):(view.position.z>=source.z?-1:1),normal=mode.horizontal?new T.Vector3(0,sign,0):new T.Vector3(0,0,sign);
-  renderer.clippingPlanes=[new T.Plane().setFromNormalAndCoplanarPoint(normal,destination)];
+  renderer.clippingPlanes=mode.horizontal?[]:[new T.Plane().setFromNormalAndCoplanarPoint(normal,destination)];
   renderer.setRenderTarget(p.target);renderer.setScissorTest(false);renderer.clear();renderer.render(p.scene,cam);
   r.uniforms.portalTex.value=p.target.texture;r.uniforms.ready.value=1;
  }finally{
@@ -6136,8 +6138,8 @@ function questFallView(cam){
  if(!fall){questFallShade.style.opacity='0';return;}
  const u=clamp((Date.now()+clockOffset-w.startsAt)/w.duration,0,1);
  if(u<.70&&goodPoint(w.departure)){
-  const p=w.departure,ground=Math.max(.035,p[1]-1.65+.035),drop=clamp((u-.18)/.52,0,1);
-  cam.position.set(p[0],p[1]-Math.pow(drop,1.7)*2.25,p[2]+.32*(1-drop));
+  const p=w.departure,ground=questFallGround(p),drop=clamp((u-.18)/.52,0,1);
+  cam.position.set(p[0],p[1]-Math.pow(drop,1.7)*Math.max(2.25,p[1]-ground+.75),p[2]+.32*(1-drop));
   const down=new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI*.49,heading().yaw,0,'YXZ'));
   cam.quaternion.slerp(down,clamp(u/.26,0,1));
  }
