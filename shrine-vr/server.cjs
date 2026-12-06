@@ -208,11 +208,12 @@ function testBotCommand(p,s,now){
 const EASY_QUESTS=[[10,0,0],[0,10,0],[0,0,10],[3,5,5],[6,6,6]];
 const QUEST_TYPES=['slime','eye','crystal'];
 const QUEST_STATS={slime:{hp:50,def:3},eye:{hp:60,def:1},crystal:{hp:100,def:5}};
-const QUEST_EXP={slime:1,eye:2,crystal:3};
+const HARD_QUEST=Object.freeze({number:6,name:'黒晶の番人',hp:650,def:8,reward:40,exp:25});
+const QUEST_EXP={slime:1,eye:2,crystal:3,boss:HARD_QUEST.exp};
 const QUEST_WEAPONS={sword:{price:5,damage:25,delay:650,range:2.55},bow:{price:8,damage:30,delay:900,range:32},magic:{price:10,damage:38,delay:1200,range:25}};
 const QUEST_STATIONS={accept:[0,40],shop:[-12,40],forge:[12,40],train:[0,29]};
 let questRun=null,questSequence=0,questShotSeq=0,questFxSeq=0;
-const questCamp={shots:[],fx:[]};const QUEST_ROCKET={price:100,damage:40,range:32,refill:6000};
+const questCamp={shots:[],fx:[]};const QUEST_ROCKET={price:100,damage:40,range:32,refill:3000};
 function questShotSpace(v){return v===7?questCamp:v===8?questRun:null;}
 function questCanFire(p){return p.variant===7||p.variant===8&&questRun&&!questRun.completed;}
 function questRocketOwned(p){return Object.hasOwn(questProfile(p).owned,'rocket');}
@@ -263,7 +264,10 @@ function questShiftWorld(v,delta){
  const space=questShotSpace(v);if(!space)return;
  for(const s of space.shots||[])shiftTimer(s,'until',delta);
  for(const fx of space.fx||[])shiftTimer(fx,'at',delta);
- for(const e of space.enemies||[])for(const k of ['next','beamUntil','beamTick','flashUntil','attackAt','hitAt'])shiftTimer(e,k,delta);
+ for(const e of space.enemies||[]){
+  for(const k of ['next','beamUntil','beamTick','flashUntil','attackAt','hitAt'])shiftTimer(e,k,delta);
+  if(e.warning){shiftTimer(e.warning,'at',delta);shiftTimer(e.warning,'until',delta);}
+ }
 }
 function questPose(p){
  if(p.variant!==7&&p.variant!==8)return null;
@@ -347,7 +351,7 @@ function questShotTick(now,dt,people,space=questRun){
   let best=null,bt=2;
   const test=(obj,center,r)=>{const t=Math.max(0,Math.min(1,center.reduce((n,x,i)=>n+(x-a[i])*d[i],0)/len2));if(t<bt&&Math.hypot(...center.map((x,i)=>x-a[i]-d[i]*t))<=r){best=obj;bt=t;}};
   if(!practice&&s.reflected){const p=people.find(x=>x.id===s.owner&&!x.deadUntil);if(p)test(p,[p.pos[0],p.pos[1]-.55,p.pos[2]],.72);}
-  else if(!practice)for(const e of questEnemies())test(e,[e.pos[0],e.type==='slime'?.55:1.18,e.pos[2]],e.type==='slime'?.7:.8);
+  else if(!practice)for(const e of questEnemies())test(e,[e.pos[0],e.type==='slime'?.55:1.18,e.pos[2]],e.type==='boss'?1.25:e.type==='slime'?.7:.8);
   if(best){
    s.pos=a.map((x,i)=>x+d[i]*bt);const owner=people.find(x=>x.id===s.owner);
    if(s.reflected){questDamagePlayer(best,s.raw,now);continue;}
@@ -364,6 +368,7 @@ function questShotTick(now,dt,people,space=questRun){
 function questPeople(){return [...sessionsV2.values()].filter(p=>p.variant===8);}
 function questEnemies(){return questRun?questRun.enemies.filter(e=>e.hp>0):[];}
 function newQuest(index,now){
+ if(index===HARD_QUEST.number){const e={id:'quest-'+(++questSequence),type:'boss',hp:HARD_QUEST.hp,maxHP:HARD_QUEST.hp,def:HARD_QUEST.def,pos:[0,0,-9],yaw:0,next:now+4000,warning:null,flashUntil:0};return {number:index,difficulty:'HARD',reward:HARD_QUEST.reward,name:HARD_QUEST.name,total:1,enemies:[e],shots:[],fx:[],completed:false,startedAt:now};}
  const enemies=[],total=EASY_QUESTS[index-1].reduce((a,b)=>a+b,0);
  for(let kind=0;kind<3;kind++)for(let j=0;j<EASY_QUESTS[index-1][kind];j++){
   const type=QUEST_TYPES[kind],stats=QUEST_STATS[type],i=enemies.length,a=i*Math.PI*2/total+.21,r=12+(i%3)*3.4;
@@ -372,11 +377,11 @@ function newQuest(index,now){
  return {number:index,total,enemies,shots:[],fx:[],completed:false,startedAt:now};
 }
 function questSnapshot(v,now){
- if(v===7){const base=questRun?{number:questRun.number,total:questRun.total,left:QUEST_TYPES.map(type=>questRun.enemies.filter(e=>e.type===type&&e.hp>0).length),completed:questRun.completed,players:questPeople().length}:{number:0,total:0,left:[0,0,0],completed:false,players:0};return {...base,shots:questCamp.shots.map(s=>({id:s.id,kind:s.kind,pos:s.pos,vel:s.vel,reflected:false})),fx:questCamp.fx.filter(e=>now-e.at<1100),enemies:[]};}
- if(!questRun)return null;
- const left=QUEST_TYPES.map(type=>questRun.enemies.filter(e=>e.type===type&&e.hp>0).length);
- return {number:questRun.number,total:questRun.total,left,completed:questRun.completed,players:questPeople().length,
- fx:v===8?(questRun.fx||[]).filter(e=>now-e.at<1100):[],shots:v===8?(questRun.shots||[]).map(s=>({id:s.id,kind:s.kind,pos:s.pos,vel:s.vel,reflected:s.reflected})):[],enemies:v===8?questEnemies().map(e=>({id:e.id,type:e.type,hp:Math.ceil(e.hp),maxHP:e.maxHP,pos:e.pos,yaw:e.yaw,beam:e.beam,attackAt:e.attackAt||0,flash:e.flashUntil>now})):[]};
+ const run=questRun,hard=run?.difficulty==='HARD',boss=hard?run.enemies[0]:null;
+ const base=run?{number:run.number,difficulty:hard?'HARD':'EASY',name:hard?run.name:null,reward:hard?run.reward:run.number+10,total:run.total,left:QUEST_TYPES.map(type=>run.enemies.filter(e=>e.type===type&&e.hp>0).length),bossLeft:boss&&boss.hp>0?1:0,bossHP:boss?Math.ceil(boss.hp):null,bossMaxHP:boss?.maxHP??null,completed:run.completed,players:questPeople().length}:{number:0,difficulty:'EASY',total:0,left:[0,0,0],completed:false,players:0};
+ if(v===7)return {...base,shots:questCamp.shots.map(s=>({id:s.id,kind:s.kind,pos:s.pos,vel:s.vel,reflected:false})),fx:questCamp.fx.filter(e=>now-e.at<1100),enemies:[]};
+ if(!run)return null;
+ return {...base,fx:(run.fx||[]).filter(e=>now-e.at<1100),shots:(run.shots||[]).map(s=>({id:s.id,kind:s.kind,pos:s.pos,vel:s.vel,reflected:s.reflected})),enemies:questEnemies().map(e=>({id:e.id,type:e.type,hp:Math.ceil(e.hp),maxHP:e.maxHP,pos:e.pos,yaw:e.yaw,beam:e.beam,attackAt:e.attackAt||0,flash:e.flashUntil>now,...(e.type==='boss'?{warning:e.warning,enraged:e.hp<=e.maxHP/2}: {})}))};
 }
 function questDamagePlayer(p,amount,now){
  if(!p||p.invincible===true||p.deadUntil||p.immuneUntil>now)return;
@@ -387,7 +392,7 @@ function questDamage(e,raw,kind,p,now,force=false){
  if(!e||e.hp<=0)return false;
  if(!force&&e.type==='crystal'&&Math.random()<.8){e.flashUntil=now+350;questImpact(e,'block',now);if(kind==='remote')questDamagePlayer(p,raw,now);return false;}
  e.hp=Math.max(0,e.hp-Math.max(1,raw-e.def));e.hitAt=now;questImpact(e,e.hp<=0?'defeat':kind==='melee'?'slash':'hit',now);if(e.hp<=0){e.beam=null;if(p){questProfile(p).exp+=QUEST_EXP[e.type]||0;questSave(p);}}
- if(questRun&&!questRun.completed&&!questEnemies().length){questRun.completed=true;for(const member of questPeople()){if(!member.deadUntil){questProfile(member).gold+=questRun.number+10;questSave(member);}}}
+ if(questRun&&!questRun.completed&&!questEnemies().length){questRun.completed=true;for(const member of questPeople()){if(!member.deadUntil){questProfile(member).gold+=questRun.reward??questRun.number+10;questSave(member);}}}
  return true;
 }
 function questExplosion(q,hit,now,rects){
@@ -412,6 +417,25 @@ function questReflect(q,e,now){
  const d=[p.pos[0]-q.pos[0],p.pos[1]-.65-q.pos[1],p.pos[2]-q.pos[2]],n=Math.hypot(...d)||1,speed=Math.max(8,Math.hypot(...q.vel));
  q.vel=d.map(x=>x/n*speed);return true;
 }
+function questBossTick(e,targets,now,dt){
+ const enraged=e.hp<=e.maxHP/2;
+ if(e.warning){
+  if(now<e.warning.until)return;
+  const a=e.warning;e.warning=null;e.attackAt=now;e.flashUntil=now+250;e.next=now+(enraged?1300:2200);
+  for(const p of targets)if(Math.hypot(p.pos[0]-a.x,p.pos[2]-a.z)<=a.radius&&p.pos[1]<=3.5)questDamagePlayer(p,a.damage,now);
+  questWorldFX(questRun,[a.x,.14,a.z],'bossImpact',now);
+  return;
+ }
+ const p=targets.reduce((best,q)=>!best||Math.hypot(q.pos[0]-e.pos[0],q.pos[2]-e.pos[2])<Math.hypot(best.pos[0]-e.pos[0],best.pos[2]-e.pos[2])?q:best,null);
+ if(!p)return;
+ const dx=p.pos[0]-e.pos[0],dz=p.pos[2]-e.pos[2],dist=Math.hypot(dx,dz);e.yaw=Math.atan2(dx,dz);
+ if(now>=e.next&&dist<=26){
+  const close=dist<=7,kind=close?'shockwave':'strike',radius=close?5.5:3.5,damage=close?(enraged?45:35):(enraged?52:42);
+  e.warning={kind,x:close?e.pos[0]:p.pos[0],z:close?e.pos[2]:p.pos[2],radius,damage,at:now,until:now+(enraged?850:1300)};
+  return;
+ }
+ if(dist>5.8){const n=Math.min(dist-5.8,(enraged?3.2:2.2)*dt)/(dist||1);e.pos[0]=Math.max(-37,Math.min(37,e.pos[0]+dx*n));e.pos[2]=Math.max(-37,Math.min(37,e.pos[2]+dz*n));}
+}
 function questTick(now,dt,people){
  if(!questRun)return;
  if(!questPeople().length){questRun=null;return;}
@@ -422,6 +446,7 @@ function questTick(now,dt,people){
  questShotTick(now,dt,people);if(questRun.completed)return;
  const targets=people.filter(p=>!p.deadUntil&&p.immuneUntil<=now);
  for(const e of questEnemies()){
+  if(e.type==='boss'){questBossTick(e,targets,now,dt);continue;}
   if(e.type==='crystal')continue;
   const p=targets.slice().sort((a,b)=>Math.hypot(a.pos[0]-e.pos[0],a.pos[2]-e.pos[2])-Math.hypot(b.pos[0]-e.pos[0],b.pos[2]-e.pos[2]))[0];
   if(!p){e.beam=null;continue;}
@@ -462,7 +487,7 @@ function handleQuest(p,s,res,now){
   return done({world:p.travel});
  }
  if(a==='accept'){
-  if(!questNear(p,'accept')||!Number.isInteger(s.number)||s.number<1||s.number>5)return fail('approach the reception');
+  if(!questNear(p,'accept')||!Number.isInteger(s.number)||s.number<1||s.number>HARD_QUEST.number)return fail('approach the reception');
   if(playerHP(p)<=1)return fail('heal first',422);
   if(!questPeople().length)questRun=null;
   if(questRun&&(questRun.number!==s.number||questRun.completed))return fail('another quest is running',409);
@@ -1351,7 +1376,7 @@ function advanceRocket(q,dt,rects,people,now,stepStart){
  const defensive=isDefenseRocket(q);
  if(!defensive){
   for(const p of people)if(world.variant!==7&&(world.variant!==8||q.questReflect===p.id)&&testBotCombatAllowed(p)&&!p.deadUntil&&p.id!==q.owner&&(!TEST_BOT_IDS.includes(q.owner)||p.bot))actor(p.pos,.30,p.immuneUntil<=now?p:null);
-   if(world.variant===8&&!q.questReflect)for(const e of questEnemies())actor([e.pos[0],e.type==='slime'?.78:1.65,e.pos[2]],e.type==='slime'?.52:.48,e);
+   if(world.variant===8&&!q.questReflect)for(const e of questEnemies())actor([e.pos[0],e.type==='slime'?.78:1.65,e.pos[2]],e.type==='boss'?1.05:e.type==='slime'?.52:.48,e);
   if(world.variant===3)for(const e of partygoers)actor([e.pos[0],1.95,e.pos[2]],.37,null);
  }else for(const other of nearbyShots(a,Math.hypot(...d)+Math.max(25,shotMaxSpeed)*dt+1)){
   if(other===q||!interceptionThreat(q.owner,other,now))continue;
