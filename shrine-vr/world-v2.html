@@ -3814,8 +3814,9 @@ function updateQuest(dt){
   for(const m of o.mats)if('emissiveIntensity' in m)m.emissiveIntensity=e.flash?2.3:e.type==='boss'&&e.charging?1.35:.35;
   if(e.type==='boss'){
    const now=Date.now()+clockOffset,air=e.airborne,wingPhase=performance.now()*.012;
-    o.body.position.y=1.18+.07*Math.sin(wingPhase*.5);
-    o.body.rotation.x=-.52+(air?.07:0)*Math.sin(wingPhase*.5);
+    o.body.position.y=1.18+(air?.14:.035)*Math.sin(wingPhase);
+    o.body.rotation.x=-.52+(air?.13:.025)*Math.sin(wingPhase*.47);
+    o.body.rotation.z=air?.09*Math.sin(wingPhase*.31):0;
     for(const [i,w] of o.body.userData.wings.entries()){const side=i===0?-1:1;w.rotation.z=side*(.58+(air?.52:.36)*Math.sin(wingPhase));}
     const pool=o.body.userData.rocketPool,dummy=o.body.userData.rocketDummy,yaw=e.yaw||0,c=Math.cos(yaw),ss=Math.sin(yaw);let count=0;
    for(let i=0;i<30;i++)if(e.rocketSlots?.[i]){const row=Math.floor(i/10),a=(i%10+row/3)*Math.PI/5+(now*.001*.48)%(Math.PI*2),r=2.45+row*.34,x=Math.cos(a)*r,z=Math.sin(a)*r;dummy.position.set(c*x-ss*z,.9+row*.45,ss*x+c*z);dummy.rotation.set(.45,0,.25*Math.sin(a));dummy.scale.setScalar(2.0);dummy.updateMatrix();pool.setMatrixAt(count++,dummy.matrix);}

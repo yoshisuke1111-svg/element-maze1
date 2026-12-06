@@ -55,6 +55,10 @@ function rocketBlast(p,q,now,direct,center,dist){
   p.hp=Math.max(0,playerHP(p)-damage);p.healAfter=now+HP_REGEN_DELAY;
   if(p.hp<=0)return killInRoom(p,now);
  }
+ return rocketImpulse(p,q,now,direct,center,dist);
+}
+function rocketImpulse(p,q,now,direct,center,dist){
+ if(!p||p.deadUntil||p.immuneUntil>now)return null;
  // Each game blast contributes an independent velocity impulse. Cumulative
  // delivery prevents missed or duplicate impulses between presence snapshots.
  const strength=direct?1:Math.max(0,1-dist/ROCKET_PUSH_RADIUS);
@@ -373,8 +377,11 @@ function questMothBurst(space,shot,point,people,now,direct=null){
  for(const p of people){
   if(p.deadUntil||p.immuneUntil>now)continue;
   const center=[p.pos[0],p.pos[1]-.55,p.pos[2]],dist=Math.hypot(...center.map((v,i)=>v-point[i]));
-  if(p===direct){questDamagePlayer(p,shot.raw,now);continue;}
-  if(dist<1.8&&brClear(point,center,questRocks(),.015))questDamagePlayer(p,Math.max(1,Math.round(shot.raw*(1-dist/1.8))),now);
+  const hit=p===direct;
+  if(!hit&&(dist>=ROCKET_PUSH_RADIUS||!brClear(point,center,questRocks(),.015)))continue;
+  if(hit)questDamagePlayer(p,shot.raw,now);
+  else if(dist<1.8)questDamagePlayer(p,Math.max(1,Math.round(shot.raw*(1-dist/1.8))),now);
+  rocketImpulse(p,{pos:point},now,hit,center,dist);
  }
 }
 function questMothShotTick(space,s,dt,people,now){
@@ -470,13 +477,20 @@ function questExplosion(q,hit,now,rects){
   if(questRun&&!questRun.completed)for(const p of questPeople()){
    if(p.deadUntil||p.immuneUntil>now)continue;
    const center=[p.pos[0],p.pos[1]-.55,p.pos[2]],dist=brDistance(q.pos,center);
-   if(p===hit)questDamagePlayer(p,MOTH.damage,now);
-   else if(dist<1.8&&brClear(q.pos,center,rects,.015))questDamagePlayer(p,Math.max(1,Math.round(MOTH.damage*(1-dist/1.8))),now);
+   const direct=p===hit,clear=direct||dist<ROCKET_PUSH_RADIUS&&brClear(q.pos,center,rects,.015);
+   if(!clear)continue;
+   if(direct)questDamagePlayer(p,MOTH.damage,now);
+   else if(dist<1.8)questDamagePlayer(p,Math.max(1,Math.round(MOTH.damage*(1-dist/1.8))),now);
+   rocketImpulse(p,q,now,direct,center,dist);
   }
   return;
  }
  const owner=questPeople().find(p=>p.id===q.owner);
- if(q.questReflect){const p=questPeople().find(p=>p.id===q.questReflect);if(p&&(hit===p||brDistance(q.pos,[p.pos[0],p.pos[1]-.65,p.pos[2]])<2.15))questDamagePlayer(p,40,now);return;}
+ if(q.questReflect){
+  const p=questPeople().find(p=>p.id===q.questReflect);
+  if(p){const center=[p.pos[0],p.pos[1]-.65,p.pos[2]],dist=brDistance(q.pos,center),direct=hit===p;if(direct||dist<ROCKET_PUSH_RADIUS&&brClear(q.pos,center,rects,.015)){if(direct||dist<2.15)questDamagePlayer(p,40,now);rocketImpulse(p,q,now,direct,center,dist);}}
+  return;
+ }
  if(!owner)return;
  for(const e of questEnemies()){
   const center=questEnemyCenter(e),dist=brDistance(q.pos,center);
@@ -496,12 +510,19 @@ function questReflect(q,e,now){
  const d=[p.pos[0]-q.pos[0],p.pos[1]-.65-q.pos[1],p.pos[2]-q.pos[2]],n=Math.hypot(...d)||1,speed=Math.max(8,Math.hypot(...q.vel));
  q.vel=d.map(x=>x/n*speed);return true;
 }
+function mothFlightHeight(phase){
+ const smooth=x=>x*x*(3-2*x);
+ const envelope=phase<5000?0:phase<6500?smooth((phase-5000)/1500):phase<10500?1:smooth((12000-phase)/1500);
+ // About 1.5 m peak-to-peak: shared by collision, rockets and rendered model.
+ const bob=.72*Math.sin((phase-6500)*2*Math.PI/1900);
+ return Math.max(0,envelope*(4.6+bob));
+}
 function questBossTick(e,targets,now,dt){
+ const phase=((now-e.flightAt)%12000+12000)%12000;
+ const desired=mothFlightHeight(phase);
+ e.pos[1]+=Math.max(-5.5*dt,Math.min(5.5*dt,desired-e.pos[1]));if(Math.abs(e.pos[1])<.01)e.pos[1]=0;
  if(!targets.length)return;
  const p=targets.reduce((best,q)=>!best||Math.hypot(q.pos[0]-e.pos[0],q.pos[2]-e.pos[2])<Math.hypot(best.pos[0]-e.pos[0],best.pos[2]-e.pos[2])?q:best,null);
- const phase=((now-e.flightAt)%12000+12000)%12000;
- const desired=phase<5000?0:phase<6500?4.6*(phase-5000)/1500:phase<10500?4.6:4.6*(12000-phase)/1500;
- e.pos[1]+=Math.max(-3.5*dt,Math.min(3.5*dt,desired-e.pos[1]));if(Math.abs(e.pos[1])<.01)e.pos[1]=0;
  const dx=p.pos[0]-e.pos[0],dz=p.pos[2]-e.pos[2],dist=Math.hypot(dx,dz),air=e.pos[1]>1.5;e.yaw=Math.atan2(dx,dz);
  // Ground phase lets melee close the gap; airborne phase keeps a wider firing distance.
  const move=(dist>(air?18:14)?1:dist<(air?14:10)?-1:0);
