@@ -195,9 +195,16 @@ body.stereo .questGear[data-eye="0"]{left:25%}body.stereo .questGear[data-eye="1
 body.stereo .questGear{max-width:47%;gap:4px}body.stereo .questGearMain{gap:4px}body.stereo .questHandSlot{gap:2px;padding:2px}
 body.stereo .questGear button{min-width:28px;padding:2px 4px;min-height:29px}body.stereo .questGear svg{width:22px;height:22px}
 body.stereo .questGear .gearAction{min-width:28px;font-size:10px}body.stereo .questInventory button{min-width:30px}
-body.questWorld .controlStack:has(.questAction:not([hidden])){gap:4px}
-body.questWorld .controlStack:has(.rocketControlRow:not([hidden])) button{height:clamp(25px,8.0cqh,40px)!important}
-body.questWorld .controlStack:has(.timeAction:not([hidden])) button,body.questWorld .controlStack:has(.scaleAction:not([hidden])) button{height:clamp(20px,6.6cqh,34px)!important}
+body.questWorld .controlStack{width:clamp(96px,15cqw,132px);gap:6px;top:52%}
+body.questWorld .controlStack button{height:clamp(38px,12cqh,48px)!important;font-size:clamp(12px,3.5cqh,15px);font-weight:650}
+body.questWorld:not(.stereo) .controlStack:has(.timeAction:not([hidden])),body.questWorld:not(.stereo) .controlStack:has(.scaleAction:not([hidden])),body.questWorld:not(.stereo) .controlStack:has(.rocketControlRow:not([hidden])){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:clamp(170px,27cqw,230px);gap:6px;align-items:center}
+body.questWorld:not(.stereo) .controlStack .rocketControlRow{grid-column:1/-1;display:flex;width:100%;gap:6px}
+body.questWorld:not(.stereo) .controlStack .rocketControlRow.singleRocketControl{width:100%}
+body.stereo.questWorld .controlStack{width:clamp(64px,12cqw,96px);gap:3px}
+body.stereo.questWorld .controlStack button{height:clamp(30px,9cqh,42px)!important;font-size:11px}
+body.questWorld .controlStack button[hidden],body.questWorld .controlStack .rocketControlRow[hidden]{display:none!important}
+
+
 body.questWorld .questLives{display:flex;align-items:center;justify-content:space-between;gap:3px;margin-top:5px;border-top:1px solid #dedac744;padding-top:4px;font-size:10px;font-variant-numeric:tabular-nums}
 .questLives[hidden]{display:none!important}.questLives .lifeIcons{display:flex;gap:4px}.questLives svg{width:14px;height:14px;fill:#777a70;stroke:#a5aaa0;stroke-width:1.1;opacity:.55}.questLives svg.on{fill:#efaf65;stroke:#ffe0ad;opacity:1}.questLives .entryHP{color:#cdd8cd;white-space:nowrap}
 body.questWorld .rocketAction{background:#292f46eb;border-color:#c0c7f0}
@@ -283,6 +290,8 @@ function extraRoom(v){return quietRoom(v)||v===8;}
 function extraRoomSpec(v){return EXTRA_ROOM_SPECS[v]||null;}
 
 const MAP_PORTALS=[
+ {id:'quest-garden',from:7,to:0,x:0,z:56,arrival:[-16,1.65,36],label:'神社帰還門',style:'torii'},
+ {id:'quest-victory',from:8,to:7,x:0,z:34,arrival:[0,1.65,48],label:'討伐帰還門',style:'torii',victory:true},
  {id:'garden-quest',from:0,to:7,x:-16,z:39,arrival:[0,1.65,48],label:'討伐依頼',style:'torii'},
  {id:'garden-twilight',from:0,to:4,x:16,z:39,arrival:[0,1.65,82.5],label:'通路',style:'torii'},
  {id:'twilight-garden',from:4,to:0,x:0,z:-180,arrival:[16,1.65,36.5],label:'神社へ',style:'torii'},
@@ -294,7 +303,7 @@ const MAP_PORTALS=[
 let mapRoster=[],rosterSignature='',lastArrivalKey='';
 function portalAt(p,v,radius=1.12){
  if(!p||!p.every(Number.isFinite)||p[1]<1.15||p[1]>2.25)return null;
- return MAP_PORTALS.find(q=>q.from===v&&(q.style==='party'?funEntryContains(p,q):Math.hypot(p[0]-q.x,p[2]-q.z)<=radius))||null;
+ return MAP_PORTALS.find(q=>q.from===v&&(!q.victory||questInfo?.completed)&&(q.style==='party'?funEntryContains(p,q):Math.hypot(p[0]-q.x,p[2]-q.z)<=radius))||null;
 }
 function portalNearby(p,v,radius=9){
  return MAP_PORTALS.filter(q=>q.from===v).map(q=>({q,d:Math.hypot(p[0]-q.x,p[2]-q.z)})).filter(o=>o.d<=radius).sort((a,b)=>a.d-b.d)[0]||null;
@@ -306,7 +315,7 @@ function portalRequest(){
 }
 function updatePortalHud(){
  const el=$('portalHint'),q=!transitioning&&!editing&&!settingsOpen&&!fortuneOpen&&!noclip&&localSeat===null&&deadUntil<=Date.now()+clockOffset?portalNearby(pos,currentVariant,6):null;
- el.hidden=!q||q.q.style==='party';if(q&&q.q.style!=='party'){const t=WORLD_NAMES[q.q.to]+' への入口'+(online?'\n歩いて通ると移動（'+Math.ceil(q.d)+'m）':'\nオンライン接続が必要です');if(el.textContent!==t)el.textContent=t;}
+ el.hidden=!q||q.q.style==='party';if(q&&q.q.style!=='party'){const t=q.q.victory&&!questInfo?.completed?'帰還門：討伐完了まで封鎖中':WORLD_NAMES[q.q.to]+' への入口'+(online?'\n歩いて通ると移動（'+Math.ceil(q.d)+'m）':'\nオンライン接続が必要です');if(el.textContent!==t)el.textContent=t;}
 }
 function setMapRoster(rows){
  if(!Array.isArray(rows))return;
@@ -2010,6 +2019,7 @@ function makeMapPortals(variant){
   // Subtle colored threshold in the real space; no solid invisible wall.
   const threshold=new T.MeshBasicMaterial({color:party?0xe6c95b:outdoor?0xd9bb7a:0x9bd9bd,transparent:true,opacity:.22,depthWrite:false});
   const pad=mesh(new T.PlaneGeometry(2.30,1.34),threshold,0,.048,0);pad.rotation.x=-Math.PI/2;
+  if(q.victory){const seal=mesh(new T.PlaneGeometry(2.75,2.72),new T.MeshBasicMaterial({color:0xcc5358,transparent:true,opacity:.48,side:T.DoubleSide,depthWrite:false}),0,1.40,0);g.userData.questSeal=seal;}
   const line=mesh(new T.PlaneGeometry(2.25,.08),new T.MeshBasicMaterial({color:party?0xeec660:0xb8d3b0,transparent:true,opacity:.55,depthWrite:false}),0,.052,0);line.rotation.x=-Math.PI/2;
   chunks.push({mesh:g,x:q.x,z:q.z,r:variant===4?twilightProgress(q.z):Math.min(1,Math.hypot(q.x,q.z)/(variant>=2?76:95)),kind:variant+1});
  }
@@ -2406,7 +2416,7 @@ function buildQuestLandscape(v,n=1){
   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('color',new T.BufferAttribute(col,3));g.computeBoundingSphere();
   const old=variantChunks[v][0];
   if(old){old.mesh.geometry.dispose();old.mesh.geometry=g;}
-  else{const m=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}));m.frustumCulled=false;worldRoot.add(m);variantChunks[v]=[{mesh:m,x:0,z:0,r:0,kind:v+1}];}
+  else{const m=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}));m.frustumCulled=false;worldRoot.add(m);variantChunks[v]=[{mesh:m,x:0,z:0,r:0,kind:v+1}].concat(makeMapPortals(v));}
   extraSolids[v]=solids.slice();extraRoofs[v]=[];extraRoomsBuilt.add(v);
  }finally{data=saved.data;solids=saved.solids;roofSurfaces=saved.roofSurfaces;}
  // In this open arena only decorative geometry changes; collision stays fixed.
@@ -2476,27 +2486,28 @@ function applyTravelArrival(w){
 }
 function updateWorld(){
  const t=Date.now()+clockOffset,w=worldState,key=worldKey(w);
- const active=w.reason==='admin'&&w.duration>0&&w.startsAt>0&&t<w.startsAt+w.duration;
+ const active=w.duration>0&&w.startsAt>0&&t<w.startsAt+w.duration;
  if(active){
   if(!transitioning||lastWorldKey!==key){if(localSeat!==null)leaveSeat();transitioning=true;stop();voiceClearLinks();transitionReset=true;lastWorldKey=key;}
   const p=clamp((t-w.startsAt)/w.duration,0,1),rebuild=p>=.5,phase=rebuild?(p-.5)*2:p*2,v=rebuild?w.variant:w.fromVariant;
   fractureUniform.value=rebuild?1-phase:phase;
   if(currentVariant!==v)setVariant(v);
-  if(rebuild)applyTravelArrival(w);
+  if(rebuild){if(w.variant===8&&w.questNumber)updateQuestLandscape(w.questNumber);applyTravelArrival(w);}
   for(const c of allChunks()){const k=rebuild?clamp((phase-c.r*.44)/.56,0,1):1-clamp((phase-(1-c.r)*.44)/.56,0,1);chunkPose(c,k,chunkInWorld(c,v));}
   $('transition').hidden=true;
  }else{
   fractureUniform.value=0;const desired=w.variant;
   if(currentVariant!==desired||transitioning||lastWorldKey!==key){if(currentVariant!==desired){stop();voiceClearLinks();}setVariant(desired);for(const c of allChunks())chunkPose(c,1,chunkInWorld(c,desired));lastWorldKey=key;}
   applyTravelArrival(w);
-  if(transitionReset){transitionReset=false;if(!noclip){if(!free(pos[0],pos[2],pos[1]-EYE_HEIGHT))resetPosition();else returnToSolid();}}
+  if(desired===8&&w.questNumber)updateQuestLandscape(w.questNumber);
+   if(transitionReset){transitionReset=false;if(!noclip){if(!free(pos[0],pos[2],pos[1]-EYE_HEIGHT))resetPosition();else returnToSolid();}}
   transitioning=false;$('transition').hidden=true;
  }
 }
 function validWorld(w){return w&&[0,2,3,4,5,6,7,8].includes(w.variant)&&Number.isSafeInteger(w.revision)&&Number.isFinite(w.startsAt)&&Number.isFinite(w.duration)&&w.duration>=0&&w.duration<=15000&&goodPoint(w.arrival);}
 function receiveWorld(w,t,requestTime){
  if(!validWorld(w)||Number.isFinite(t)&&t<latestServerTime)return false;
- worldState={variant:w.variant,fromVariant:[0,2,3,4,5,6,7,8].includes(w.fromVariant)?w.fromVariant:currentVariant,revision:w.revision,startsAt:w.startsAt,duration:w.duration,arrival:w.arrival.slice(),reason:w.reason};
+ worldState={variant:w.variant,fromVariant:[0,2,3,4,5,6,7,8].includes(w.fromVariant)?w.fromVariant:currentVariant,revision:w.revision,startsAt:w.startsAt,duration:w.duration,arrival:w.arrival.slice(),reason:w.reason,questNumber:w.questNumber||0};
  if(Number.isFinite(t)){latestServerTime=t;clockOffset=t-Date.now()+Math.min(1000,(Date.now()-requestTime)/2);}
  updateWorld();return true;
 }
@@ -3248,12 +3259,12 @@ function renderQuestMenu(){
  if(mode==='train')for(const [k,n] of Object.entries(q.stats))act(Q_STATS[k]+' Lv.'+n+' → '+(n+1),(3+n*2)+' EXP','train',k,q.exp<3+n*2||n>=20);
  if(mode==='bag'){
   progress.hidden=false;progress.textContent='装備：'+(Q_WEAPONS[q.weapon]?.[0]||'')+' +'+(q.owned[q.weapon]||0)+'\n回復薬：'+q.potions+' 個\n'+Object.entries(q.owned).map(([k,n])=>(Q_WEAPONS[k]?.[0]||k)+' +'+n).join(' / ');
-  act('回復薬を使う','','heal',undefined,!q.potions||hpLocal>=PLAYER_MAX_HP);act('神社へ戻る','','return');
+  act('回復薬を使う','','heal',undefined,!q.potions||hpLocal>=PLAYER_MAX_HP);
  }
  if(mode==='status'){
   progress.hidden=false;progress.textContent=info?(info.difficulty==='HARD'?'HARD　'+(info.name||'百眼の蛾（仮）')+(info.completed?'　達成':'')+'\nHP '+(info.bossHP??0)+' / '+(info.bossMaxHP??780):'EASY　依頼'+info.number+(info.completed?'　達成':'')+'\n'+info.left.map((n,i)=>QUEST_NAMES[i]+' 残り'+n+'体').join(' / '))+'\n'+(info.completed?'報酬 '+(info.reward??info.number+10)+' G 獲得':'残り '+(info.difficulty==='HARD'?info.bossLeft:info.left.reduce((a,b)=>a+b,0))+' / '+info.total):'戦闘情報を取得中';
-  if(questVisualFault)progress.textContent+='\n描画エラー：拠点へ戻って再入場できます。';
-  act(info?.completed?'拠点へ帰還':'中断して拠点へ','','return');
+  if(questVisualFault)progress.textContent+='\n描画エラー：再読み込みで復旧を試してください。';
+  progress.textContent+=info?.completed?'\n帰還門が開きました。入口側の門を通って拠点へ。':'\n戦闘中：帰還門は封鎖されています。';
  }
 }
 function updateQuestActions(reception,arena,allowed){
@@ -3266,7 +3277,7 @@ function updateQuestActions(reception,arena,allowed){
    if(arena&&role==='status'){show=true;label='依頼状況';disabled=false;}
    if(role.startsWith('use-')&&q){const side=role.slice(4),kind=questHands(q)[side],a=questHandActionInfo(q,side,arena||reception,arena&&completed,Date.now()+clockOffset);if(a&&!a.auto){show=true;label=kind==='potion'?'回復薬を飲む':kind==='bow'?'弓：'+a.label:'魔法'+(questHands(q).left==='magic'?' L':' R');disabled=disabled||a.disabled;}}
    if(role==='rocket'&&q?.rocketOwned&&!(arena&&completed)){show=true;const left=Math.max(0,(q.rocketReadyAt||0)-(Date.now()+clockOffset));label=left>0?'ロケ花 '+(left/1000).toFixed(1)+'s':'ロケ花 1';disabled=disabled||left>0||q.rocketInFlight;}
-   if(role==='return'&&(reception||arena&&(completed||questVisualFault))){show=true;label=reception?'神社へ戻る':'拠点へ帰還';}
+   
   }
   b.hidden=!show;b.disabled=disabled;if(label&&b.textContent!==label)b.textContent=label;
  }
@@ -3447,7 +3458,7 @@ function makeQuestGrip(side='right',withArm=false){
  }
  const thumb=new T.Group();thumb.position.set(-.032,-.020,.008);g.add(thumb);phalanx(thumb,.035,.014);
  const thumbTip=new T.Group();thumbTip.position.y=.035;thumb.add(thumbTip);phalanx(thumbTip,.030,.011,true);
- g.userData.fingers=fingers;g.userData.thumb=thumb;g.userData.thumbTip=thumbTip;if(side==='left')g.scale.x=-1;poseQuestGrip(g,.16);return g;
+ g.userData.fingers=fingers;g.userData.thumb=thumb;g.userData.thumbTip=thumbTip;if(side==='right')g.scale.x=-1;poseQuestGrip(g,.16);return g;
 }
 function poseQuestGrip(g,grip,kind=null){
  const k=Math.max(0,Math.min(1,grip)),wide=kind==='potion',bow=kind==='bow',t=wide?.54:bow?.86:1;
@@ -3460,7 +3471,7 @@ function poseQuestGrip(g,grip,kind=null){
 function orientQuestGrip(g,side,kind){
  const T=THREE,s=side==='right'?1:-1,wide=kind==='potion';
  const yaw=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),-s*.24);
- g.quaternion.copy(yaw).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),s*Math.PI/2)).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),Math.PI));
+ g.quaternion.copy(yaw).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),s*Math.PI/2));
  const anchor=new T.Vector3(0,wide?.061:.049,wide?.067:kind==='firework'?.034:.039);
  const center=new T.Vector3(0,kind==='sword'?-.012:kind==='potion'?-.017:0,kind==='bow'?-.045:kind==='firework'?.023:0);
  g.position.copy(center).sub(anchor.applyQuaternion(g.quaternion));
@@ -3812,6 +3823,7 @@ function receiveQuestRoom(room){
 function updateQuest(dt){
  if(!$('questPanel'))return;
  const reception=currentVariant===7,arena=currentVariant===8,inQuest=reception||arena;
+ if(arena)for(const c of variantChunks[8]){const seal=c.mesh.userData.questSeal;if(seal){seal.material.color.setHex(questInfo?.completed?0x86d8bb:0xcc5358);seal.material.opacity=questInfo?.completed?.18:.48;}}
  const ready=inQuest&&accountReady&&!editing&&!settingsOpen&&!transitioning&&!timeAffected()&&deadUntil<=Date.now()+clockOffset;
  if(questOpenMode&&(!ready||(questOpenMode==='status'?!arena:!reception)))closeQuestMenu();
  if(questOpenMode)renderQuestMenu();
@@ -3871,7 +3883,7 @@ function setupControlStacks(){
   target.addEventListener('change',()=>void changeScale({target:target.value}));
   $('hud').append(panel);
   const warp=document.createElement('button');warp.className='roomAction teleportAction';warp.dataset.eye=eye;warp.type='button';warp.textContent='テレポート';warp.hidden=true;warp.onclick=teleport;stack.append(warp);
-  for(const [role,label,action] of [['look','施設を利用',()=>openQuestMenu('look')],['status','依頼状況',()=>openQuestMenu('status')],['return','拠点へ帰還',()=>questRequest('return')],['use-left','左手',()=>questHandAction('left')],['use-right','右手',()=>questHandAction('right')],['rocket','ロケ花 1',()=>questRequest('rocket')]]){
+  for(const [role,label,action] of [['look','施設を利用',()=>openQuestMenu('look')],['status','依頼状況',()=>openQuestMenu('status')],['use-left','左手',()=>questHandAction('left')],['use-right','右手',()=>questHandAction('right')],['rocket','ロケ花 1',()=>questRequest('rocket')]]){
    const b=document.createElement('button');b.type='button';b.className='roomAction questAction';b.dataset.role=role;b.dataset.eye=eye;b.textContent=label;b.hidden=true;b.onclick=action;stack.append(b);
   }
   for(const selector of ['.walkButton']){
@@ -5589,7 +5601,7 @@ function createBurst(ev){
 }
 function updateRoomEffects(dt){
  const realNow=Date.now()+clockOffset,now=peerClock(local,realNow),worldNow=frozenWorldNow(),rate=scaledWorldRate(),active=combatRoom(currentVariant),dead=deadUntil>now;
- document.body.classList.toggle('dead',dead);$('deathScreen').hidden=!dead;updateHealthHud();updateTestBotHud();updateGallery(dt);try{updateQuest(dt);}catch(e){if(!questVisualFault){console.warn('quest HUD',e);say('描画エラー：依頼状況から拠点へ戻れます。');}questVisualFault=true;}
+ document.body.classList.toggle('dead',dead);$('deathScreen').hidden=!dead;updateHealthHud();updateTestBotHud();updateGallery(dt);try{updateQuest(dt);}catch(e){if(!questVisualFault){console.warn('quest HUD',e);say('描画エラー：再読み込みで復旧を試してください。');}questVisualFault=true;}
  if(dead){const over=currentVariant===8&&questRpg?.lives===0;const title=over?'GAME OVER':'DEAD';if($('deathTitle').textContent!==title)$('deathTitle').textContent=title;$('deathCountdown').textContent=(over?'キャンプへ帰還':'リスポーン')+'まで '+Math.max(0,Math.ceil((deadUntil-now)/1000))+' 秒';}
  for(const b of document.querySelectorAll('.fireAction')){b.disabled=timeAffected()||!active||dead||transitioning||!online||(!fireworkParty&&(firePending||fireCooldown>now));const text=!fireworkParty&&fireCooldown>now?'取り出し '+Math.max(.1,(fireCooldown-now)/1000).toFixed(1)+'s':'花火';if(b.textContent!==text)b.textContent=text;}
  for(const b of document.querySelectorAll('.teleportAction')){b.hidden=!teleportEnabled;b.disabled=!!timeState||!online||dead||transitioning||teleportPending||now<teleportReadyAt;}

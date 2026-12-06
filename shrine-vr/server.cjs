@@ -6,6 +6,8 @@ const sessions=new Map(),sessionsV2=new Map(),TTL=12000,MAX=32,MAX_V2=12,PORT=Nu
 // Each session owns its map and transition. Portals are fixed world-space
 // entrances; the existing map codes authorize explicit admin moves.
 const MAP_PORTALS=[
+ {id:'quest-garden',from:7,to:0,x:0,z:56,arrival:[-16,1.65,36],label:'神社帰還門',style:'torii'},
+ {id:'quest-victory',from:8,to:7,x:0,z:34,arrival:[0,1.65,48],label:'討伐帰還門',style:'torii',victory:true},
  {id:'garden-quest',from:0,to:7,x:-16,z:39,arrival:[0,1.65,48],label:'討伐依頼',style:'torii'},
  {id:'garden-twilight',from:0,to:4,x:16,z:39,arrival:[0,1.65,82.5],label:'通路',style:'torii'},
  {id:'twilight-garden',from:4,to:0,x:0,z:-180,arrival:[16,1.65,36.5],label:'神社へ',style:'torii'},
@@ -602,12 +604,7 @@ function handleQuest(p,s,res,now){
  const q=questProfile(p),a=s.action,key=typeof s.number==='string'?s.number:'',hand=s.hand==='left'?'left':'right';
  const done=(data={})=>{questSave(p);reply(res,200,{...data,rpg:questState(p),hp:Math.ceil(playerHP(p)),serverTime:now});};
  const fail=(error='not available',code=400)=>reply(res,code,{error});
- if(a==='return'){
-  const target=p.variant===8?7:0;
-  if(!beginTravel(p,target,now,mapSpawn(target),'quest-return'))return fail('return unavailable',409);
-  if(!questPeople().length)questRun=null;
-  return done({world:p.travel});
- }
+ if(a==='return')return fail('walk through the return gate',409);
  if(a==='accept'){
   if(!questNear(p,'accept')||!Number.isInteger(s.number)||s.number<1||s.number>HARD_QUEST.number)return fail('approach the reception');
   if(playerHP(p)<=1)return fail('heal first',422);
@@ -655,10 +652,10 @@ function initializeTravel(p){resetHealth(p);p.variant=0;p.pos=mapSpawn(0);p.yaw=
 function beginTravel(p,target,now,arrival=mapSpawn(target),reason='admin'){
  if(stopFor(p.variant)||stopFor(target)||![0,2,3,4,5,6,7,8].includes(target)||p.variant===target||p.travel?.startsAt>0&&now<p.travel.startsAt+p.travel.duration)return false;
  // Walk-through entrances switch directly. Only code-directed travel fractures the world.
- const from=p.variant,instant=reason!=='admin',startsAt=instant?now:now+450,duration=instant?0:8400;
+ const from=p.variant,questTransition=[7,8].includes(from)||[7,8].includes(target),instant=reason!=='admin'&&!questTransition,startsAt=instant?now:now+250,duration=instant?0:questTransition?4400:8400;
  const keepFly=[7,8].includes(from)||[7,8].includes(target),flyGranted=keepFly&&p.flyEnabled===true;
  if(target===8)questStartAttempt(p,now);else if(from===8){p.questAttempt=null;p.questGameOverAt=0;}
- p.travel={variant:target,fromVariant:from,revision:++travelSeq,startsAt,duration,arrival:arrival.slice(),reason};
+ p.travel={variant:target,fromVariant:from,revision:++travelSeq,startsAt,duration,arrival:arrival.slice(),reason,questNumber:target===8?questRun?.number||0:0};
  p.rapidEnabled=false;resetBlast(p);if(timeScales.get(p.variant)?.owner===p.id)timeScales.delete(p.variant);p.variant=target;if(target===7||target===8||from===7||from===8)questResetActions(p);if(target===7||target===8)questProfile(p);p.pos=arrival.slice();p.lastStable={variant:target,pos:p.pos.slice()};p.ready=false;p.portalLock=startsAt+duration+1600;
  Object.assign(p,{seat:null,flyEnabled:flyGranted,floorFall:null,deadUntil:0,throwAt:0,releaseAt:0,pendingThrows:[],normalAim:null,cooldown:0,immuneUntil:startsAt+duration+3200,running:false,walking:false,fly:false,lastSpawn:null,voiceUntil:0,voiceMic:false,voiceInbox:[],voiceSeen:new Map()});
  if(p.accountId){p.visited=[...new Set([...(p.visited||[]),target])];queueProfile(p,true);}
@@ -684,6 +681,7 @@ function processFloorFall(p,s,now,acceptPos){
 function portalFor(p,s,now){
  if(!travelReady(p,now)||p.deadUntil||p.fly||p.seat!==null&&p.seat!==undefined||now<(p.portalLock||0)||typeof s.portal!=='string')return null;
  const q=MAP_PORTALS.find(q=>q.id===s.portal&&q.from===p.variant);
+ if(q?.victory&&!questRun?.completed)return null;
  if(!q||p.pos[1]<1.15||p.pos[1]>2.25||(q.style==='party'?!funEntryContains(p.pos,q,.15):Math.hypot(p.pos[0]-q.x,p.pos[2]-q.z)>1.35))return null;
  return q;
 }
@@ -2200,10 +2198,11 @@ function handleV2(s,res,route){
   const testTarget=codeMatches(s.code,process.env.SHRINE_TEST_CODE||'テストプレイ部屋')?5:p.variant===5&&codeMatches(s.code,process.env.SHRINE_TEST_EXIT_CODE||'テストプレイ終了')?0:-1;
   if(testTarget>=0){const moved=adminMove(p,{scope:'self'},testTarget,now);reply(res,200,{action:'world',...moved,serverTime:now});return;}
   const extraTarget=codeMatches(s.code,process.env.SHRINE_MODEL_ROOM_CODE||'モデル確認部屋')?6:codeMatches(s.code,process.env.SHRINE_QUEST_ROOM_CODE||'討伐依頼部屋')?7:(p.variant===6&&codeMatches(s.code,process.env.SHRINE_MODEL_EXIT_CODE||'モデル確認終了')||(p.variant===7||p.variant===8)&&codeMatches(s.code,process.env.SHRINE_QUEST_EXIT_CODE||'討伐依頼終了'))?0:-1;
-  if(extraTarget>=0){const moved=adminMove(p,{scope:'self'},extraTarget,now);reply(res,200,{action:'world',...moved,serverTime:now});return;}
+  if(extraTarget>=0){if(p.variant===8&&!questRun?.completed&&!p.secretMenu){reply(res,409,{error:'finish the quest or lose all lives'});return;}const moved=adminMove(p,{scope:'self'},extraTarget,now);reply(res,200,{action:'world',...moved,serverTime:now});return;}
   const shortcuts={garden:0,backrooms:2,fun:3,twilight:4};const target=Object.hasOwn(shortcuts,shortcut)?shortcuts[shortcut]:codeMatches(s.code,process.env.SHRINE_GARDEN_CODE)?0:codeMatches(s.code,process.env.SHRINE_REBUILD_CODE)?0:codeMatches(s.code,process.env.SHRINE_BACKROOM_CODE)?2:codeMatches(s.code,process.env.SHRINE_FUN_CODE)?3:codeMatches(s.code,process.env.SHRINE_TWILIGHT_CODE)?4:-1;
   if(target<0){reply(res,403,{error:'code rejected'});return;}
-  const result=adminMove(p,s,target,now);
+  if(p.variant===8&&!questRun?.completed&&!p.secretMenu){reply(res,409,{error:'finish the quest or lose all lives'});return;}
+   const result=adminMove(p,s,target,now);
   if(!result){reply(res,400,{error:'invalid target'});return;}
   reply(res,200,{action:'world',...result,serverTime:now});return;
  }
