@@ -3418,28 +3418,52 @@ function questItemModel(kind){
  }
  return g;
 }
+// Anatomical palm and articulated fingers, mirrored for the left hand.
 function makeQuestGrip(side='right',withArm=false){
  const T=THREE,g=new T.Group(),skin=local?.fallback?.userData?.mats?.skin?.color?.getHex()??0xe5bc9f,cloth=local?.fallback?.userData?.mats?.cloth?.color?.getHex()??0xe8dfd1;
- if(withArm)questSegment(g,[.015,-.42,.015],[0,-.09,0],.060,.040,cloth);
- questSegment(g,[0,-.080,0],[0,-.012,0],.030,.027,skin);
- const palm=questPart(g,new T.SphereGeometry(1,16,10),skin,0,.015,.003);palm.scale.set(.041,.054,.020);
- const fingers=[];
- for(let i=0;i<4;i++){
-  const x=(i-1.5)*.018,len=[.047,.056,.053,.042][i],r=[.009,.0095,.009,.008][i],f=new T.Group();f.position.set(x,.052-(i===3?.008:0),.005);g.add(f);
-  const joint=new T.Group();f.add(joint);questSegment(joint,[0,0,0],[0,len*.49,0],r,r*.91,skin);
-  const middle=new T.Group();middle.position.y=len*.49;joint.add(middle);questPart(middle,new T.SphereGeometry(r*.93,9,7),skin);
-  questSegment(middle,[0,0,0],[0,len*.30,0],r*.9,r*.76,skin);
-  const tip=new T.Group();tip.position.y=len*.30;middle.add(tip);questPart(tip,new T.SphereGeometry(r*.76,9,7),skin,0,len*.09,0).scale.y=1.65;
-  fingers.push({joint,middle,tip});
+ const skinMat=new T.MeshStandardMaterial({color:skin,roughness:.82}),nailMat=new T.MeshStandardMaterial({color:new T.Color(skin).lerp(new T.Color(0xf5d7ca),.40),roughness:.52});
+ const add=(parent,geo,mat,x=0,y=0,z=0)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);parent.add(m);return m;};
+ const rounded=(parent,x,y,z,rx,ry,rz,mat=skinMat)=>{const o=add(parent,new T.SphereGeometry(1,12,9),mat,x,y,z);o.scale.set(rx,ry,rz);return o;};
+ const rings=[[-.085,.027,.022,0,0],[-.062,.028,.022,0,0],[-.042,.031,.023,-.001,0],[-.019,.039,.025,-.002,.001],[.012,.042,.024,0,.002],[.038,.040,.021,.001,.002],[.051,.035,.016,.001,.003],[.060,.024,.010,0,.003],[.065,.003,.003,0,.003]];
+ const N=24,vertices=[],indices=[];
+ for(const [y,rx,rz,cx,cz] of rings)for(let i=0;i<N;i++){const a=i*Math.PI*2/N;vertices.push(cx+rx*Math.cos(a),y,cz+rz*Math.sin(a));}
+ for(let j=0;j<rings.length-1;j++)for(let i=0;i<N;i++){const a=j*N+i,b=j*N+(i+1)%N,c=b+N,d=a+N;indices.push(a,d,b,b,d,c);}
+ for(let i=1;i<N-1;i++){indices.push(0,i,i+1);const base=(rings.length-1)*N;indices.push(base,base+i+1,base+i);}
+ const palm=new T.BufferGeometry();palm.setAttribute('position',new T.Float32BufferAttribute(vertices,3));palm.setIndex(indices);palm.computeVertexNormals();add(g,palm,skinMat);
+ rounded(g,-.025,-.005,.014,.018,.033,.015);rounded(g,.025,.006,.014,.014,.027,.012);
+ if(withArm){questSegment(g,[.018,-.36,.025],[0,-.081,0],.063,.040,cloth);questSegment(g,[0,-.105,0],[0,-.073,0],.043,.039,0xece7dc);}
+ const fingers=[],specs=[[-.028,.050,.070,.0105],[-.009,.056,.080,.0108],[.010,.054,.075,.0103],[.029,.045,.060,.0090]];
+ function phalanx(parent,len,r,tip=false){
+  const end=r*.87;
+  rounded(parent,0,len*.37,0,r,len*.64,r*.91);
+  if(!tip)rounded(parent,0,len*.82,0,end,len*.29,end*.94);
+  if(tip){const nail=rounded(parent,0,len*.58,-r*.79,r*.69,len*.29,r*.17,nailMat);nail.rotation.x=-.08;}
  }
- const thumb=new T.Group();thumb.position.set(-.035,.002,.011);thumb.rotation.z=.70;g.add(thumb);
- questSegment(thumb,[0,0,0],[0,.031,0],.013,.010,skin);
- const thumbTip=new T.Group();thumbTip.position.y=.031;thumb.add(thumbTip);questSegment(thumbTip,[0,0,0],[0,.025,0],.010,.0075,skin);questPart(thumbTip,new T.SphereGeometry(.008,9,7),skin,0,.024,0);
- g.userData.fingers=fingers;g.userData.thumb=thumb;g.userData.thumbTip=thumbTip;if(side==='left')g.scale.x=-1;poseQuestGrip(g,1);return g;
+ for(let i=0;i<specs.length;i++){
+  const [x,y,len,r]=specs[i],joint=new T.Group();joint.position.set(x,y,.001);g.add(joint);
+  const l1=len*.43,l2=len*.34,l3=len*.23;phalanx(joint,l1,r);
+  const middle=new T.Group();middle.position.y=l1;joint.add(middle);phalanx(middle,l2,r*.90);
+  const tip=new T.Group();tip.position.y=l2;middle.add(tip);phalanx(tip,l3,r*.82,true);fingers.push({joint,middle,tip,i});
+ }
+ const thumb=new T.Group();thumb.position.set(-.032,-.020,.008);g.add(thumb);phalanx(thumb,.035,.014);
+ const thumbTip=new T.Group();thumbTip.position.y=.035;thumb.add(thumbTip);phalanx(thumbTip,.030,.011,true);
+ g.userData.fingers=fingers;g.userData.thumb=thumb;g.userData.thumbTip=thumbTip;if(side==='left')g.scale.x=-1;poseQuestGrip(g,.16);return g;
 }
 function poseQuestGrip(g,grip,kind=null){
- for(const {joint,middle,tip} of g.userData.fingers||[]){const k=grip*(kind==='potion'?.63:1);joint.rotation.x=.09+k*1.18;middle.rotation.x=.08+k*1.05;tip.rotation.x=.06+k*.78;}
- if(g.userData.thumb){g.userData.thumb.rotation.x=.15+grip*(kind==='potion'?.39:.73);g.userData.thumb.rotation.z=.62+grip*.24;g.userData.thumbTip.rotation.x=.15+grip*.72;}
+ const k=Math.max(0,Math.min(1,grip)),wide=kind==='potion',bow=kind==='bow',t=wide?.54:bow?.86:1;
+ for(const {joint,middle,tip,i} of g.userData.fingers||[]){
+  const base=[.10,.12,.18,.26][i],bend=[.70,.77,.84,.94][i]*t;
+  joint.rotation.set(base+k*bend,0,((1.5-i)*.068)*(1-k*.90));middle.rotation.x=.12+k*(wide?.64:.98);tip.rotation.x=.08+k*(wide?.29:.57);
+ }
+ if(g.userData.thumb){g.userData.thumb.rotation.set(.27+k*(wide?.33:.63),-.23-k*.18,.77-k*(wide?.20:.44));g.userData.thumbTip.rotation.x=.16+k*(wide?.24:.61);g.userData.thumbTip.rotation.z=-.14*k;}
+}
+function orientQuestGrip(g,side,kind){
+ const T=THREE,s=side==='right'?1:-1,wide=kind==='potion';
+ const yaw=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),-s*.24);
+ g.quaternion.copy(yaw).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),s*Math.PI/2)).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),Math.PI));
+ const anchor=new T.Vector3(0,wide?.061:.049,wide?.067:kind==='firework'?.034:.039);
+ const center=new T.Vector3(0,kind==='sword'?-.012:kind==='potion'?-.017:0,kind==='bow'?-.045:kind==='firework'?.023:0);
+ g.position.copy(center).sub(anchor.applyQuaternion(g.quaternion));
 }
 function questArrowModel(){
  const T=THREE,g=new T.Group();questSegment(g,[0,0,0],[0,0,-.64],.008,.007,0x987449);
@@ -3582,16 +3606,11 @@ function updateQuestHeld(){
   const rig=questHeld.userData.hands[side],p=poses[side],s=side==='right'?1:-1;
   const hand=new T.Vector3(p.pos[0]*(questBagOpen?1:width),p.pos[1],p.pos[2]);rig.g.position.copy(hand);rig.g.rotation.set(...p.rot);rig.g.scale.setScalar(.95);
   questAssignItem(rig,p.kind);
-  // The wrist must extend towards its own shoulder, not across the handle.
-  // Mirror the geometry, then orient the thumb up and the palm towards the viewer.
-  if(p.kind){
-   const qYaw=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),-s*.45);
-   rig.grip.quaternion.copy(qYaw).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),s*Math.PI/2)).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),Math.PI));
-   rig.grip.position.set(s*(p.kind==='potion'?.052:.038),0,p.kind==='potion'?.047:.033).applyQuaternion(qYaw);
-  }else{
-   rig.grip.position.set(0,0,0);rig.grip.rotation.set(-.95*(1-(p.reach||0)),0,-s*.12);
-  }
-  rig.grip.updateMatrix();poseQuestGrip(rig.grip,p.grip,p.kind);questUpdateItemFX(rig,p);
+  if(p.kind)orientQuestGrip(rig.grip,side,p.kind);
+   else{
+    rig.grip.position.set(0,0,0);rig.grip.rotation.set(-1.10*(1-(p.reach||0)),s*.09,-s*.11);
+   }
+   rig.grip.updateMatrix();poseQuestGrip(rig.grip,p.grip,p.kind);questUpdateItemFX(rig,p);
   const handPoint=y=>new T.Vector3(0,y,0).applyMatrix4(rig.grip.matrix).multiplyScalar(.95).applyEuler(rig.g.rotation).add(hand);
   const wrist=handPoint(-.078),cuffEnd=handPoint(-.047);
   const shoulder=new T.Vector3(s*.23*width,-.34,.065),axis=wrist.clone().sub(shoulder),dist=Math.max(.001,axis.length());axis.divideScalar(dist);
@@ -3617,7 +3636,7 @@ function updateQuestAvatarGear(e){
  for(const side of QUEST_HANDS){
   const p=poses[side],r=e.questGear3D[side],hand=e.vrm.humanoid.getRawBoneNode?.(side+'Hand')||e.vrm.humanoid.getNormalizedBoneNode(side+'Hand');
   r.g.visible=!!hand&&!!p.kind;if(!r.g.visible)continue;
-  questAssignItem(r,p.kind);r.g.position.copy(hand.getWorldPosition(new T.Vector3()));r.g.quaternion.copy(rot);r.g.rotateX(p.rot[0]);r.g.rotateY(p.rot[1]);r.g.rotateZ(p.rot[2]);r.g.scale.setScalar((e.wanted.height||100)/100*.86);questUpdateItemFX(r,p);
+  questAssignItem(r,p.kind);const wrist=hand.getWorldPosition(new T.Vector3()),knuckles=new T.Vector3();let knuckleCount=0;for(const digit of ['Index','Middle','Ring','Little']){const n=e.vrm.humanoid.getRawBoneNode?.(side+digit+'Proximal')||e.vrm.humanoid.getNormalizedBoneNode(side+digit+'Proximal');if(n){knuckles.add(n.getWorldPosition(new T.Vector3()));knuckleCount++;}}r.g.position.copy(wrist);if(knuckleCount)r.g.position.lerp(knuckles.multiplyScalar(1/knuckleCount),.65);r.g.quaternion.copy(rot);r.g.rotateX(p.rot[0]);r.g.rotateY(p.rot[1]);r.g.rotateZ(p.rot[2]);r.g.scale.setScalar((e.wanted.height||100)/100*.86);questUpdateItemFX(r,p);
  }
 }
 function rebuildQuestBag(){
@@ -4327,11 +4346,11 @@ function prepareFingers(vrm){
 function poseFingers(e,walking){
  const st=entityReloadState(e),gripping=combatRoom(currentVariant)&&!editing&&st.held,qhands=questHands(e===local?questRpg:e.questPose),inQuest=[7,8].includes(currentVariant)&&!editing;const mode=e.wanted.handPose||'relaxed';
  for(const f of e.fingers||[]){
-  let a=([.23,.36,.23][f.i]||.2)+(walking?.09:0);
+  let a=([.15,.24,.14][f.i]||.14)+(walking?.06:0);
   if(mode==='open')a=.015;
   else if(mode==='fist')a=[.78,.94,.62][f.i];
   else if(mode==='peace'&&f.side==='right')a=['Index','Middle'].includes(f.digit)?.025:[.76,.88,.57][f.i];
-  if(gripping&&f.side==='right'||inQuest&&qhands[f.side])a=[.66,.82,.50][f.i];if(f.digit==='Thumb')a*=.36;
+  if(gripping&&f.side==='right'||inQuest&&qhands[f.side]){const wide=qhands[f.side]==='potion',factor=wide?.65:1;a=([.61,.91,.52][f.i]+(f.digit==='Little'?.10:f.digit==='Ring'?.05:0))*factor;}if(f.digit==='Thumb')a*=.42;
   if(f.digit==='Little'&&mode==='relaxed')a+=.05;
   f.b.quaternion.copy(f.rest).multiply(new THREE.Quaternion().setFromAxisAngle(f.axis,a));
  }
@@ -4964,19 +4983,11 @@ function makeReloadFX(e){
  root.add(portal,held);effectRoot.add(root);
  const fx={root,portal,held,stored:portal.getObjectByName('storedFirework'),arcs:portal.getObjectByName('riftArcs'),hand:null};
  if(e===local){
-  // A small first-person forearm/hand, matching the current avatar palette.
-  const hand=new T.Group(),m=e.fallback.userData.mats;
-  function part(kind,mat,x,y,z,sx,sy,sz){const p=new T.Mesh(proxyGeo(kind),mat);p.position.set(x,y,z);p.scale.set(sx,sy,sz);hand.add(p);return p;}
-  part('cylinder',m.cloth,0,-.15,0,.065,.235,.068);part('cylinder',m.white,0,-.040,0,.054,.028,.055);
-  part('sphere',m.skin,0,.014,0,.045,.066,.029);
-  fx.fingers=[];
-   for(let i=0;i<4;i++){const x=(i-1.5)*.017,pivot=new T.Group();pivot.position.set(x,.055,.006);hand.add(pivot);const p=new T.Mesh(proxyGeo('sphere'),m.skin);p.position.set(0,.021,0);p.scale.set(.010,.026-(i===3?.005:0),.012);pivot.add(p);const tip=new T.Mesh(proxyGeo('sphere'),m.skin);tip.position.set(0,.042,.011);tip.scale.set(.010,.016,.011);pivot.add(tip);fx.fingers.push(pivot);}
-   fx.thumb=part('sphere',m.skin,-.040,.023,.019,.016,.032,.016);fx.thumb.rotation.z=.48;
-   root.add(hand);fx.hand=hand;
+  const hand=new T.Group(),handGrip=makeQuestGrip('right',true);hand.add(handGrip);root.add(hand);fx.hand=hand;fx.handGrip=handGrip;
  }
  return fx;
 }
-function removeReloadFX(e){if(e?.reloadFX){e.reloadFX.root.removeFromParent();e.reloadFX=null;}}
+function removeReloadFX(e){if(e?.reloadFX){if(e.reloadFX.hand)disposeQuestGroup(e.reloadFX.hand);e.reloadFX.root.removeFromParent();e.reloadFX=null;}}
 function resetReloadFX(){if(local?.reloadFX)local.reloadFX.root.visible=false;for(const e of peers.values())if(e.reloadFX)e.reloadFX.root.visible=false;}
 function avatarReloadHand(e){
  const T=THREE,h=e.vrm?.humanoid,hand=h?.getRawBoneNode?.('rightHand')||h?.getNormalizedBoneNode('rightHand');
@@ -5009,7 +5020,7 @@ function updateReloadFX(e,now){
  const grip=rot.clone();grip.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),st.throwing?-.30-Math.sin(age/RELEASE_TIME*Math.PI)*.62:-.20));
  fx.held.visible=st.held;fx.held.position.copy(handPos);fx.held.quaternion.copy(grip);fx.held.scale.setScalar(first?.92:k);
  fx.held.translateY(.105*(first?.92:k));if(first)fx.held.translateZ(.022);
- if(fx.hand){fx.hand.visible=first&&(st.held||st.reloading);fx.hand.position.copy(handPos);fx.hand.quaternion.copy(grip);fx.hand.scale.setScalar(.86);const curl=st.held?1.20:st.taken?.95:.16+.22*(1-st.reach);for(const f of fx.fingers)f.rotation.x=curl;fx.thumb.rotation.x=st.held?.65:.12;}
+ if(fx.hand){fx.hand.visible=first&&(st.held||st.reloading);fx.hand.position.copy(handPos);fx.hand.quaternion.copy(grip);fx.hand.scale.setScalar(.95);const g=fx.handGrip;orientQuestGrip(g,'right','firework');poseQuestGrip(g,st.held?1:st.taken?.65:.08+.18*(1-st.reach),'firework');}
 }
 // Avoid shadowing the existing quaternion-vector helper in updateReloadFX.
 function rotVector(q,p){return rot(q,p);}
