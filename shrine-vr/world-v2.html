@@ -2144,10 +2144,11 @@ const QUEST_ARENA_THEMES=[
  {sky:0xaabfba,fog:0xaabfb3,ground:'#667b68',patch:'#849481',edge:'#4b655c',rock:'#798c88'},
  {sky:0xa59b97,fog:0xafa49d,ground:'#777064',patch:'#928777',edge:'#66645e',rock:'#82786b'}
 ];
+const HARD_ROCKS=[[-19,-12,3.2,2.8,5.6],[18,-3,3.1,3.5,4.8],[-11,15,3.7,2.7,4.5],[-5,-23,1.8,1.6,2.6],[13,18,2,1.7,2.8],[25,24,1.7,2,2.4],[-27,8,1.2,1.4,1.35],[4,6,1.1,1.3,1],[9,-17,1.4,1.1,1.45]];
 let questArenaTheme=1;
 function questSceneryLight(v,n=1){
  if(!scene||currentVariant!==v)return;
- const t=v===7?{sky:0xbfd7d4,fog:0xc4d4c6}:QUEST_ARENA_THEMES[n-1]||QUEST_ARENA_THEMES[0];
+ const t=v===7?{sky:0xbfd7d4,fog:0xc4d4c6}:QUEST_ARENA_THEMES[(n===6?5:n)-1]||QUEST_ARENA_THEMES[0];
  scene.background.set(t.sky);scene.fog.color.set(t.fog);scene.fog.near=v===7?44:38;scene.fog.far=v===7?125:110;
 }
 function questStaticRandom(seed){
@@ -2384,7 +2385,17 @@ function questBuildArena(n){
 function buildQuestLandscape(v,n=1){
  const saved={data,solids,roofSurfaces};data=[];solids=[];roofSurfaces=[];
  try{
-  if(v===7)questBuildCamp();else questBuildArena(n);
+  if(v===7)questBuildCamp();else {
+   questBuildArena(n===6?5:n);
+   if(n===6)for(const [x,z,hx,hz,top] of HARD_ROCKS){
+    const base=[[x-hx,0,z-hz],[x+hx,0,z-hz],[x+hx,0,z+hz],[x-hx,0,z+hz]],waist=base.map(([px,_,pz],i)=>[px,top*.78+(i%2)*top*.035,pz]);
+    const crown=base.map(([px,_,pz],i)=>[x+(px-x)*.72,top*(i===1?.96:1),z+(pz-z)*.72]);
+    const colors=['#77777c','#66686f','#85858a','#595e66'];
+    for(let j=0;j<4;j++){const k=(j+1)%4;quad(base[j],base[k],waist[k],waist[j],colors[j]);quad(waist[j],waist[k],crown[k],crown[j],colors[(j+2)%4]);}
+    tri(crown[0],crown[1],crown[2],'#9b9b9c');tri(crown[0],crown[2],crown[3],'#898b90');
+    block(x,z,hx,hz,top);
+   }
+  }
   const T=THREE,p=new Float32Array(data.length/3),col=new Float32Array(data.length/3);
   for(let i=0,j=0;i<data.length;i+=9,j+=3){
    p[j]=data[i];p[j+1]=data[i+1];p[j+2]=data[i+2];
@@ -2402,7 +2413,7 @@ function buildQuestLandscape(v,n=1){
  if(currentVariant===v)solids=extraSolids[v].slice();
 }
 function updateQuestLandscape(n){
- if(currentVariant!==8||!Number.isInteger(n)||n<1||n>5||questArenaTheme===n)return;
+ if(currentVariant!==8||!Number.isInteger(n)||n<1||n>6||questArenaTheme===n)return;
  try{buildQuestLandscape(8,n);questArenaTheme=n;questSceneryLight(8,n);}catch(e){console.warn('quest landscape',e);}
 }
 
@@ -3212,9 +3223,9 @@ function renderQuestMenu(){
   if(!questDifficulty){for(const d of ['EASY','NORMAL','HARD','BOSS'])add(d,'›',()=>{questDifficulty=d;questSelected=0;questMessage='';questMenuKey='';renderQuestMenu();});return;}
   $('questHeader').textContent=questDifficulty;back.hidden=false;
   if(questDifficulty==='HARD'){
-    if(!questSelected){add('依頼1　黒晶の番人','40 G',()=>{questSelected=6;questMessage='';questMenuKey='';renderQuestMenu();});return;}
-    $('questHeader').textContent='HARD　黒晶の番人';
-    progress.hidden=false;progress.textContent='ボス1体 / HP 650\n衝撃波・遠距離範囲攻撃 / HP半分以下で強化\n報酬　40 G'+(hpLocal<=1?'\n先に回復してください。':'');
+    if(!questSelected){add('依頼1　百眼の蛾（仮）','40 G',()=>{questSelected=6;questMessage='';questMenuKey='';renderQuestMenu();});return;}
+    $('questHeader').textContent='HARD　百眼の蛾（仮）';
+    progress.hidden=false;progress.textContent='ボス1体 / HP 780\nロケ花30本・1人に6本ずつ発射\n飛行と着地 / 自動迎撃 / 岩を活用\n報酬　40 G'+(hpLocal<=1?'\n先に回復してください。':'');
     act('依頼を受ける','','accept',6,hpLocal<=1||!!(info?.players&&(info.number!==6||info.completed)));return;
    }
    if(questDifficulty!=='EASY'){progress.hidden=false;progress.textContent='依頼はまだありません。';return;}
@@ -3240,7 +3251,7 @@ function renderQuestMenu(){
   act('回復薬を使う','','heal',undefined,!q.potions||hpLocal>=PLAYER_MAX_HP);act('神社へ戻る','','return');
  }
  if(mode==='status'){
-  progress.hidden=false;progress.textContent=info?(info.difficulty==='HARD'?'HARD　'+(info.name||'黒晶の番人')+(info.completed?'　達成':'')+'\nHP '+(info.bossHP??0)+' / '+(info.bossMaxHP??650):'EASY　依頼'+info.number+(info.completed?'　達成':'')+'\n'+info.left.map((n,i)=>QUEST_NAMES[i]+' 残り'+n+'体').join(' / '))+'\n'+(info.completed?'報酬 '+(info.reward??info.number+10)+' G 獲得':'残り '+(info.difficulty==='HARD'?info.bossLeft:info.left.reduce((a,b)=>a+b,0))+' / '+info.total):'戦闘情報を取得中';
+  progress.hidden=false;progress.textContent=info?(info.difficulty==='HARD'?'HARD　'+(info.name||'百眼の蛾（仮）')+(info.completed?'　達成':'')+'\nHP '+(info.bossHP??0)+' / '+(info.bossMaxHP??780):'EASY　依頼'+info.number+(info.completed?'　達成':'')+'\n'+info.left.map((n,i)=>QUEST_NAMES[i]+' 残り'+n+'体').join(' / '))+'\n'+(info.completed?'報酬 '+(info.reward??info.number+10)+' G 獲得':'残り '+(info.difficulty==='HARD'?info.bossLeft:info.left.reduce((a,b)=>a+b,0))+' / '+info.total):'戦闘情報を取得中';
   if(questVisualFault)progress.textContent+='\n描画エラー：拠点へ戻って再入場できます。';
   act(info?.completed?'拠点へ帰還':'中断して拠点へ','','return');
  }
@@ -3683,17 +3694,37 @@ function makeQuestEnemy(type){
  const mesh=(geo,mat,x,y,z)=>{owned.push(geo);const m=new T.Mesh(geo,mat);m.position.set(x,y,z);g.add(m);return m;};
  let body,orbit=null,warning=null;
  if(type==='boss'){
-  body=new T.Group();g.add(body);body.position.y=1.25;
-  const armor=material(0x211f2b,0x2f1637);armor.metalness=.6;armor.flatShading=true;
-  const coreMat=material(0xe44e68,0xd82a4a);coreMat.metalness=.25;
-  const core=mesh(new T.OctahedronGeometry(.94),armor,0,0,0);core.scale.set(1.08,1.42,1.08);body.add(core);
-  const eye=mesh(new T.SphereGeometry(.36,16,10),coreMat,0,.03,.80);eye.scale.z=.55;body.add(eye);
-  const pupil=mesh(new T.SphereGeometry(.13,12,8),material(0x120e16),0,.03,1.01);body.add(pupil);
-  orbit=new T.Group();body.add(orbit);
-  for(let j=0;j<6;j++){const a=j*Math.PI/3,shard=mesh(new T.OctahedronGeometry(.30),j%2?armor:coreMat,Math.cos(a)*1.27,.16*Math.sin(a*3),Math.sin(a)*1.27);shard.scale.y=2.1;shard.rotation.z=.45*Math.cos(a);orbit.add(shard);}
-  warning=new T.Group();effectRoot.add(warning);warning.visible=false;
-  const disk=new T.Mesh(new T.CircleGeometry(1,48),new T.MeshBasicMaterial({color:0xff4132,transparent:true,opacity:.18,depthWrite:false,side:T.DoubleSide}));disk.rotation.x=-Math.PI/2;warning.add(disk);
-  const ring=new T.Mesh(new T.RingGeometry(.91,1,64),new T.MeshBasicMaterial({color:0xffba52,transparent:true,opacity:.9,depthWrite:false,side:T.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.012;warning.add(ring);
+  body=new T.Group();g.add(body);body.position.y=1.18;
+  const fur=material(0x514039,0x21150e),dark=material(0x29262a),wingMat=material(0x756252,0x1f1716),hindMat=material(0x493d46,0x191221),eyeWhite=material(0xf0be76,0x70382a),iris=material(0xa53d38,0x5b1511),pupil=material(0x1a1018);
+  wingMat.side=hindMat.side=T.DoubleSide;
+  const part=(parent,geo,mat,x,y,z,sx=1,sy=1,sz=1)=>{const m=mesh(geo,mat,x,y,z);m.scale.set(sx,sy,sz);parent.add(m);return m;};
+  part(body,new T.SphereGeometry(.74,14,10),fur,0,0,-.15,.78,.78,1.75);
+  part(body,new T.SphereGeometry(.57,12,9),dark,0,.06,1.02,1,.95,.92);
+  for(let i=0;i<7;i++)part(body,new T.SphereGeometry(.53-i*.025,12,8),fur,0,-.03,-.3-i*.24,1,.74,.68);
+  const makeEye=(parent,x,y,z,r,up=true)=>{
+   const a=part(parent,new T.SphereGeometry(r,10,7),eyeWhite,x,y,z,1,up?.48:1,up?1:.48);
+   part(parent,new T.SphereGeometry(r*.58,9,6),iris,x,y+(up?r*.35:0),z+(up?0:r*.35),1,up?.42:1,up?1:.42);
+   part(parent,new T.SphereGeometry(r*.26,8,6),pupil,x,y+(up?r*.51:0),z+(up?0:r*.51),.7,up?.42:1,up?1:.42);
+   return a;
+  };
+  for(const side of [-1,1]){
+   for(let j=0;j<4;j++)makeEye(body,side*(.22+.09*(j%2)),.29-j*.10,1.42-j*.025,.17-j*.015,false);
+   for(let j=0;j<5;j++)makeEye(body,side*.29,.44,-.18-j*.28,.13,true);
+   for(let j=0;j<3;j++){const leg=part(body,new T.CylinderGeometry(.055,.085,.8,7),dark,side*.55,-.43,.6-j*.45);leg.rotation.z=side*.73;}
+   const antenna=part(body,new T.CylinderGeometry(.025,.05,1,7),fur,side*.37,.60,1.3);antenna.rotation.z=-side*.43;antenna.rotation.x=.37;
+  }
+  orbit=new T.Group();g.add(orbit);
+  const rockets=questRocketModel(),pool=new T.InstancedMesh(rockets.geometry,rockets.material,30);pool.frustumCulled=false;orbit.add(pool);owned.push(rockets.geometry);mats.push(rockets.material);
+  const wings=[];
+  for(const side of [-1,1]){
+   const wing=new T.Group();wing.position.set(side*.35,.12,.05);wing.scale.x=side;body.add(wing);wings.push(wing);
+   const fore=new T.Shape();fore.moveTo(0,0);fore.bezierCurveTo(.8,1.5,3.1,2.4,4.35,1.4);fore.bezierCurveTo(4.3,.3,3.3,-.85,1.6,-1.0);fore.quadraticCurveTo(.3,-.7,0,0);
+   const hind=new T.Shape();hind.moveTo(.1,-.2);hind.bezierCurveTo(1.9,-.4,3.7,-1.7,3.1,-2.45);hind.bezierCurveTo(2,-2.9,.6,-2.2,.1,-.2);
+   for(const [shape,mat,y] of [[hind,hindMat,-.04],[fore,wingMat,.03]]){const m=part(wing,new T.ShapeGeometry(shape,14),mat,0,y,0);m.rotation.x=-Math.PI/2;}
+   for(const [x,z,r] of [[.8,-.3,.17],[1.35,-.85,.25],[2.05,-1.24,.29],[2.75,-1.38,.34],[3.45,-1.19,.23],[1.65,.15,.20],[2.5,.18,.26],[3.3,.30,.22],[1.0,1.12,.16],[1.7,1.56,.25],[2.35,1.94,.25],[2.7,1.52,.19]])makeEye(wing,x,.12,z,r,true);
+   for(const [x,z,r] of [[1.4,-.85,.18],[2.8,-1.3,.24],[2.1,.28,.19],[1.7,1.6,.2]])makeEye(wing,x,-.10,z,r,false).rotation.x=Math.PI/2;
+  }
+  body.userData.wings=wings;body.userData.rocketPool=pool;
  }else if(type==='slime'){
   body=new T.Group();g.add(body);body.position.y=.04;
   const skin=material(0xd9bc35,0x4a3910);skin.roughness=.27;skin.metalness=.05;skin.transparent=true;skin.opacity=.88;skin.vertexColors=true;
@@ -3716,7 +3747,7 @@ function makeQuestEnemy(type){
   for(let j=0;j<5;j++){const a=j*Math.PI*2/5,o=mesh(new T.OctahedronGeometry(.25+(j%2)*.09),shard,Math.cos(a)*.55,Math.sin(j*2)*.21,Math.sin(a)*.55);o.scale.y=1.8;o.rotation.z=.34*Math.cos(a);o.rotation.x=.34*Math.sin(a);body.add(o);}
   const light=mesh(new T.OctahedronGeometry(.15),material(0xd0efff,0x87c9ff),0,.98,0);body.add(light);
  }
- const bar=new T.Group();bar.position.set(0,type==='boss'?2.95:type==='slime'?1.12:2.25,0);if(type==='boss')bar.scale.set(2.3,1.5,1);g.add(bar);
+ const bar=new T.Group();bar.position.set(0,type==='boss'?2.95:type==='slime'?1.12:2.25,0);if(type==='boss')bar.scale.set(3.2,1.65,1);g.add(bar);
  const bg=new T.Mesh(new T.PlaneGeometry(1.05,.09),new T.MeshBasicMaterial({color:0x202627,side:T.DoubleSide,depthTest:false})),fill=new T.Mesh(new T.PlaneGeometry(1.02,.062),new T.MeshBasicMaterial({color:0x66dd83,side:T.DoubleSide,depthTest:false}));bg.renderOrder=20;fill.renderOrder=21;fill.position.z=.008;bar.add(bg,fill);
  const beam=new T.Mesh(new T.CylinderGeometry(.055,.055,1,8,1,true),new T.MeshBasicMaterial({color:0xff3838,transparent:true,opacity:.82,depthTest:true}));beam.frustumCulled=false;beam.visible=false;effectRoot.add(g,beam);
  return {g,body,bar,fill,bg,beam,owned,mats,orbit,warning,target:null,data:null};
@@ -3754,7 +3785,7 @@ function receiveQuestRoom(room){
  if(currentVariant!==7&&currentVariant!==8)return;
  questInfo=room.quest||null;
  if(currentVariant!==8)return;
- updateQuestLandscape(questInfo?.difficulty==='HARD'?5:questInfo?.number);
+ updateQuestLandscape(questInfo?.difficulty==='HARD'?6:questInfo?.number);
  const seen=new Set();
  for(const e of questInfo?.enemies||[]){if(!goodPoint(e.pos)||!['slime','eye','crystal','boss'].includes(e.type))continue;seen.add(e.id);let o=questObjects.get(e.id);if(!o){o=makeQuestEnemy(e.type);o.g.position.set(...e.pos);questObjects.set(e.id,o);}o.data=e;o.target=e.pos.slice();}
  for(const [id,o] of questObjects)if(!seen.has(id)){removeQuestEnemy(o);questObjects.delete(id);}
@@ -3780,14 +3811,14 @@ function updateQuest(dt){
    }else{o.body.scale.set(1-wave*.08,1+wave*.15,1-wave*.08);o.body.position.set(0,.04+Math.max(0,wave)*.15,0);}
   }
   if(e.type==='crystal'){o.body.rotation.y+=dt*(e.flash?2.4:.65);o.body.position.y=1.05+.12*Math.sin(performance.now()*.002+e.pos[2]);o.body.scale.setScalar(e.flash?1.12:1);}
-  for(const m of o.mats)m.emissiveIntensity=e.flash?2.3:e.type==='boss'&&e.enraged?.8:.35;
+  for(const m of o.mats)if('emissiveIntensity' in m)m.emissiveIntensity=e.flash?2.3:e.type==='boss'&&e.charging?1.35:.35;
   if(e.type==='boss'){
-   const now=Date.now()+clockOffset,a=e.warning;
-   o.body.position.y=1.38+.10*Math.sin(performance.now()*.002);
-   if(o.orbit)o.orbit.rotation.y+=dt*(e.enraged?1.8:.65);
-   if(o.warning){o.warning.visible=!!a&&Number.isFinite(a.radius)&&Number.isFinite(a.x)&&Number.isFinite(a.z)&&now<a.until;
-    if(o.warning.visible){o.warning.position.set(a.x,.045,a.z);o.warning.scale.set(a.radius,1,a.radius);const u=Math.max(0,Math.min(1,(now-a.at)/Math.max(1,a.until-a.at)));o.warning.children[0].material.opacity=.12+.25*u;o.warning.children[1].material.opacity=.7+.3*u;}
-   }
+   const now=Date.now()+clockOffset,air=e.airborne,wingPhase=performance.now()*(air?.012:.006);
+   o.body.position.y=1.18+(air?.08*Math.sin(wingPhase*.5):0);
+   for(const [i,w] of o.body.userData.wings.entries()){const side=i===0?-1:1;w.rotation.z=side*(air?.28+.55*Math.sin(wingPhase):.66+.08*Math.sin(wingPhase));}
+   const pool=o.body.userData.rocketPool,dummy=new THREE.Object3D(),yaw=e.yaw||0,c=Math.cos(yaw),ss=Math.sin(yaw);let count=0;
+   for(let i=0;i<30;i++)if(e.rocketSlots?.[i]){const row=Math.floor(i/10),a=(i%10+row/3)*Math.PI/5+(now*.001*.48)%(Math.PI*2),r=2.45+row*.34,x=Math.cos(a)*r,z=Math.sin(a)*r;dummy.position.set(c*x-ss*z,.9+row*.45,ss*x+c*z);dummy.rotation.set(.45,0,.25*Math.sin(a));dummy.scale.setScalar(2.0);dummy.updateMatrix();pool.setMatrixAt(count++,dummy.matrix);}
+   pool.count=count;pool.instanceMatrix.needsUpdate=true;
   }
   o.bar.rotation.y=(local?.yaw||0)-o.g.rotation.y;o.fill.scale.x=Math.max(0,Math.min(1,e.hp/e.maxHP));o.fill.position.x=(o.fill.scale.x-1)*.51;
   o.beam.visible=Array.isArray(e.beam)&&e.beam.length===2&&e.beam.every(goodPoint);if(e.type==='eye')o.body.scale.setScalar(o.beam.visible?1.06:1);

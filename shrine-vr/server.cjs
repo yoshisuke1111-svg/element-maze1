@@ -208,7 +208,26 @@ function testBotCommand(p,s,now){
 const EASY_QUESTS=[[10,0,0],[0,10,0],[0,0,10],[3,5,5],[6,6,6]];
 const QUEST_TYPES=['slime','eye','crystal'];
 const QUEST_STATS={slime:{hp:50,def:3},eye:{hp:60,def:1},crystal:{hp:100,def:5}};
-const HARD_QUEST=Object.freeze({number:6,name:'黒晶の番人',hp:650,def:8,reward:40,exp:25});
+const HARD_QUEST=Object.freeze({number:6,name:'百眼の蛾（仮）',hp:780,def:12,reward:40,exp:25});
+const HARD_ROCKS=[[-19,-12,3.2,2.8,5.6],[18,-3,3.1,3.5,4.8],[-11,15,3.7,2.7,4.5],[-5,-23,1.8,1.6,2.6],[13,18,2,1.7,2.8],[25,24,1.7,2,2.4],[-27,8,1.2,1.4,1.35],[4,6,1.1,1.3,1],[9,-17,1.4,1.1,1.45]];
+const HARD_ROCK_RECTS=HARD_ROCKS.map(([x,z,hx,hz,top])=>({x,z,hx,hz,top,bottom:0}));
+const MOTH=Object.freeze({capacity:30,volley:6,damage:18,speed:12,interval:3000,refill:400,interceptInterval:2000,homing:3});
+function questRocks(){return questRun?.difficulty==='HARD'?HARD_ROCK_RECTS:[];}
+function questEnemyCenter(e){return [e.pos[0],(e.pos[1]||0)+(e.type==='slime'?.55:1.18),e.pos[2]];}
+function questMeleeReach(e,p,range){return Math.hypot(e.pos[0]-p.pos[0],e.pos[2]-p.pos[2])<=range&&(e.type!=='boss'||Math.abs(questEnemyCenter(e)[1]-(p.pos[1]-.55))<=1.65&&brClear([p.pos[0],p.pos[1]-.55,p.pos[2]],questEnemyCenter(e),questRocks(),.02));}
+function mothSlotPosition(e,i,now){
+ const row=Math.floor(i/10),a=(i%10+row/3)*Math.PI/5+(now*.001*.48)%(Math.PI*2),r=2.45+row*.34;
+ return [e.pos[0]+Math.cos(a)*r,e.pos[1]+.9+row*.45,e.pos[2]+Math.sin(a)*r];
+}
+function mothTakeSlot(e,now){
+ const i=e.rocketReady.findIndex(t=>t<=now);if(i<0)return -1;
+ e.refillAt=Math.max(now,e.refillAt||now)+MOTH.refill;e.rocketReady[i]=e.refillAt;return i;
+}
+function mothLaunch(e,i,point,now,extra={}){
+ const center=questEnemyCenter(e),slot=mothSlotPosition(e,i,now),origin=brClear(center,slot,questRocks(),.04)?slot:center;
+ const v=point.map((x,k)=>x-origin[k]),n=Math.hypot(...v)||1;
+ questRun.shots.push({id:'qshot-'+(++questShotSeq),kind:'rocket',bossShot:true,owner:e.id,pos:origin,vel:v.map(x=>x/n*(extra.interceptId?18:MOTH.speed)),raw:MOTH.damage,until:now+(extra.interceptId?1800:4500),reflected:false,...extra});
+}
 const QUEST_EXP={slime:1,eye:2,crystal:3,boss:HARD_QUEST.exp};
 const QUEST_WEAPONS={sword:{price:5,damage:25,delay:650,range:2.55},bow:{price:8,damage:30,delay:900,range:32},magic:{price:10,damage:38,delay:1200,range:25}};
 const QUEST_STATIONS={accept:[0,40],shop:[-12,40],forge:[12,40],train:[0,29]};
@@ -219,7 +238,7 @@ function questCanFire(p){return p.variant===7||p.variant===8&&questRun&&!questRu
 function questRocketOwned(p){return Object.hasOwn(questProfile(p).owned,'rocket');}
 function questRocketReady(p,now){return questRocketOwned(p)&&now>=(p.questRocketReadyAt||0)&&![questCamp,questRun].some(r=>r?.shots?.some(s=>s.kind==='rocket'&&s.owner===p.id));}
 function questWorldFX(space,pos,kind,now){if(!space)return;space.fx.push({id:++questFxSeq,kind,at:now,pos:pos.slice()});if(space.fx.length>48)space.fx.shift();}
-function questImpact(e,kind,now){if(!questRun)return;const fx=questRun.fx||(questRun.fx=[]);fx.push({id:++questFxSeq,kind,at:now,pos:[e.pos[0],e.type==='slime'?.52:1.18,e.pos[2]]});while(fx.length>48)fx.shift();}
+function questImpact(e,kind,now){if(!questRun)return;const fx=questRun.fx||(questRun.fx=[]);fx.push({id:++questFxSeq,kind,at:now,pos:questEnemyCenter(e)});while(fx.length>48)fx.shift();}
 function questProfile(p){
  p.inventory=p.inventory||{};
  if(!p.inventory.questRpg||p.inventory.questRpg.version!==1)p.inventory.questRpg={version:1,gold:0,exp:0,potions:1,weapon:'sword',owned:{sword:0},stats:{attack:0,defense:0,speed:0}};
@@ -265,8 +284,8 @@ function questShiftWorld(v,delta){
  for(const s of space.shots||[])shiftTimer(s,'until',delta);
  for(const fx of space.fx||[])shiftTimer(fx,'at',delta);
  for(const e of space.enemies||[]){
-  for(const k of ['next','beamUntil','beamTick','flashUntil','attackAt','hitAt'])shiftTimer(e,k,delta);
-  if(e.warning){shiftTimer(e.warning,'at',delta);shiftTimer(e.warning,'until',delta);}
+  for(const k of ['next','beamUntil','beamTick','flashUntil','attackAt','hitAt','refillAt','flightAt','interceptAt','windupAt'])shiftTimer(e,k,delta);
+  if(e.rocketReady)e.rocketReady=e.rocketReady.map(t=>t>0?t+delta:t);
  }
 }
 function questPose(p){
@@ -296,7 +315,7 @@ function questSetHand(p,hand,kind,now){
 function questAutoSword(p,now){
  const hand=questHandFor(p,'sword'),ready=p.questReady||(p.questReady={});
  if(!hand||p.deadUntil||p.rocketAutoPaused||p.rapidPaused&&stopFor(p.variant)?.owner!==p.id||questBusy(p,hand)||now<(ready.sword||0)||now-(p.questEquipAt||0)<280||Math.abs(p.pos[1]-1.65)>1.5)return;
- const hit=questEnemies().filter(e=>Math.hypot(e.pos[0]-p.pos[0],e.pos[2]-p.pos[2])<=2.55).sort((a,b)=>Math.hypot(a.pos[0]-p.pos[0],a.pos[2]-p.pos[2])-Math.hypot(b.pos[0]-p.pos[0],b.pos[2]-p.pos[2]))[0];
+ const hit=questEnemies().filter(e=>questMeleeReach(e,p,2.55)).sort((a,b)=>Math.hypot(a.pos[0]-p.pos[0],a.pos[2]-p.pos[2])-Math.hypot(b.pos[0]-p.pos[0],b.pos[2]-p.pos[2]))[0];
  if(!hit)return;
  ready.sword=now+questCooldown(p,'sword');p.questSwingAt=now;p.questSwingHand=hand;p.questSwingYaw=Math.atan2(p.pos[0]-hit.pos[0],p.pos[2]-hit.pos[2]);
  p.questPendingHit={hand,id:hit.id,at:now+155,raw:questPower(p,'sword')};
@@ -321,7 +340,7 @@ function questAdvance(p,now){
  const q=questProfile(p),h=p.questPendingHit,s=p.questPendingShot,a=p.questPendingHeal;
  if(p.questDrawAt&&now-p.questDrawAt>15000)p.questDrawAt=0;
  if(h&&now>=h.at){p.questPendingHit=null;if(p.variant===8&&questRun&&!questRun.completed&&q.hands[h.hand]==='sword'){
-  const e=questEnemies().find(e=>e.id===h.id);if(e&&Math.hypot(e.pos[0]-p.pos[0],e.pos[2]-p.pos[2])<=2.85&&Math.abs(p.pos[1]-1.65)<1.5){p.questSwingHitAt=now;questDamage(e,h.raw,'melee',p,now);}
+  const e=questEnemies().find(e=>e.id===h.id);if(e&&questMeleeReach(e,p,2.85)&&Math.abs(p.pos[1]-1.65)<1.5){p.questSwingHitAt=now;questDamage(e,h.raw,'melee',p,now);}
  }}
  if(s&&now>=s.at){p.questPendingShot=null;if(questCanFire(p)&&q.hands[s.hand]===s.kind)questLaunch(p,s,now);}
  if(a&&now>=a.at){p.questPendingHeal=null;if(q.hands[a.hand]==='potion'&&q.potions>0&&playerHP(p)<maxHP(p)){
@@ -337,21 +356,59 @@ function questRocketFire(p,aim,now){
  p.questRocketAt=now;p.questRocketReadyAt=now+QUEST_ROCKET.refill;
  space.shots.push({id:'qshot-'+(++questShotSeq),kind:'rocket',owner:p.id,pos:[p.pos[0]+rx,p.pos[1]+.18,p.pos[2]+rz],vel:d.map(x=>x*19),raw:QUEST_ROCKET.damage,until:now+QUEST_ROCKET.range/19*1000,reflected:false});return true;
 }
+function questRockHit(a,b,rocks){
+ let best=Infinity;for(const r of rocks){const t=brRayRect(a,b,r,.035);if(t!==null&&t<best)best=t;}return best;
+}
+function questMothBurst(space,shot,point,people,now,direct=null){
+ questWorldFX(space,point,'rocket',now);
+ for(const p of people){
+  if(p.deadUntil||p.immuneUntil>now)continue;
+  const center=[p.pos[0],p.pos[1]-.55,p.pos[2]],dist=Math.hypot(...center.map((v,i)=>v-point[i]));
+  if(p===direct){questDamagePlayer(p,shot.raw,now);continue;}
+  if(dist<1.8&&brClear(point,center,questRocks(),.015))questDamagePlayer(p,Math.max(1,Math.round(shot.raw*(1-dist/1.8))),now);
+ }
+}
+function questMothShotTick(space,s,dt,people,now){
+ const rocks=questRocks();
+ if(s.interceptId){
+  const target=space.shots.find(q=>q.id===s.interceptId&&!q.destroyed&&!q.bossShot&&now<q.until);
+  if(!target){return false;}
+  const a=s.pos,delta=target.pos.map((v,i)=>v-a[i]),n=Math.hypot(...delta)||1;s.vel=delta.map(v=>v/n*18);
+  const d=s.vel.map(v=>v*dt),b=a.map((v,i)=>v+d[i]),wall=questRockHit(a,b,rocks);
+  // Swept relative collision against the moving incoming projectile.
+  const rv=target.vel.map((v,i)=>(v-s.vel[i])*dt),den=rv.reduce((sum,v)=>sum+v*v,0)||1;
+  const t=Math.max(0,Math.min(1,-delta.reduce((sum,v,i)=>sum+v*rv[i],0)/den));
+  if(t<=wall&&Math.hypot(...delta.map((v,i)=>v+rv[i]*t))<=.55){target.destroyed=true;questWorldFX(space,a.map((v,i)=>v+d[i]*t),'block',now);return false;}
+  if(wall<=1){questWorldFX(space,a.map((v,i)=>v+d[i]*wall),'rocket',now);return false;}
+  s.pos=b;return Math.abs(b[0])<39.8&&Math.abs(b[2])<39.8&&b[1]>.05&&b[1]<11.9;
+ }
+ const target=people.find(p=>p.id===s.target&&!p.deadUntil&&p.immuneUntil<=now);
+ if(target){const center=[target.pos[0],target.pos[1]-.55,target.pos[2]],d=center.map((v,i)=>v-s.pos[i]),n=Math.hypot(...d);if(n>1e-5&&n<=MOTH.homing&&brClear(s.pos,center,rocks,.015))s.vel=d.map(v=>v/n*MOTH.speed);}
+ const a=s.pos,d=s.vel.map(v=>v*dt),b=a.map((v,i)=>v+d[i]);let t=questRockHit(a,b,rocks),victim=null;
+ for(const p of people){if(p.deadUntil||p.immuneUntil>now)continue;const r={x:p.pos[0],z:p.pos[2],hx:.33,hz:.33,bottom:p.pos[1]-1.65,top:p.pos[1]+.15};const hit=brRayRect(a,b,r,.04);if(hit!==null&&hit<t){t=hit;victim=p;}}
+ if(t<=1){const point=a.map((v,i)=>v+d[i]*Math.max(0,t-.0005));questMothBurst(space,s,point,people,now,victim);return false;}
+ if(Math.abs(b[0])>=39.8||Math.abs(b[2])>=39.8||b[1]<=.05||b[1]>=11.9){questWorldFX(space,a,'rocket',now);return false;}
+ s.pos=b;return true;
+}
 function questShotTick(now,dt,people,space=questRun){
  if(!space||!space.shots||dt<=0)return;
  const practice=space===questCamp,keep=[],bound=practice?59.8:39.8;
  if(practice&&!people.length){space.shots=[];space.fx=[];return;}
- for(const s of space.shots){
-  if(now>=s.until){if(s.kind!=='bow')questWorldFX(space,s.pos,s.kind==='rocket'?'rocket':'hit',now);continue;}
+ for(const s of space.shots.slice().sort((a,b)=>Number(!!b.interceptId)-Number(!!a.interceptId))){
+  if(s.destroyed)continue;
+  if(now>=s.until){if(s.kind!=='bow'&&!s.interceptId)questWorldFX(space,s.pos,s.kind==='rocket'?'rocket':'hit',now);continue;}
+  if(s.bossShot){if(questMothShotTick(space,s,dt,people,now))keep.push(s);continue;}
   if(!practice&&s.kind==='rocket'&&!s.reflected){
-   const target=questEnemies().map(e=>({e,d:Math.hypot(e.pos[0]-s.pos[0],(e.type==='slime'?.55:1.18)-s.pos[1],e.pos[2]-s.pos[2])})).filter(x=>x.d<3).sort((a,b)=>a.d-b.d)[0];
-   if(target){const v=[target.e.pos[0]-s.pos[0],(target.e.type==='slime'?.55:1.18)-s.pos[1],target.e.pos[2]-s.pos[2]],n=Math.hypot(...v)||1;s.vel=v.map(x=>x/n*19);}
+   const target=questEnemies().map(e=>({e,d:Math.hypot(...questEnemyCenter(e).map((v,i)=>v-s.pos[i]))})).filter(x=>x.d<3).sort((a,b)=>a.d-b.d)[0];
+   if(target){const v=questEnemyCenter(target.e).map((x,i)=>x-s.pos[i]),n=Math.hypot(...v)||1;s.vel=v.map(x=>x/n*19);}
   }
   const a=s.pos,b=a.map((x,i)=>x+s.vel[i]*dt),d=b.map((x,i)=>x-a[i]),len2=d.reduce((n,x)=>n+x*x,0)||1;
   let best=null,bt=2;
   const test=(obj,center,r)=>{const t=Math.max(0,Math.min(1,center.reduce((n,x,i)=>n+(x-a[i])*d[i],0)/len2));if(t<bt&&Math.hypot(...center.map((x,i)=>x-a[i]-d[i]*t))<=r){best=obj;bt=t;}};
   if(!practice&&s.reflected){const p=people.find(x=>x.id===s.owner&&!x.deadUntil);if(p)test(p,[p.pos[0],p.pos[1]-.55,p.pos[2]],.72);}
-  else if(!practice)for(const e of questEnemies())test(e,[e.pos[0],e.type==='slime'?.55:1.18,e.pos[2]],e.type==='boss'?1.25:e.type==='slime'?.7:.8);
+  else if(!practice)for(const e of questEnemies())test(e,questEnemyCenter(e),e.type==='boss'?1.25:e.type==='slime'?.7:.8);
+  const rockT=practice?Infinity:questRockHit(a,b,questRocks());
+  if(rockT<=1&&rockT<=bt){if(s.kind!=='bow')questWorldFX(space,a.map((v,i)=>v+d[i]*rockT),s.kind==='rocket'?'rocket':'hit',now);continue;}
   if(best){
    s.pos=a.map((x,i)=>x+d[i]*bt);const owner=people.find(x=>x.id===s.owner);
    if(s.reflected){questDamagePlayer(best,s.raw,now);continue;}
@@ -363,12 +420,12 @@ function questShotTick(now,dt,people,space=questRun){
   }
   s.pos=b;if(Math.abs(b[0])<bound&&Math.abs(b[2])<bound&&b[1]>.05&&b[1]<(practice?24:11.9))keep.push(s);else if(s.kind!=='bow')questWorldFX(space,[Math.max(-bound,Math.min(bound,b[0])),Math.max(.05,Math.min(practice?24:11.9,b[1])),Math.max(-bound,Math.min(bound,b[2]))],s.kind==='rocket'?'rocket':'hit',now);
  }
- space.shots=space.completed?[]:keep;
+ space.shots=space.completed?[]:keep.filter(s=>!s.destroyed);
 }
 function questPeople(){return [...sessionsV2.values()].filter(p=>p.variant===8);}
 function questEnemies(){return questRun?questRun.enemies.filter(e=>e.hp>0):[];}
 function newQuest(index,now){
- if(index===HARD_QUEST.number){const e={id:'quest-'+(++questSequence),type:'boss',hp:HARD_QUEST.hp,maxHP:HARD_QUEST.hp,def:HARD_QUEST.def,pos:[0,0,-9],yaw:0,next:now+4000,warning:null,flashUntil:0};return {number:index,difficulty:'HARD',reward:HARD_QUEST.reward,name:HARD_QUEST.name,total:1,enemies:[e],shots:[],fx:[],completed:false,startedAt:now};}
+ if(index===HARD_QUEST.number){const e={id:'quest-'+(++questSequence),type:'boss',hp:HARD_QUEST.hp,maxHP:HARD_QUEST.hp,def:HARD_QUEST.def,pos:[0,0,-9],yaw:0,next:now+3500,flightAt:now,refillAt:now,interceptAt:now,rocketReady:Array(30).fill(now),windupAt:0,flashUntil:0};return {number:index,difficulty:'HARD',reward:HARD_QUEST.reward,name:HARD_QUEST.name,total:1,enemies:[e],shots:[],fx:[],completed:false,startedAt:now};}
  const enemies=[],total=EASY_QUESTS[index-1].reduce((a,b)=>a+b,0);
  for(let kind=0;kind<3;kind++)for(let j=0;j<EASY_QUESTS[index-1][kind];j++){
   const type=QUEST_TYPES[kind],stats=QUEST_STATS[type],i=enemies.length,a=i*Math.PI*2/total+.21,r=12+(i%3)*3.4;
@@ -381,7 +438,7 @@ function questSnapshot(v,now){
  const base=run?{number:run.number,difficulty:hard?'HARD':'EASY',name:hard?run.name:null,reward:hard?run.reward:run.number+10,total:run.total,left:QUEST_TYPES.map(type=>run.enemies.filter(e=>e.type===type&&e.hp>0).length),bossLeft:boss&&boss.hp>0?1:0,bossHP:boss?Math.ceil(boss.hp):null,bossMaxHP:boss?.maxHP??null,completed:run.completed,players:questPeople().length}:{number:0,difficulty:'EASY',total:0,left:[0,0,0],completed:false,players:0};
  if(v===7)return {...base,shots:questCamp.shots.map(s=>({id:s.id,kind:s.kind,pos:s.pos,vel:s.vel,reflected:false})),fx:questCamp.fx.filter(e=>now-e.at<1100),enemies:[]};
  if(!run)return null;
- return {...base,fx:(run.fx||[]).filter(e=>now-e.at<1100),shots:(run.shots||[]).map(s=>({id:s.id,kind:s.kind,pos:s.pos,vel:s.vel,reflected:s.reflected})),enemies:questEnemies().map(e=>({id:e.id,type:e.type,hp:Math.ceil(e.hp),maxHP:e.maxHP,pos:e.pos,yaw:e.yaw,beam:e.beam,attackAt:e.attackAt||0,flash:e.flashUntil>now,...(e.type==='boss'?{warning:e.warning,enraged:e.hp<=e.maxHP/2}: {})}))};
+ return {...base,fx:(run.fx||[]).filter(e=>now-e.at<1100),shots:(run.shots||[]).map(s=>({id:s.id,kind:s.kind,pos:s.pos,vel:s.vel,reflected:s.reflected})),enemies:questEnemies().map(e=>({id:e.id,type:e.type,hp:Math.ceil(e.hp),maxHP:e.maxHP,pos:e.pos,yaw:e.yaw,beam:e.beam,attackAt:e.attackAt||0,flash:e.flashUntil>now,...(e.type==='boss'?{rocketSlots:e.rocketReady.map(t=>t<=now),airborne:e.pos[1]>.35,charging:e.windupAt>0&&now<e.windupAt}: {})}))};
 }
 function questDamagePlayer(p,amount,now){
  if(!p||p.invincible===true||p.deadUntil||p.immuneUntil>now)return;
@@ -400,7 +457,7 @@ function questExplosion(q,hit,now,rects){
  if(q.questReflect){const p=questPeople().find(p=>p.id===q.questReflect);if(p&&(hit===p||brDistance(q.pos,[p.pos[0],p.pos[1]-.65,p.pos[2]])<2.15))questDamagePlayer(p,40,now);return;}
  if(!owner)return;
  for(const e of questEnemies()){
-  const center=[e.pos[0],e.type==='slime'?.45:1.05,e.pos[2]],dist=brDistance(q.pos,center);
+  const center=questEnemyCenter(e),dist=brDistance(q.pos,center);
   if(e===hit||dist<2.15&&brClear(q.pos,center,rects)){
    const raw=e===hit?40:Math.max(1,Math.round((q.rocket?40:30)*(1-dist/2.15)));
    questDamage(e,raw,'remote',owner,now,e===hit&&q.questCrystalChecked===true);
@@ -418,23 +475,40 @@ function questReflect(q,e,now){
  q.vel=d.map(x=>x/n*speed);return true;
 }
 function questBossTick(e,targets,now,dt){
- const enraged=e.hp<=e.maxHP/2;
- if(e.warning){
-  if(now<e.warning.until)return;
-  const a=e.warning;e.warning=null;e.attackAt=now;e.flashUntil=now+250;e.next=now+(enraged?1300:2200);
-  for(const p of targets)if(Math.hypot(p.pos[0]-a.x,p.pos[2]-a.z)<=a.radius&&p.pos[1]<=3.5)questDamagePlayer(p,a.damage,now);
-  questWorldFX(questRun,[a.x,.14,a.z],'bossImpact',now);
-  return;
- }
+ if(!targets.length)return;
  const p=targets.reduce((best,q)=>!best||Math.hypot(q.pos[0]-e.pos[0],q.pos[2]-e.pos[2])<Math.hypot(best.pos[0]-e.pos[0],best.pos[2]-e.pos[2])?q:best,null);
- if(!p)return;
- const dx=p.pos[0]-e.pos[0],dz=p.pos[2]-e.pos[2],dist=Math.hypot(dx,dz);e.yaw=Math.atan2(dx,dz);
- if(now>=e.next&&dist<=26){
-  const close=dist<=7,kind=close?'shockwave':'strike',radius=close?5.5:3.5,damage=close?(enraged?45:35):(enraged?52:42);
-  e.warning={kind,x:close?e.pos[0]:p.pos[0],z:close?e.pos[2]:p.pos[2],radius,damage,at:now,until:now+(enraged?850:1300)};
-  return;
+ const phase=((now-e.flightAt)%12000+12000)%12000;
+ const desired=phase<5000?0:phase<6500?4.6*(phase-5000)/1500:phase<10500?4.6:4.6*(12000-phase)/1500;
+ e.pos[1]+=Math.max(-3.5*dt,Math.min(3.5*dt,desired-e.pos[1]));if(Math.abs(e.pos[1])<.01)e.pos[1]=0;
+ const dx=p.pos[0]-e.pos[0],dz=p.pos[2]-e.pos[2],dist=Math.hypot(dx,dz),air=e.pos[1]>1.5;e.yaw=Math.atan2(dx,dz);
+ // Ground phase lets melee close the gap; airborne phase keeps a wider firing distance.
+ const move=(dist>(air?10:3.7)?1:air&&dist<6?-1:0);
+ if(move&&dist>1e-5){
+  const step=(air?2.8:2.3)*dt*move,base=Math.atan2(dz,dx);
+  for(const angle of [0,.6,-.6,1.2,-1.2,1.65,-1.65]){
+   const x=Math.max(-35,Math.min(35,e.pos[0]+Math.cos(base+angle)*step)),z=Math.max(-35,Math.min(35,e.pos[2]+Math.sin(base+angle)*step));
+   if(!questRocks().some(r=>Math.abs(x-r.x)<r.hx+1.35&&Math.abs(z-r.z)<r.hz+1.35)){e.pos[0]=x;e.pos[2]=z;break;}
+  }
  }
- if(dist>5.8){const n=Math.min(dist-5.8,(enraged?3.2:2.2)*dt)/(dist||1);e.pos[0]=Math.max(-37,Math.min(37,e.pos[0]+dx*n));e.pos[2]=Math.max(-37,Math.min(37,e.pos[2]+dz*n));}
+ if(now>=e.interceptAt){
+  const center=questEnemyCenter(e);
+  const incoming=questRun.shots.filter(q=>!q.bossShot&&!q.destroyed&&!q.reflected&&!questRun.shots.some(r=>r.interceptId===q.id)).map(q=>({q,d:q.pos.map((v,i)=>v-center[i])})).filter(t=>Math.hypot(...t.d)<8&&t.d.reduce((sum,v,i)=>sum+v*t.q.vel[i],0)<0&&brClear(center,t.q.pos,questRocks(),.03)).sort((a,b)=>Math.hypot(...a.d)-Math.hypot(...b.d))[0];
+  if(incoming){const i=mothTakeSlot(e,now);if(i>=0){mothLaunch(e,i,incoming.q.pos,now,{interceptId:incoming.q.id});e.interceptAt=now+MOTH.interceptInterval;}}
+ }
+ const eligible=targets.filter(q=>Math.hypot(q.pos[0]-e.pos[0],q.pos[2]-e.pos[2])<=32);
+ if(e.windupAt&&now>=e.windupAt){
+  e.windupAt=0;e.attackAt=now;e.next=now+MOTH.interval;
+  // Round robin makes one to five players each receive six if all 30 are ready.
+  const order=eligible.slice().sort((a,b)=>String(a.id).localeCompare(String(b.id)));
+  if(order.length){const shift=(e.targetCursor||0)%order.length;order.push(...order.splice(0,shift));e.targetCursor=(shift+Math.min(order.length,5))%order.length;}
+  for(let k=0;k<MOTH.volley;k++)for(const q of order){
+   const i=mothTakeSlot(e,now);if(i<0)return;
+   const a=k*2.3999632297,r=k===0?0:.6+(k%3)*.38,point=[q.pos[0]+Math.cos(a)*r,q.pos[1]-.55+Math.sin(a)*r*.40,q.pos[2]+Math.sin(a)*r];
+   mothLaunch(e,i,point,now,{target:q.id});
+  }
+ }else if(!e.windupAt&&now>=e.next&&eligible.length&&e.rocketReady.some(t=>t<=now)){
+  e.windupAt=now+550;
+ }
 }
 function questTick(now,dt,people){
  if(!questRun)return;
@@ -759,7 +833,7 @@ function steerSurround(q,dt,people,enemies,now){
   if(d<best){best=d;target=point;key=id;}
  };
  for(const p of people)if(testBotCombatAllowed(p)&&p.id!==q.owner&&(!TEST_BOT_IDS.includes(q.owner)||p.bot)&&!p.deadUntil&&!(p.immuneUntil>now)&&Array.isArray(p.pos)&&(p.bot?mode!=='players':mode!=='enemies'))consider('p:'+p.id,[p.pos[0],p.pos[1]-.60,p.pos[2]]);
- if(mode!=='players')for(const e of enemies)if(Array.isArray(e.pos)&&e.id!==q.owner&&!e.deadUntil&&!(Number.isFinite(e.hp)&&e.hp<=0))consider('e:'+e.id,[e.pos[0],e.type==='slime'?.55:1.05,e.pos[2]]);
+ if(mode!=='players')for(const e of enemies)if(Array.isArray(e.pos)&&e.id!==q.owner&&!e.deadUntil&&!(Number.isFinite(e.hp)&&e.hp<=0))consider('e:'+e.id,questEnemyCenter(e));
  if(locked){target=locked.point;key=locked.id;}
  q.surroundTarget=key;q.homingKey=key;
  if(!target){
@@ -920,7 +994,7 @@ function extraRoomRects(v){
  return [{x:-p,z:0,hx:.25,hz:h+.5,top},{x:p,z:0,hx:.25,hz:h+.5,top},{x:0,z:-p,hx:h+.5,hz:.25,top},{x:0,z:p,hx:h+.5,hz:.25,top}];
 }
 const EXTRA_ROOM_RECTS=new Map([6,7,8].map(v=>[v,extraRoomRects(v)]));
-function brRects(variant=world.variant){if(extraRoom(variant))return EXTRA_ROOM_RECTS.get(variant);if(variant===5)return testPartitionClosed()?TEST_RECTS.concat(TEST_PARTITION):TEST_RECTS;if(variant===0&&fusumaClosed)return outdoorRects.get(0).concat(FUSUMA);return outdoorRects.get(variant)||(variant===3?FUN_STATIC:BR_STATIC.concat(BR_FEATURES.map((f,i)=>f.positions[roomBits[i]])));}
+function brRects(variant=world.variant){if(extraRoom(variant))return variant===8?EXTRA_ROOM_RECTS.get(variant).concat(questRocks()):EXTRA_ROOM_RECTS.get(variant);if(variant===5)return testPartitionClosed()?TEST_RECTS.concat(TEST_PARTITION):TEST_RECTS;if(variant===0&&fusumaClosed)return outdoorRects.get(0).concat(FUSUMA);return outdoorRects.get(variant)||(variant===3?FUN_STATIC:BR_STATIC.concat(BR_FEATURES.map((f,i)=>f.positions[roomBits[i]])));}
 function roomActive(now){return [0,2,3,4,5,6,7,8].includes(world.variant)&&now>=world.startsAt+world.duration;}
 function brSpawn(p,people=[],now=Date.now(),random=Math.random){
  const rects=brRects(),death=p?.pos||[-3.5,1.65,-3.5],previous=p?.lastSpawn||death;
@@ -1177,7 +1251,7 @@ function steerRocket(q,dt,rects,people,enemies,now){
  }
  const candidates=[];
  for(const p of people)if(testBotCombatAllowed(p)&&p.id!==q.owner&&(!TEST_BOT_IDS.includes(q.owner)||p.bot)&&!p.deadUntil&&!(p.immuneUntil>now)&&effectPositionOK(p.pos,world.variant))candidates.push({key:'p:'+p.id,point:[p.pos[0],p.pos[1]-.60,p.pos[2]]});
- for(const e of enemies)if(Array.isArray(e.pos))candidates.push({key:'e:'+e.id,point:[e.pos[0],1.05,e.pos[2]]});
+ for(const e of enemies)if(Array.isArray(e.pos))candidates.push({key:'e:'+e.id,point:questEnemyCenter(e)});
  if(q.autoKey?.startsWith('s:'))for(const other of fireworks)if(!other.exploded&&other!==q&&other.owner!==q.owner&&q.autoKey==='s:'+other.id)candidates.push({key:q.autoKey,point:other.pos.slice(),velocity:other.vel.slice()});
  const distance=t=>brDistance(q.pos,t.point),visible=t=>brClear(q.pos,t.point,rects,.015);
  let target=q.autoKey?candidates.find(t=>t.key===q.autoKey&&visible(t)):null;
@@ -1376,7 +1450,7 @@ function advanceRocket(q,dt,rects,people,now,stepStart){
  const defensive=isDefenseRocket(q);
  if(!defensive){
   for(const p of people)if(world.variant!==7&&(world.variant!==8||q.questReflect===p.id)&&testBotCombatAllowed(p)&&!p.deadUntil&&p.id!==q.owner&&(!TEST_BOT_IDS.includes(q.owner)||p.bot))actor(p.pos,.30,p.immuneUntil<=now?p:null);
-   if(world.variant===8&&!q.questReflect)for(const e of questEnemies())actor([e.pos[0],e.type==='slime'?.78:1.65,e.pos[2]],e.type==='boss'?1.05:e.type==='slime'?.52:.48,e);
+   if(world.variant===8&&!q.questReflect)for(const e of questEnemies())actor([e.pos[0],(e.pos[1]||0)+(e.type==='slime'?.78:1.65),e.pos[2]],e.type==='boss'?1.20:e.type==='slime'?.52:.48,e);
   if(world.variant===3)for(const e of partygoers)actor([e.pos[0],1.95,e.pos[2]],.37,null);
  }else for(const other of nearbyShots(a,Math.hypot(...d)+Math.max(25,shotMaxSpeed)*dt+1)){
   if(other===q||!interceptionThreat(q.owner,other,now))continue;
@@ -2087,7 +2161,7 @@ function handleV2(s,res,route){
  const ts=stopFor(p.variant),affected=!!ts&&p.id!==ts.owner,frozen=affected&&stopRate(ts,now)===0;
  const previousSeen=p.seen,previousAvatar=JSON.stringify(p.avatar||null),ready=frozen?(travelReady(p,now)||(!p.ready&&p.travel.duration===0&&acceptTravelState(p,s,now))):acceptTravelState(p,s,now),variant=p.variant;
  const acceptPos=!frozen&&ready&&!p.deadUntil&&(s.life===undefined||s.life===p.life||!p.pos);
- if(acceptPos){if(extraRoom(variant)){const r=extraRoomSpec(variant),lim=r.half-.30;s={...s,pos:[Math.max(-lim,Math.min(lim,s.pos[0])),Math.max(1.65,Math.min(r.ceiling-.23,s.pos[1])),Math.max(-lim,Math.min(lim,s.pos[2]))]};}if(variant===5)s={...s,pos:[Math.max(-149.7,Math.min(149.7,s.pos[0])),Math.max(1.65,Math.min(TEST_CEILING-.23,s.pos[1])),Math.max(-149.7,Math.min(149.7,testPartitionClosed()?testPartitionZ(p.pos?.[2]??s.pos[2],s.pos[2]):s.pos[2]))]};const blocked=fusumaClosed&&variant===0&&!(p.flyEnabled&&s.fly)&&brRayRect(p.pos,s.pos,FUSUMA,.24)!==null;if(!blocked){if(!affected&&actorScale(p)<1&&p.pos){const real=Math.max(0,Math.min(1500,now-(p.last||now))),cap=.04+real*(p.blastUntil>now?.033:.017)*actorScale(p),d=s.pos.map((x,i)=>x-p.pos[i]),len=Math.hypot(...d);p.pos=len>cap?p.pos.map((x,i)=>x+d[i]*cap/len):s.pos;}else if(affected&&p.pos){const real=Math.max(0,Math.min(650,now-(p.last||now))),elapsed=Math.max(0,real-(lostTime(ts,now)-lostTime(ts,now-real))),cap=.20+elapsed*(p.blastUntil>now?.033:.018),d=s.pos.map((x,i)=>x-p.pos[i]),len=Math.hypot(...d);p.pos=len>cap?p.pos.map((x,i)=>x+d[i]*cap/len):s.pos;}else p.pos=s.pos;}p.yaw=s.yaw;p.pitch=s.pitch;}
+ if(acceptPos){if(extraRoom(variant)){const r=extraRoomSpec(variant),lim=r.half-.30;s={...s,pos:[Math.max(-lim,Math.min(lim,s.pos[0])),Math.max(1.65,Math.min(r.ceiling-.23,s.pos[1])),Math.max(-lim,Math.min(lim,s.pos[2]))]};}if(variant===5)s={...s,pos:[Math.max(-149.7,Math.min(149.7,s.pos[0])),Math.max(1.65,Math.min(TEST_CEILING-.23,s.pos[1])),Math.max(-149.7,Math.min(149.7,testPartitionClosed()?testPartitionZ(p.pos?.[2]??s.pos[2],s.pos[2]):s.pos[2]))]};const blocked=!(p.flyEnabled&&s.fly)&&(fusumaClosed&&variant===0&&brRayRect(p.pos,s.pos,FUSUMA,.24)!==null||variant===8&&questRocks().some(r=>Math.abs(s.pos[0]-r.x)<r.hx+.22&&Math.abs(s.pos[2]-r.z)<r.hz+.22&&s.pos[1]-1.65<r.top-.035));if(!blocked){if(!affected&&actorScale(p)<1&&p.pos){const real=Math.max(0,Math.min(1500,now-(p.last||now))),cap=.04+real*(p.blastUntil>now?.033:.017)*actorScale(p),d=s.pos.map((x,i)=>x-p.pos[i]),len=Math.hypot(...d);p.pos=len>cap?p.pos.map((x,i)=>x+d[i]*cap/len):s.pos;}else if(affected&&p.pos){const real=Math.max(0,Math.min(650,now-(p.last||now))),elapsed=Math.max(0,real-(lostTime(ts,now)-lostTime(ts,now-real))),cap=.20+elapsed*(p.blastUntil>now?.033:.018),d=s.pos.map((x,i)=>x-p.pos[i]),len=Math.hypot(...d);p.pos=len>cap?p.pos.map((x,i)=>x+d[i]*cap/len):s.pos;}else p.pos=s.pos;}p.yaw=s.yaw;p.pitch=s.pitch;}
  if(!frozen&&ready){
   p.seat=acceptShrineSeat(p,s,variant,variant);
   if(p.seat!==null){const q=shrineSeat(p.seat,variant);p.pos=[q.x,q.eye,q.z];}
