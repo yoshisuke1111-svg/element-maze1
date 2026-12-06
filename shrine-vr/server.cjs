@@ -219,8 +219,10 @@ function mothSlotPosition(e,i,now){
  const row=Math.floor(i/10),a=(i%10+row/3)*Math.PI/5+(now*.001*.48)%(Math.PI*2),r=2.45+row*.34;
  return [e.pos[0]+Math.cos(a)*r,e.pos[1]+.9+row*.45,e.pos[2]+Math.sin(a)*r];
 }
-function mothTakeSlot(e,now){
- const i=e.rocketReady.findIndex(t=>t<=now);if(i<0)return -1;
+function mothTakeSlot(e,now,target=null){
+ let i=e.rocketReady.findIndex(t=>t<=now);
+ if(target&&i>=0){let best=Infinity;for(let j=0;j<e.rocketReady.length;j++)if(e.rocketReady[j]<=now){const pos=mothSlotPosition(e,j,now),d=Math.hypot(...target.map((v,k)=>v-pos[k]));if(d<best&&brClear(pos,target,questRocks(),.035)){best=d;i=j;}}}
+ if(i<0)return -1;
  e.refillAt=Math.max(now,e.refillAt||now)+MOTH.refill;e.rocketReady[i]=e.refillAt;return i;
 }
 function mothLaunch(e,i,point,now,extra={}){
@@ -373,7 +375,7 @@ function questMothShotTick(space,s,dt,people,now){
  if(s.interceptId){
   const target=space.shots.find(q=>q.id===s.interceptId&&!q.destroyed&&!q.bossShot&&now<q.until);
   if(!target){return false;}
-  const a=s.pos,delta=target.pos.map((v,i)=>v-a[i]),n=Math.hypot(...delta)||1;s.vel=delta.map(v=>v/n*18);
+  const a=s.pos,delta=target.pos.map((v,i)=>v-a[i]),lead=rocketInterceptLead(delta,target.vel,18,.8),aim=delta.map((v,i)=>v+target.vel[i]*lead),n=Math.hypot(...aim)||1;s.vel=aim.map(v=>v/n*18);
   const d=s.vel.map(v=>v*dt),b=a.map((v,i)=>v+d[i]),wall=questRockHit(a,b,rocks);
   // Swept relative collision against the moving incoming projectile.
   const rv=target.vel.map((v,i)=>(v-s.vel[i])*dt),den=rv.reduce((sum,v)=>sum+v*v,0)||1;
@@ -493,7 +495,7 @@ function questBossTick(e,targets,now,dt){
  if(now>=e.interceptAt){
   const center=questEnemyCenter(e);
   const incoming=questRun.shots.filter(q=>!q.bossShot&&!q.destroyed&&!q.reflected&&!questRun.shots.some(r=>r.interceptId===q.id)).map(q=>({q,d:q.pos.map((v,i)=>v-center[i])})).filter(t=>Math.hypot(...t.d)<8&&t.d.reduce((sum,v,i)=>sum+v*t.q.vel[i],0)<0&&brClear(center,t.q.pos,questRocks(),.03)).sort((a,b)=>Math.hypot(...a.d)-Math.hypot(...b.d))[0];
-  if(incoming){const i=mothTakeSlot(e,now);if(i>=0){mothLaunch(e,i,incoming.q.pos,now,{interceptId:incoming.q.id});e.interceptAt=now+MOTH.interceptInterval;}}
+  if(incoming){const i=mothTakeSlot(e,now,incoming.q.pos);if(i>=0){const origin=mothSlotPosition(e,i,now),delta=incoming.q.pos.map((v,k)=>v-origin[k]),lead=rocketInterceptLead(delta,incoming.q.vel,18,.8);mothLaunch(e,i,incoming.q.pos.map((v,k)=>v+incoming.q.vel[k]*lead),now,{interceptId:incoming.q.id});e.interceptAt=now+MOTH.interceptInterval;}}
  }
  const eligible=targets.filter(q=>Math.hypot(q.pos[0]-e.pos[0],q.pos[2]-e.pos[2])<=32);
  if(e.windupAt&&now>=e.windupAt){
