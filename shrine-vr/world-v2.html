@@ -1759,12 +1759,12 @@ function roomTexture(type){
  const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;tex.wrapS=tex.wrapT=THREE.RepeatWrapping;return tex;
 }
 function makeChunks(raw,kind,surface=''){
- const groups=new Map(),step=9;
+ const groups=new Map(),step=surface==='quest'?20:9;
  for(let i=0;i<raw.length;i+=27){const x=(raw[i]+raw[i+9]+raw[i+18])/3,z=(raw[i+2]+raw[i+11]+raw[i+20])/3,cx=Math.floor(x/step)*step+step/2,cz=Math.floor(z/step)*step+step/2,key=cx+','+cz;let b=groups.get(key);if(!b){b={cx,cz,p:[],n:[],c:[],uv:[],shards:[]};groups.set(key,b);}
  const sy=(raw[i+1]+raw[i+10]+raw[i+19])/3,sx=Math.floor((x-cx)/1.55)*1.55+.775,sz=Math.floor((z-cz)/1.55)*1.55+.775,sh=Math.floor(sy/1.35)*1.35+.675;
- for(let k=i;k<i+27;k+=9){b.shards.push(sx,sh,sz);b.p.push(raw[k]-cx,raw[k+1],raw[k+2]-cz);b.n.push(raw[k+3],raw[k+4],raw[k+5]);b.c.push(linear(raw[k+6]),linear(raw[k+7]),linear(raw[k+8]));if(surface&&surface!=='lights'){const nx=Math.abs(raw[k+3]),ny=Math.abs(raw[k+4]),scale=surface==='ceiling'?1.05:surface.endsWith('walls')?.6:surface==='funfloor'?.8:2.2;let u=ny>.7?raw[k]:nx>.7?raw[k+2]:raw[k],v=ny>.7?raw[k+2]:raw[k+1];b.uv.push(u*scale,v*scale);}}}
- const params={vertexColors:true,side:THREE.DoubleSide};if(surface&&surface!=='lights')params.map=roomTexture(surface);
- const chunks=[],baseMat=surface==='lights'||kind===7||kind===8?new THREE.MeshBasicMaterial(params):new THREE.MeshLambertMaterial(params),mat=kind===7||kind===8?baseMat:fracturable(baseMat);materials.push(mat);
+ for(let k=i;k<i+27;k+=9){b.shards.push(sx,sh,sz);b.p.push(raw[k]-cx,raw[k+1],raw[k+2]-cz);b.n.push(raw[k+3],raw[k+4],raw[k+5]);const shade=surface==='quest'?Math.max(.56,Math.min(1.04,.77+.24*raw[k+4]-.11*raw[k+3]+.09*raw[k+5])):1;b.c.push(linear(raw[k+6])*shade,linear(raw[k+7])*shade,linear(raw[k+8])*shade);if(surface&&surface!=='lights'&&surface!=='quest'){const nx=Math.abs(raw[k+3]),ny=Math.abs(raw[k+4]),scale=surface==='ceiling'?1.05:surface.endsWith('walls')?.6:surface==='funfloor'?.8:2.2;let u=ny>.7?raw[k]:nx>.7?raw[k+2]:raw[k],v=ny>.7?raw[k+2]:raw[k+1];b.uv.push(u*scale,v*scale);}}}
+ const params={vertexColors:true,side:THREE.DoubleSide};if(surface&&surface!=='lights'&&surface!=='quest')params.map=roomTexture(surface);
+ const chunks=[],baseMat=surface==='lights'||surface==='quest'||kind===7||kind===8?new THREE.MeshBasicMaterial(params):new THREE.MeshLambertMaterial(params),mat=surface==='quest'?fracturable(baseMat):kind===7||kind===8?baseMat:fracturable(baseMat);materials.push(mat);
  for(const b of groups.values()){const geom=new THREE.BufferGeometry();geom.setAttribute('position',new THREE.Float32BufferAttribute(b.p,3));geom.setAttribute('normal',new THREE.Float32BufferAttribute(b.n,3));geom.setAttribute('color',new THREE.Float32BufferAttribute(b.c,3));geom.setAttribute('shardCenter',new THREE.Float32BufferAttribute(b.shards,3));if(b.uv.length)geom.setAttribute('uv',new THREE.Float32BufferAttribute(b.uv,2));geom.computeBoundingSphere();const mesh=new THREE.Mesh(geom,mat);mesh.position.set(b.cx,0,b.cz);worldRoot.add(mesh);chunks.push({mesh,x:b.cx,z:b.cz,r:Math.min(1,Math.hypot(b.cx,b.cz)/(kind>=3?76:95)),kind});}
  return chunks;
 }
@@ -2156,10 +2156,23 @@ const QUEST_ARENA_THEMES=[
 ];
 const HARD_ROCKS=[[-19,-12,3.2,2.8,5.6],[18,-3,3.1,3.5,4.8],[-11,15,3.7,2.7,4.5],[-5,-23,1.8,1.6,2.6],[13,18,2,1.7,2.8],[25,24,1.7,2,2.4],[-27,8,1.2,1.4,1.35],[4,6,1.1,1.3,1],[9,-17,1.4,1.1,1.45]];
 let questArenaTheme=1;
+let questSkyMesh=null;
+function questHardSky(show){
+ if(!scene||!THREE)return;
+ if(show&&!questSkyMesh){
+  const T=THREE,c=document.createElement('canvas');c.width=768;c.height=384;const ctx=c.getContext('2d'),rnd=questStaticRandom(94761);
+  const gradient=ctx.createLinearGradient(0,0,0,c.height);gradient.addColorStop(0,'#262a38');gradient.addColorStop(.34,'#3a3b48');gradient.addColorStop(.58,'#65636b');gradient.addColorStop(1,'#4b4c55');ctx.fillStyle=gradient;ctx.fillRect(0,0,c.width,c.height);
+  for(let i=0;i<180;i++){const x=rnd()*c.width,y=25+rnd()*225,rx=35+rnd()*110,ry=14+rnd()*34,dark=i%3!==0;for(const shift of [-c.width,0,c.width]){ctx.save();ctx.translate(x+shift,y);ctx.scale(rx,ry);const g=ctx.createRadialGradient(0,0,.06,0,0,1);g.addColorStop(0,dark?'rgba(23,26,38,0.40)':'rgba(143,142,151,0.28)');g.addColorStop(1,'rgba(60,60,70,0)');ctx.fillStyle=g;ctx.fillRect(-1,-1,2,2);ctx.restore();}}
+  const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;
+  questSkyMesh=new T.Mesh(new T.SphereGeometry(170,36,22),new T.MeshBasicMaterial({map:texture,side:T.BackSide,depthWrite:false,fog:false}));questSkyMesh.renderOrder=-1000;questSkyMesh.frustumCulled=false;scene.add(questSkyMesh);
+ }
+ if(questSkyMesh)questSkyMesh.visible=show;
+}
+
 function questSceneryLight(v,n=1){
  if(!scene||currentVariant!==v)return;
- const t=v===7?{sky:0xbfd7d4,fog:0xc4d4c6}:QUEST_ARENA_THEMES[(n===6?5:n)-1]||QUEST_ARENA_THEMES[0];
- scene.background.set(t.sky);scene.fog.color.set(t.fog);scene.fog.near=v===7?44:38;scene.fog.far=v===7?125:110;
+ const hard=v===8&&n===6,t=hard?{sky:0x43444f,fog:0x696a73}:v===7?{sky:0xbfd7d4,fog:0xc4d4c6}:QUEST_ARENA_THEMES[n-1]||QUEST_ARENA_THEMES[0];
+ scene.background.set(t.sky);scene.fog.color.set(t.fog);scene.fog.near=hard?35:v===7?55:45;scene.fog.far=hard?110:v===7?145:125;questHardSky(hard);
 }
 function questStaticRandom(seed){
  let s=seed>>>0;return ()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;};
@@ -2285,78 +2298,111 @@ function questStall(x,z,cloth,shade,kind){
  }
 }
 function questGrass(x,z,size,col,seed){for(let i=0;i<5;i++){const a=i*2.39996+seed,dx=Math.cos(a),dz=Math.sin(a),r=size*(.18+i*.055),bx=x+dx*r,bz=z+dz*r,w=size*.08;tri([bx-dz*w,.025,bz+dx*w],[bx+dz*w,.025,bz-dx*w],[bx+dx*size*.33,.025+size*(.65+i*.08),bz+dz*size*.33],col);}}
-function questBuildCamp(){
- const rnd=questStaticRandom(671902);
- box(0,-.12,0,120,.24,120,'#748551');
- // A clearing, with branching paths from the spawn to all four facilities.
- disk(0,38,24,19,'#a69a73',.012,42);
- disk(0,44,4.6,11,'#c3af87',.018,24);
- disk(0,42,17.5,3.3,'#baa581',.021,30);
- disk(0,34,6.0,8.3,'#b9a77d',.022,26);
- for(let i=0;i<60;i++){
-  const x=(rnd()-.5)*35,z=26+rnd()*25;
-  if((Math.abs(x)<3.4||Math.abs(z-42)<2.2)&&rnd()<.76){
-   const w=.31+rnd()*.45;disk(x,z,w,w*.60,['#c9b998','#ad9d7e','#ddd0ad'][i%3],.026,7);
+function questFacilityRects(){
+ const result=[],add=(x,z,hx,hz,top)=>result.push({x,z,hx,hz,top,bottom:0});
+ for(const [,x,z,w,d,wall] of QUEST_FACILITIES){
+  const front=z+1.6,back=front-d,mid=(front+back)/2;
+  for(const side of [-1,1]){
+   add(x+side*(w/2-.17),mid,.17,d/2,wall);
+   const width=(w-3.6)/2;add(x+side*(1.8+width/2),front,width/2,.17,wall);
   }
+  add(x,back,w/2,.17,wall);
+  add(x,z-.65,Math.min(2.6,w*.29),.47,1.12);
  }
- for(let i=0;i<115;i++){
-  const x=(rnd()-.5)*112,z=(rnd()-.5)*112;
-  if(Math.hypot(x/26,(z-38)/20)<1.0)continue;
-  disk(x,z,1.1+rnd()*3,1.0+rnd()*2.6,['#647745','#83925d','#6b7e4d'][i%3],.014+(i%4)*.001,9);
- }
- for(let i=0;i<160;i++){const x=(rnd()-.5)*54,z=16+rnd()*42;if(Math.abs(x)<4.8||Math.abs(z-42)<3.1||Math.hypot(x+12,z-40)<4||Math.hypot(x-12,z-40)<4||Math.hypot(x,z-29)<4)continue;questGrass(x,z,.22+rnd()*.44,['#566e42','#8a995d','#a0a572'][i%3],i);if(i%9===0)questStone(x+.35,.015,z,.18+rnd()*.21,'#8b8c79',i);}
- for(const [x,z] of [[-9,50],[9,50],[-19,35],[19,35],[-10,19],[10,19]]){questPine(x,z,3.8,'#405e42','#6b8650');block(x,z,.22,.22,4);}
- questStall(0,40,'#b78b4c','#806137','accept');
- questStall(-12,40,'#6c8462','#48664e','shop');
- questStall(12,40,'#a5684b','#734833','forge');
- questStall(0,29,'#67858b','#486775','train');
- questTent(-15,29,4.4,4.6,2.8,'#b5a273','#95835b');block(-15,28,2.15,1.8,2.8);
- questTent(15,28,4.5,4.8,2.8,'#84946a','#61784f');block(15,27.2,2.2,1.8,2.8);
- questTent(-7,21,4.6,4,2.7,'#aa8366','#86634d');block(-7,20.6,2.3,1.7,2.7);
- // Shared rest area is out of the centre walking route.
- const fx=-7,fz=33;
- disk(fx,fz,2.8,2.4,'#9b886b',.029,24);disk(fx,fz,.95,.92,'#5e4d40',.034,18);
- for(let i=0;i<12;i++){const a=i*Math.PI/6;questStone(fx+Math.cos(a)*.90,.018,fz+Math.sin(a)*.90,.25,'#87837a',a);}
- tube([fx-.57,.16,fz-.37],[fx+.57,.20,fz+.37],.16,.15,'#674330',7);
- tube([fx-.57,.20,fz+.37],[fx+.57,.16,fz-.37],.16,.15,'#674330',7);
- // Small faceted flame: simple vertex colours, no transparent particle effect.
- for(let i=0;i<7;i++){
-  const a=i*2*Math.PI/7,dx=Math.cos(a),dz=Math.sin(a),h=.77+(i%3)*.18;
-  tri([fx+dx*.44,.24,fz+dz*.44],[fx+Math.cos(a+.9)*.44,.24,fz+Math.sin(a+.9)*.44],[fx+dx*.11,h,fz+dz*.11],'#e28b37');
-  tri([fx+dx*.25,.26,fz+dz*.25],[fx+Math.cos(a+.9)*.25,.26,fz+Math.sin(a+.9)*.25],[fx,.70,fz],'#ffd478');
- }
- block(fx,fz,1.05,1.05,.9);
- for(const [dx,dz,ang] of [[0,2.05,0],[0,-2.05,0],[-2.25,0,Math.PI/2]]){
-  box(fx+dx,.44,fz+dz,1.65,.18,.43,'#8f704a',ang);
-  for(const t of [-.61,.61])box(fx+dx+Math.cos(ang)*t,.21,fz+dz-Math.sin(ang)*t,.18,.36,.32,'#6b5038',ang);
- }
- for(const [x,z] of [[-5,47],[5,47],[-5,36],[5,36],[-18,40],[18,40],[-5,25],[5,25]])questLantern(x,z);
- questCrate(8,28,.75);questCrate(9,28,.7);questCrate(8,28,.53,.75);questBarrel(10,28,.45,.90);
- // Low perimeter fence instead of the previous solid grey room walls.
- for(const side of [-1,1]){
-  for(let t=-54;t<=54;t+=6){
-   box(side*57,.64,t,.18,1.28,.18,'#715d41');box(t,.64,side*57,.18,1.28,.18,'#715d41');
-   if(t<54)for(const y of [.42,.94]){
-    box(side*57,y,t+3,.13,.13,6,'#8c7550');box(t+3,y,side*57,6,.13,.13,'#8c7550');
-   }
-  }
-  block(side*60.25,0,.25,60.5,18);block(0,side*60.25,60.5,.25,18);
- }
- for(let i=0;i<54;i++){
-  const a=i*2*Math.PI/54,r=37+rnd()*19;
-  const x=Math.cos(a)*r,z=10+Math.sin(a)*r*.82;
-  if(Math.abs(x)>55||Math.abs(z)>55||Math.hypot(x/23,(z-38)/16)<1.25)continue;
-  const h=3.1+rnd()*4.7;questPine(x,z,h,['#405e42','#4b6a47','#516e48'][i%3],'#5d7950');block(x,z,h*.055,h*.055,h);
-  if(i%3===0)questStone(x+1.3,.01,z-.7,.6+rnd()*.7,'#888b78',a);
- }
- for(let i=0;i<28;i++){
-  const a=i*2*Math.PI/28,r=62+rnd()*8,x=Math.cos(a)*r,z=Math.sin(a)*r;
-  questPine(x,z,5+rnd()*4,'#4c6954','#587660');
+ return result;
+}
+function questOuterTerrain(half,extent,hard=false){
+ const height=(x,z)=>{const distance=Math.max(Math.abs(x),Math.abs(z))-half;if(distance<=0)return 0;const f=Math.min(1,distance/45);return f*(5+8*Math.sin(x*.046+z*.017)**2+9*Math.sin(z*.041-x*.021)**2)+Math.max(0,distance-38)*.095;};
+ const step=20,colors=hard?['#343840','#3e4148','#494b50','#383c44']:['#687e51','#73875a','#587247','#7a8a5a'];
+ for(let x=-extent;x<extent;x+=step)for(let z=-extent;z<extent;z+=step){
+  if(x>=-half&&x+step<=half&&z>=-half&&z+step<=half)continue;
+  const a=[x,height(x,z)-.02,z],b=[x+step,height(x+step,z)-.02,z],c=[x+step,height(x+step,z+step)-.02,z+step],d=[x,height(x,z+step)-.02,z+step];
+  const k=Math.abs(Math.floor(x/step)*31+Math.floor(z/step)*17)%colors.length;tri(a,b,c,colors[k]);tri(a,c,d,colors[(k+1)%colors.length]);
  }
 }
+function questTileGround(half,col){
+ for(let x=-half;x<half;x+=10)for(let z=-half;z<half;z+=10)box(x+5,-.12,z+5,10,.24,10,col);
+}
+function questFacility(f){
+ const [key,x,z,w,d,wall]=f,front=z+1.6,back=front-d,mid=(front+back)/2,hw=w/2;
+ const theme={accept:['#c2ad83','#624833','#514b49','#967b52'],shop:['#b9bd9e','#53674f','#344e45','#9a8056'],forge:['#85827e','#59473c','#4c4442','#ae8860'],train:['#d4c3a0','#674d3b','#535b60','#9c8563']}[key], [plaster,wood,roof,trim]=theme;
+ const B=(px,y,pz,sx,sy,sz,col,ang=0)=>box(px,y,pz,sx,sy,sz,col,ang);
+ B(x,.075,mid,w+.35,.15,d+.35,'#77776b');
+ for(const side of [-1,1]){
+  B(x+side*(hw-.17),wall/2,mid,.34,wall,d,plaster);
+  const width=(w-3.6)/2;B(x+side*(1.8+width/2),wall/2,front,width,wall,.34,plaster);
+  for(const zz of [back,mid,front])B(x+side*hw,wall/2,zz,.24,wall,.24,wood);
+  B(x+side*1.8,wall*.5,front,.23,wall,.24,wood);
+  for(const dx of [side*(hw-1.25),side*(hw-2.65)]){
+   B(x+dx,wall*.56,front+.185,.85,1.30,.055,wood);
+   B(x+dx,wall*.56,front+.22,.69,1.09,.035,'#c4b891');
+   for(const v of [-.22,0,.22])B(x+dx+v,wall*.56,front+.25,.045,1.10,.025,wood);
+   B(x+dx,wall*.56,front+.25,.74,.045,.025,wood);
+  }
+ }
+ B(x,wall/2,back,w,wall,.34,plaster);
+ B(x,wall-.22,front,w+.12,.45,.28,wood);
+ B(x,wall-.4,front+.20,5.3,.98,.25,wood);
+ const eave=wall+.11,ridge=wall+(key==='accept'?2.4:key==='train'?2.05:1.7),xl=x-hw-.75,xr=x+hw+.75,zf=front+.77,zb=back-.72;
+ quad([xl,eave,zf],[xr,eave,zf],[xr,ridge,mid],[xl,ridge,mid],roof);
+ quad([xl,ridge,mid],[xr,ridge,mid],[xr,eave,zb],[xl,eave,zb],roof);
+ for(const xx of [xl,xr])tri([xx,eave,zb],[xx,eave,zf],[xx,ridge,mid],wood);
+ B(x,ridge,mid,w+1.7,.17,.22,wood);B(x,eave,zf,w+1.6,.19,.28,wood);B(x,eave,zb,w+1.6,.19,.28,wood);
+ for(let j=0;j<=Math.ceil(w/.8);j++){
+  const xx=xl+j*(xr-xl)/Math.ceil(w/.8);
+  tube([xx,eave+.035,zf],[xx,ridge+.035,mid],.027,.027,trim,5);tube([xx,ridge+.035,mid],[xx,eave+.035,zb],.027,.027,trim,5);
+ }
+ if(key==='accept'||key==='train'){
+  for(const side of [-1,1]){B(x+side*2.7,1.62,front+1.45,.23,3.24,.24,wood);B(x+side*2.7,.18,front+1.45,.42,.36,.42,'#79776a');}
+  quad([x-3.1,3.20,front+1.8],[x+3.1,3.20,front+1.8],[x+3.1,3.70,front-.18],[x-3.1,3.70,front-.18],roof);
+ }
+ const cw=Math.min(5.2,w*.58);
+ B(x,.51,z-.65,cw,.90,.88,wood);B(x,1.04,z-.65,cw+.12,.16,.94,trim);
+ for(let j=0;j<Math.floor(cw/.65);j++)B(x-cw/2+.32+j*.65,.52,z-.17,.035,.81,.035,trim);
+ if(key==='accept'){
+  B(x,1.15,z-.55,1.2,.05,.65,'#d8c69a');
+  for(let i=0;i<5;i++)B(x-.39,1.183,z-.80+i*.12,.66,.018,.024,'#806a4f');
+  for(const side of [-1,1]){B(x+side*4.0,2.05,back+.23,2.2,2.7,.12,wood);for(let j=0;j<4;j++)B(x+side*4.0,1.1+j*.55,back+.32,1.85,.31,.03,'#d7bc81');}
+  questCrate(x-4.6,front+1,.8);questLantern(x+4.8,front+1.5,3.2);
+ }else if(key==='shop'){
+  for(let i=0;i<9;i++){const px=x-1.8+i*.45,py=1.12,col=['#a74b5f','#519b83','#c89849'][i%3];tube([px,py,z-.55],[px,py+.25,z-.55],.115,.11,col,8);tube([px,py+.25,z-.55],[px,py+.37,z-.55],.11,.045,col,8);B(px,py+.37,z-.55,.11,.09,.11,'#b99765');}
+  for(const side of [-1,1]){B(x+side*3.1,1.5,back+.5,1.15,3,.5,wood);for(let j=0;j<4;j++)B(x+side*3.1,.45+j*.72,back+.8,1.25,.09,.7,trim);}
+  questCrate(x-3.6,front+1.4,.9);questBarrel(x+3.7,front+1.4,.46,1);
+ }else if(key==='forge'){
+  const fx=x+3.65,fz=z-.1;B(fx,.95,fz,1.8,1.9,1.5,'#605c59');B(fx,.72,fz+.77,1.1,.8,.05,'#332b28');B(fx,.60,fz+.80,.85,.35,.035,'#f39a39');B(fx,.67,fz+.83,.49,.23,.025,'#ffe2a0');
+  B(fx,wall+1,back+1.4,.95,wall+2,.95,'#69605b');
+  B(x-1.2,1.27,z-.65,.40,.28,.42,'#55585b');B(x-1.2,1.43,z-.65,.98,.16,.44,'#9ca0a0');
+  for(let j=0;j<4;j++){const xx=x-3.7+j*.65;B(xx,1.9,back+.24,.075,1.4,.10,'#b9c8cb');B(xx,1.18,back+.24,.22,.085,.15,'#a88352');B(xx,1.02,back+.24,.065,.27,.10,'#5b4934');}
+  questBarrel(x+4.1,front+1.7,.46,1);
+ }else{
+  for(const side of [-1,1])for(let j=0;j<2;j++){const xx=x+side*(3.35+j*1.6),zz=z-1.8;tube([xx,0,zz],[xx,1.55,zz],.11,.10,wood,8);tube([xx-.48,1.22,zz],[xx+.48,1.22,zz],.09,.09,wood,8);tube([xx,1.55,zz],[xx,1.95,zz],.24,.19,'#bd9b6a',9);}
+  for(let j=0;j<4;j++)B(x-.8+j*.42,1.13,z-.65,.32,.08,.43,['#8e583e','#546b80','#6b7650','#85594a'][j]);
+ }
+}
+function questBuildCamp(){
+ const rnd=questStaticRandom(671902);
+ questTileGround(60,'#748551');questOuterTerrain(60,160,false);
+ disk(0,36,36,28,'#a69a73',.012,48);box(0,.014,0,6,.028,106,'#c3af87');
+ for(const [,x,z] of QUEST_FACILITIES){const dx=x,dz=z+4-34,len=Math.hypot(dx,dz);if(len>1)box(x/2,.024,(z+4+34)/2,3.7,.025,len,'#b7a47d',Math.atan2(dx,dz));}
+ disk(0,34,8.6,8.6,'#bca981',.039,32);
+ for(let i=0;i<24;i++){const a=i*2*Math.PI/24;disk(Math.cos(a)*8,34+Math.sin(a)*8,.23,.23,'#817c66',.043,7);}
+ for(const f of QUEST_FACILITIES)questFacility(f);
+ for(const r of questFacilityRects())block(r.x,r.z,r.hx,r.hz,r.top);
+ for(let i=0;i<130;i++){
+  const x=(rnd()-.5)*112,z=(rnd()-.5)*112;
+  if(Math.abs(x)<5||QUEST_FACILITIES.some(([,fx,fz,w,d])=>Math.abs(x-fx)<w/2+4&&z>fz-d-4&&z<fz+6)||Math.hypot(x,z-34)<11)continue;
+  disk(x,z,1+rnd()*2.5,1+rnd()*1.5,['#647745','#83925d','#6b7e4d'][i%3],.015,10);
+  if(i%2===0)questGrass(x,z,.3+rnd()*.5,'#637848',i);
+  if(i%7===0){questPine(x,z,3.2+rnd()*4,'#435e40','#698657');block(x,z,.22,.22,4);}
+ }
+ for(const [x,z] of [[-6,49],[6,49],[-6,40],[6,40],[-6,24],[6,24],[-12,34],[12,34],[-14,12],[14,12],[-8,3],[8,3]])questLantern(x,z,2.8);
+ for(const side of [-1,1])for(let t=-52;t<=52;t+=6){box(side*57,.65,t,.18,1.3,.18,'#715d41');box(t,.65,side*57,.18,1.3,.18,'#715d41');if(t<52)for(const y of [.42,.94]){box(side*57,y,t+3,.12,.13,6,'#8c7550');box(t+3,y,side*57,6,.13,.12,'#8c7550');}}
+ for(const side of [-1,1]){block(side*60.25,0,.25,60.5,18);block(0,side*60.25,60.5,.25,18);}
+ for(let i=0;i<44;i++){const a=i*Math.PI*2/44,r=(62+rnd()*18)/Math.max(Math.abs(Math.cos(a)),Math.abs(Math.sin(a)));questPine(Math.cos(a)*r,Math.sin(a)*r,6+rnd()*8,'#405943','#5b7250');}
+}
 function questBuildArena(n){
- const t=QUEST_ARENA_THEMES[n-1]||QUEST_ARENA_THEMES[0],rnd=questStaticRandom(99231+n*23);
- box(0,-.12,0,80,.24,80,t.ground);
+ const hard=n===6,t=hard?{ground:'#4a484d',patch:'#555057',edge:'#393b42',rock:'#65636b'}:QUEST_ARENA_THEMES[n-1]||QUEST_ARENA_THEMES[0],rnd=questStaticRandom(99231+n*23);
+ questTileGround(40,t.ground);questOuterTerrain(40,140,hard);
  // Flat colour patches do not alter the existing server collision or combat.
  for(let i=0;i<100;i++){
   const x=(rnd()-.5)*74,z=(rnd()-.5)*74,r=1+rnd()*4.6;
@@ -2378,7 +2424,7 @@ function questBuildArena(n){
    questGem(x,z,2.3+rnd()*3.4,n===3?'#65a1bd':'#70a9ab',n===3?'#aed8e2':'#bbd7ce',a);
    questGem(x+dx*1.4,z+dz*1.4,1.2+rnd()*1.5,'#568da9','#8fc3d1',a+1);
   }
-  if((n===2||n===5)&&i%3===0){
+  if((n===2||n===5||hard)&&i%3===0){
    const h=1.7+rnd()*3.8;
    box(x,.22,z,1.65,.44,1.65,t.edge);
    box(x,h/2+.42,z,.82,h,.82,t.rock,a);
@@ -2386,7 +2432,11 @@ function questBuildArena(n){
    if(i%2===0)box(x,h+.55,z,1.14,.24,1.14,t.patch,a);
   }
  }
- // Perimeter ridges screen the edge of the world, but no ceiling or heavy shader.
+ if(hard){
+  for(let i=0;i<38;i++){let x=(rnd()-.5)*70,z=(rnd()-.5)*70;if(Math.hypot(x,z-25)<5)continue;for(let j=0;j<4;j++){const dx=(rnd()-.5)*3,dz=(rnd()-.5)*3;tri([x,.046,z],[x+dx,.046,z+dz],[x+dx+.12,.046,z+dz-.09],'#2d3037');x+=dx;z+=dz;}}
+  for(let i=0;i<24;i++){const a=i*Math.PI/12,r=(45+rnd()*12)/Math.max(Math.abs(Math.cos(a)),Math.abs(Math.sin(a))),x=Math.cos(a)*r,z=Math.sin(a)*r,hh=5+rnd()*8;tube([x,0,z],[x+.25,hh,z+.3],.32,.12,'#373237',7);for(let j=0;j<3;j++)tube([x,hh*(.43+j*.15),z],[x+Math.cos(a+j*2)*2.2,hh*(.62+j*.14),z+Math.sin(a+j*2)*2.2],.12,.025,'#3c3439',5);}
+ }
+ // Perimeter ridges screen the edge of the world.
  for(let i=0;i<20;i++){
   const a=i*2*Math.PI/20,dx=Math.cos(a),dz=Math.sin(a),r=(45+rnd()*5)/Math.max(Math.abs(dx),Math.abs(dz));
   questStone(dx*r,-.2,dz*r,5+rnd()*4,t.edge,a);
@@ -2396,7 +2446,7 @@ function buildQuestLandscape(v,n=1){
  const saved={data,solids,roofSurfaces};data=[];solids=[];roofSurfaces=[];
  try{
   if(v===7)questBuildCamp();else {
-   questBuildArena(n===6?5:n);
+   questBuildArena(n);
    if(n===6)for(const [x,z,hx,hz,top] of HARD_ROCKS){
     const base=[[x-hx,0,z-hz],[x+hx,0,z-hz],[x+hx,0,z+hz],[x-hx,0,z+hz]],waist=base.map(([px,_,pz],i)=>[px,top*.78+(i%2)*top*.035,pz]);
     const crown=base.map(([px,_,pz],i)=>[x+(px-x)*.72,top*(i===1?.96:1),z+(pz-z)*.72]);
@@ -2406,18 +2456,13 @@ function buildQuestLandscape(v,n=1){
     block(x,z,hx,hz,top);
    }
   }
-  const T=THREE,p=new Float32Array(data.length/3),col=new Float32Array(data.length/3);
-  for(let i=0,j=0;i<data.length;i+=9,j+=3){
-   p[j]=data[i];p[j+1]=data[i+1];p[j+2]=data[i+2];
-   // Bake a simple directional shade into colours, without dynamic lighting cost.
-   const light=Math.max(.56,Math.min(1.04,.77+.24*data[i+4]-.11*data[i+3]+.09*data[i+5]));
-   for(let k=0;k<3;k++)col[j+k]=linear(data[i+6+k])*light;
-  }
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('color',new T.BufferAttribute(col,3));g.computeBoundingSphere();
-  const old=variantChunks[v][0];
-  if(old){old.mesh.geometry.dispose();old.mesh.geometry=g;}
-  else{const m=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}));m.frustumCulled=false;worldRoot.add(m);variantChunks[v]=[{mesh:m,x:0,z:0,r:0,kind:v+1}].concat(makeMapPortals(v));}
-  extraSolids[v]=solids.slice();extraRoofs[v]=[];extraRoomsBuilt.add(v);
+  const old=variantChunks[v]||[],portals=old.filter(c=>c.questGate),mats=new Set();
+   for(const c of old)if(!c.questGate){c.mesh.removeFromParent();c.mesh.geometry.dispose();mats.add(c.mesh.material);}
+   for(const m of mats){m.dispose();const i=materials.indexOf(m);if(i>=0)materials.splice(i,1);}
+   const gates=portals.length?portals:makeMapPortals(v).map(c=>({...c,questGate:true}));
+   variantChunks[v]=makeChunks(data,v+1,'quest').concat(gates);
+   for(const c of variantChunks[v])chunkPose(c,1,currentVariant===v);
+   extraSolids[v]=solids.slice();extraRoofs[v]=[];extraRoomsBuilt.add(v);
  }finally{data=saved.data;solids=saved.solids;roofSurfaces=saved.roofSurfaces;}
  // In this open arena only decorative geometry changes; collision stays fixed.
  if(currentVariant===v)solids=extraSolids[v].slice();
@@ -2469,7 +2514,7 @@ function setVariant(v){
  if(next!==currentVariant&&localSeat!==null)leaveSeat();
  if(next!==currentVariant){scaleQueued=null;scaleInFlight=null;scalePending=false;scaleRequestId++;testBotInfo=null;testBotStamp=0;testBotPanelOpen=false;feedNonce=0;pondFeedKey='';pondFeedState={at:0,x:25,z:19,start:0};bellSeen=0;bellSeenSeq=-1;bellAt=0;voiceClearLinks();}
  if(next!==currentVariant)closeQuestMenu();currentVariant=next;document.body.classList.toggle('questWorld',next===7||next===8);updateTestPartition();if(next!==6)disposeGallery();if(next!==7&&next!==8)disposeQuestVisuals();updateMapGuide();solids=next===2?roomColliders():next>=3?extraSolids[next].slice():commonSolids.concat(extraSolids[next]);document.body.classList.toggle('backrooms',combatRoom(next));roofSurfaces=next>=2?[]:commonRoofs.concat(extraRoofs[next]);
- if(next!==4)restoreTwilightLighting();
+ if(next!==4)restoreTwilightLighting();if(next!==8)questHardSky(false);
  if(scene){const indoors=indoor(next);scene.background.set(next===3?0x9a8267:indoors?0x736c49:0xb8d1d5);scene.fog.color.set(next===3?0xc4ad87:indoors?0xb2a67c:0xb8d1d5);scene.fog.near=next===3?26:indoors?20:54;scene.fog.far=next===3?65:indoors?58:154;if(next===5){scene.background.set(0x9cabb5);scene.fog.color.set(0xaab5be);scene.fog.near=95;scene.fog.far=190;}else if(next===6){scene.background.set(0xdde5eb);scene.fog.color.set(0xdde5eb);scene.fog.near=45;scene.fog.far=105;}else if(next===7||next===8)questSceneryLight(next,questArenaTheme);}
  if(changedSpace){noclip=false;deadUntil=0;throwAt=0;fireCooldown=0;fireQueue=[];stop();clearRoomEffects();resetPosition();}
 }
@@ -3175,7 +3220,8 @@ function updateGallery(dt){
 
 const QUEST_NAMES=['スライム','眼球','結晶'],EASY_QUESTS=[[10,0,0],[0,10,0],[0,0,10],[3,5,5],[6,6,6]];
 const questObjects=new Map(),questShots=new Map(),questBoards=[];
-const Q_STATIONS=[['accept',0,40,'討伐依頼','#79532f'],['shop',-12,40,'売買・回復','#45604a'],['forge',12,40,'武器強化','#754936'],['train',0,29,'経験値振分','#46616a']];
+const QUEST_FACILITIES=[["accept",0,15,13,10,4.6,"討伐ギルド","#79532f"],["shop",-22,34,9,7,3.8,"商店・薬屋","#45604a"],["forge",22,28,11,8,4.1,"鍛冶工房","#754936"],["train",-20,3,14,10,4.4,"訓練道場","#46616a"]];
+const Q_STATIONS=QUEST_FACILITIES.map(([key,x,z,w,d,wall,name,color])=>[key,x,z,name,color]);
 const Q_WEAPONS={sword:['剣',5],bow:['弓',8],magic:['魔法',10]},Q_STATS={attack:'攻撃力',defense:'防御力',speed:'攻撃速度'};
 let questInfo=null,questRpg=null,questBoard=null,questPending=false,questMessage='',questMenuKey='',questHeld=null,questHeldKind='',questVisualFault=false,questOpenMode='',questDifficulty='',questSelected=0,questCompletionSeen=false;
 function buildQuestControls(){
@@ -3287,7 +3333,7 @@ function buildQuestBoards(){
  if(questBoards.length||!THREE||!scene)return;
  for(const [,x,z,name,color] of Q_STATIONS){
   const c=document.createElement('canvas');c.width=512;c.height=96;const ctx=c.getContext('2d');if(!ctx)continue;ctx.fillStyle=color;ctx.fillRect(0,0,512,96);ctx.strokeStyle='#d7b984';ctx.lineWidth=3;ctx.strokeRect(8,8,496,80);ctx.fillStyle='#e4c790';for(const x of [20,492])for(const y of [20,76]){ctx.beginPath();ctx.arc(x,y,3.5,0,Math.PI*2);ctx.fill();}ctx.fillStyle='#fff5d9';ctx.font='bold 46px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(name,256,50);const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
-  const m=new THREE.Mesh(new THREE.PlaneGeometry(4.8,.84),new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide}));m.position.set(x,2.5,z-.345);scene.add(m);questBoards.push(m);
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(4.8,.84),new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide}));const facility=QUEST_FACILITIES.find(f=>f[1]===x&&f[2]===z);m.position.set(x,(facility?.[5]||4)-.40,z+1.81);scene.add(m);questBoards.push(m);
  }
 }
 function clearQuestShots(){for(const o of questShots.values())disposeQuestGroup(o.root);questShots.clear();}
@@ -3829,8 +3875,8 @@ function updateQuest(dt){
  if(questOpenMode)renderQuestMenu();
  if(questBagOpen&&(!ready||fortuneOpen))closeQuestBag();if(questBagOpen)updateQuestBag();
  updateQuestActions(reception,arena,ready&&!fortuneOpen);updateQuestHealGlow();
- if(!reception&&questBoards.length)disposeQuestBoards();
- if(reception&&!questBoards.length)buildQuestBoards();
+ if((!reception||transitioning)&&questBoards.length)disposeQuestBoards();
+ if(reception&&!transitioning&&!questBoards.length)buildQuestBoards();
  if(arena&&questInfo){if(questInfo.completed&&!questCompletionSeen){questCompletionSeen=true;say('依頼達成　報酬 '+(questInfo.reward??questInfo.number+10)+' G');}else if(!questInfo.completed)questCompletionSeen=false;}
  if(!arena){questCompletionSeen=false;if(questObjects.size)clearQuestEnemies();if(reception){updateQuestShots(dt);updateQuestImpact();}else if(questShots.size)clearQuestShots();updateQuestHeld();updateQuestAvatarGear(local);updateQuestRocket(local);for(const e of peers.values()){updateQuestAvatarGear(e);updateQuestRocket(e);}return;}
  updateQuestShots(dt);updateQuestImpact();updateQuestHeld();updateQuestAvatarGear(local);updateQuestRocket(local);for(const e of peers.values()){updateQuestAvatarGear(e);updateQuestRocket(e);}

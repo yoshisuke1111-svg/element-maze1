@@ -245,7 +245,22 @@ function mothLaunch(e,i,point,now,extra={}){
 }
 const QUEST_EXP={slime:1,eye:2,crystal:3,boss:HARD_QUEST.exp};
 const QUEST_WEAPONS={sword:{price:5,damage:25,delay:650,range:2.55},bow:{price:8,damage:30,delay:900,range:32},magic:{price:10,damage:38,delay:1200,range:25}};
-const QUEST_STATIONS={accept:[0,40],shop:[-12,40],forge:[12,40],train:[0,29]};
+const QUEST_FACILITIES=[["accept",0,15,13,10,4.6,"討伐ギルド","#79532f"],["shop",-22,34,9,7,3.8,"商店・薬屋","#45604a"],["forge",22,28,11,8,4.1,"鍛冶工房","#754936"],["train",-20,3,14,10,4.4,"訓練道場","#46616a"]];
+const QUEST_STATIONS=Object.fromEntries(QUEST_FACILITIES.map(([key,x,z])=>[key,[x,z]]));
+function questFacilityRects(){
+ const result=[],add=(x,z,hx,hz,top)=>result.push({x,z,hx,hz,top,bottom:0});
+ for(const [,x,z,w,d,wall] of QUEST_FACILITIES){
+  const front=z+1.6,back=front-d,mid=(front+back)/2;
+  for(const side of [-1,1]){
+   add(x+side*(w/2-.17),mid,.17,d/2,wall);
+   const width=(w-3.6)/2;add(x+side*(1.8+width/2),front,width/2,.17,wall);
+  }
+  add(x,back,w/2,.17,wall);
+  add(x,z-.65,Math.min(2.6,w*.29),.47,1.12);
+ }
+ return result;
+}
+const QUEST_CAMP_RECTS=questFacilityRects();
 let questRun=null,questSequence=0,questShotSeq=0,questFxSeq=0;
 const questCamp={shots:[],fx:[]};const QUEST_ROCKET={price:100,damage:40,range:32,refill:3000};
 function questShotSpace(v){return v===7?questCamp:v===8?questRun:null;}
@@ -1040,7 +1055,7 @@ function extraRoomRects(v){
  return [{x:-p,z:0,hx:.25,hz:h+.5,top},{x:p,z:0,hx:.25,hz:h+.5,top},{x:0,z:-p,hx:h+.5,hz:.25,top},{x:0,z:p,hx:h+.5,hz:.25,top}];
 }
 const EXTRA_ROOM_RECTS=new Map([6,7,8].map(v=>[v,extraRoomRects(v)]));
-function brRects(variant=world.variant){if(extraRoom(variant))return variant===8?EXTRA_ROOM_RECTS.get(variant).concat(questRocks()):EXTRA_ROOM_RECTS.get(variant);if(variant===5)return testPartitionClosed()?TEST_RECTS.concat(TEST_PARTITION):TEST_RECTS;if(variant===0&&fusumaClosed)return outdoorRects.get(0).concat(FUSUMA);return outdoorRects.get(variant)||(variant===3?FUN_STATIC:BR_STATIC.concat(BR_FEATURES.map((f,i)=>f.positions[roomBits[i]])));}
+function brRects(variant=world.variant){if(extraRoom(variant))return variant===8?EXTRA_ROOM_RECTS.get(variant).concat(questRocks()):variant===7?EXTRA_ROOM_RECTS.get(variant).concat(QUEST_CAMP_RECTS):EXTRA_ROOM_RECTS.get(variant);if(variant===5)return testPartitionClosed()?TEST_RECTS.concat(TEST_PARTITION):TEST_RECTS;if(variant===0&&fusumaClosed)return outdoorRects.get(0).concat(FUSUMA);return outdoorRects.get(variant)||(variant===3?FUN_STATIC:BR_STATIC.concat(BR_FEATURES.map((f,i)=>f.positions[roomBits[i]])));}
 function roomActive(now){return [0,2,3,4,5,6,7,8].includes(world.variant)&&now>=world.startsAt+world.duration;}
 function brSpawn(p,people=[],now=Date.now(),random=Math.random){
  const rects=brRects(),death=p?.pos||[-3.5,1.65,-3.5],previous=p?.lastSpawn||death;
@@ -2213,7 +2228,7 @@ function handleV2(s,res,route){
  const ts=stopFor(p.variant),affected=!!ts&&p.id!==ts.owner,frozen=affected&&stopRate(ts,now)===0;
  const previousSeen=p.seen,previousAvatar=JSON.stringify(p.avatar||null),ready=frozen?(travelReady(p,now)||(!p.ready&&p.travel.duration===0&&acceptTravelState(p,s,now))):acceptTravelState(p,s,now),variant=p.variant;
  const acceptPos=!frozen&&ready&&!p.deadUntil&&(s.life===undefined||s.life===p.life||!p.pos);
- if(acceptPos){if(extraRoom(variant)){const r=extraRoomSpec(variant),lim=r.half-.30;s={...s,pos:[Math.max(-lim,Math.min(lim,s.pos[0])),Math.max(1.65,Math.min(r.ceiling-.23,s.pos[1])),Math.max(-lim,Math.min(lim,s.pos[2]))]};}if(variant===5)s={...s,pos:[Math.max(-149.7,Math.min(149.7,s.pos[0])),Math.max(1.65,Math.min(TEST_CEILING-.23,s.pos[1])),Math.max(-149.7,Math.min(149.7,testPartitionClosed()?testPartitionZ(p.pos?.[2]??s.pos[2],s.pos[2]):s.pos[2]))]};const blocked=!(p.flyEnabled&&s.fly)&&(fusumaClosed&&variant===0&&brRayRect(p.pos,s.pos,FUSUMA,.24)!==null||variant===8&&questRocks().some(r=>Math.abs(s.pos[0]-r.x)<r.hx+.22&&Math.abs(s.pos[2]-r.z)<r.hz+.22&&s.pos[1]-1.65<r.top-.035));if(!blocked){if(!affected&&actorScale(p)<1&&p.pos){const real=Math.max(0,Math.min(1500,now-(p.last||now))),cap=.04+real*(p.blastUntil>now?.033:.017)*actorScale(p),d=s.pos.map((x,i)=>x-p.pos[i]),len=Math.hypot(...d);p.pos=len>cap?p.pos.map((x,i)=>x+d[i]*cap/len):s.pos;}else if(affected&&p.pos){const real=Math.max(0,Math.min(650,now-(p.last||now))),elapsed=Math.max(0,real-(lostTime(ts,now)-lostTime(ts,now-real))),cap=.20+elapsed*(p.blastUntil>now?.033:.018),d=s.pos.map((x,i)=>x-p.pos[i]),len=Math.hypot(...d);p.pos=len>cap?p.pos.map((x,i)=>x+d[i]*cap/len):s.pos;}else p.pos=s.pos;}p.yaw=s.yaw;p.pitch=s.pitch;}
+ if(acceptPos){if(extraRoom(variant)){const r=extraRoomSpec(variant),lim=r.half-.30;s={...s,pos:[Math.max(-lim,Math.min(lim,s.pos[0])),Math.max(1.65,Math.min(r.ceiling-.23,s.pos[1])),Math.max(-lim,Math.min(lim,s.pos[2]))]};}if(variant===5)s={...s,pos:[Math.max(-149.7,Math.min(149.7,s.pos[0])),Math.max(1.65,Math.min(TEST_CEILING-.23,s.pos[1])),Math.max(-149.7,Math.min(149.7,testPartitionClosed()?testPartitionZ(p.pos?.[2]??s.pos[2],s.pos[2]):s.pos[2]))]};const blocked=!(p.flyEnabled&&s.fly)&&(fusumaClosed&&variant===0&&brRayRect(p.pos,s.pos,FUSUMA,.24)!==null||[7,8].includes(variant)&&(variant===8?questRocks():QUEST_CAMP_RECTS).some(r=>Math.abs(s.pos[0]-r.x)<r.hx+.22&&Math.abs(s.pos[2]-r.z)<r.hz+.22&&s.pos[1]-1.65<r.top-.035));if(!blocked){if(!affected&&actorScale(p)<1&&p.pos){const real=Math.max(0,Math.min(1500,now-(p.last||now))),cap=.04+real*(p.blastUntil>now?.033:.017)*actorScale(p),d=s.pos.map((x,i)=>x-p.pos[i]),len=Math.hypot(...d);p.pos=len>cap?p.pos.map((x,i)=>x+d[i]*cap/len):s.pos;}else if(affected&&p.pos){const real=Math.max(0,Math.min(650,now-(p.last||now))),elapsed=Math.max(0,real-(lostTime(ts,now)-lostTime(ts,now-real))),cap=.20+elapsed*(p.blastUntil>now?.033:.018),d=s.pos.map((x,i)=>x-p.pos[i]),len=Math.hypot(...d);p.pos=len>cap?p.pos.map((x,i)=>x+d[i]*cap/len):s.pos;}else p.pos=s.pos;}p.yaw=s.yaw;p.pitch=s.pitch;}
  if(!frozen&&ready){
   p.seat=acceptShrineSeat(p,s,variant,variant);
   if(p.seat!==null){const q=shrineSeat(p.seat,variant);p.pos=[q.x,q.eye,q.z];}
