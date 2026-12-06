@@ -220,6 +220,10 @@ body.stereo.questWorld .controlStack button{height:clamp(30px,9cqh,42px)!importa
 body.questWorld .controlStack button[hidden],body.questWorld .controlStack .rocketControlRow[hidden]{display:none!important}
 body.questWorld .controlStack .questContextActions{position:absolute;bottom:calc(100% + 5px);left:0;right:0;display:flex;flex-direction:column;gap:5px;pointer-events:none}
 body.questWorld .controlStack .questContextActions:empty{display:none}
+.questBattleHud{position:absolute;top:max(9px,var(--safe-top));left:50%;transform:translateX(-50%);width:min(34cqw,280px);padding:6px 9px;background:#201b24e6;border:1px solid #8f7a90;border-radius:9px;color:#f9edf0;pointer-events:none;z-index:2;text-align:center;font-size:clamp(10px,3cqh,13px)}
+.questBattleHud[hidden]{display:none!important}.questBattleHud[data-eye="1"]{display:none}.questBossName{font-weight:700;letter-spacing:.08em}.questBossTrack{height:7px;background:#ffffff24;border-radius:5px;margin:4px 0;overflow:hidden}.questBossFill{height:100%;background:#d46b75;transition:width .15s linear}.questBossDetail{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}.questBattleHud.charging{border-color:#e8a057}.questBattleHud.charging .questBossState{color:#ffd38c}.questBattleHud.completed{border-color:#8ec6a0}.questBattleHud.completed .questBossState{color:#b6e9c3}
+body.stereo .questBattleHud{width:min(27cqw,180px);left:25%;font-size:10px;padding:4px 6px}body.stereo .questBattleHud[data-eye="1"]:not([hidden]){display:block;left:75%}
+
 .hpGold{display:flex;justify-content:space-between;gap:6px;padding-top:5px;color:#f3d58e;font-variant-numeric:tabular-nums}.hpGold strong{font-size:10px;font-weight:500}
 
 
@@ -3194,7 +3198,7 @@ function ensureGallery(){
  const T=THREE;galleryRoot=new T.Group();scene.add(galleryRoot);
  galleryAvatar=newEntity({...DEFAULT,model:galleryChoice},galleryRoot);galleryAvatar.pos=[0,1.80,-4];galleryAvatar.target=galleryAvatar.pos.slice();galleryAvatar.root.position.set(0,.15,-4);galleryAvatar.full=true;
  galleryPartygoer=makePartygoer();galleryRoot.add(galleryPartygoer.root);galleryPartygoer.target=[8,.15,-4];galleryPartygoer.root.position.set(...galleryPartygoer.target);
- const fire=makeFirework(),rocket=makeRocket();fire.position.set(-8.55,1.1,-4);rocket.position.set(-7.45,1.1,-4);fire.scale.setScalar(2.4);rocket.scale.setScalar(2.4);galleryRoot.add(fire,rocket);
+ const fire=makeFirework(),rocket=makeRocket();fire.position.set(-8.55,1.1,-4);rocket.position.set(-7.45,1.1,-4);fire.scale.setScalar(2.4);rocket.scale.setScalar(1);galleryRoot.add(fire,rocket);
  gallerySign('花火 / ロケ花 (拡大)',-8,2.35,-4);gallerySign('アバター',0,2.35,-4);gallerySign('パーティーゴアー',8,3.1,-4);
 }
 function disposeGallery(){
@@ -3396,7 +3400,7 @@ function updateQuestShots(dt){
    const root=new T.Group();effectRoot.add(root);root.position.set(...s.pos);
    let tint=null;
    if(s.kind==='bow'){const arrow=questArrowModel();arrow.position.z=.33;root.add(arrow);}
-   else if(s.kind==='rocket'){const model=questRocketModel();model.rotation.x=-Math.PI/2;model.scale.setScalar(1.35);root.add(model);const flame=new T.Mesh(new T.ConeGeometry(s.interceptor?.075:.036,s.interceptor?.44:.22,10),new T.MeshBasicMaterial({color:s.interceptor?0xffecad:0xffb758,transparent:true,opacity:.9}));flame.rotation.x=Math.PI/2;flame.position.z=.34;root.add(flame);}
+   else if(s.kind==='rocket'){const model=questRocketModel();model.rotation.x=-Math.PI/2;model.scale.setScalar(1);root.add(model);const flame=new T.Mesh(new T.ConeGeometry(s.interceptor?.075:.036,s.interceptor?.44:.22,10),new T.MeshBasicMaterial({color:s.interceptor?0xffecad:0xffb758,transparent:true,opacity:.9}));flame.rotation.x=Math.PI/2;flame.position.z=.60;root.add(flame);}
    else {const orb=new T.Mesh(new T.SphereGeometry(.135,14,10),new T.MeshBasicMaterial({color:0xc7e9ff}));root.add(orb);tint=orb;
     const halo=new T.Mesh(new T.SphereGeometry(.225,12,8),new T.MeshBasicMaterial({color:0x6ebdff,transparent:true,opacity:.28,depthWrite:false,blending:T.AdditiveBlending}));root.add(halo);
     for(let j=0;j<3;j++){const ring=new T.Mesh(new T.TorusGeometry(.15+j*.035,.008,5,18),new T.MeshBasicMaterial({color:0x9ed4ff,transparent:true,opacity:.65-j*.12,depthWrite:false}));ring.position.z=.10+j*.12;root.add(ring);}
@@ -3880,8 +3884,8 @@ function makeQuestEnemy(type){
  const mesh=(geo,mat,x,y,z)=>{owned.push(geo);const m=new T.Mesh(geo,mat);m.position.set(x,y,z);g.add(m);return m;};
  let body,orbit=null,warning=null;
  if(type==='boss'){
-  body=new T.Group();g.add(body);body.position.y=1.76;body.rotation.x=-1.40;
-  const fur=material(0x514039,0x21150e),dark=material(0x29262a),wingMat=material(0x756252,0x1f1716),hindMat=material(0x493d46,0x191221),eyeWhite=material(0xf0be76,0x70382a),iris=material(0xa53d38,0x5b1511),pupil=material(0x1a1018);
+  body=new T.Group();g.add(body);body.position.y=2.22;body.rotation.x=-1.40;
+  const fur=material(0x514039,0x21150e),dark=material(0x29262a),wingMat=material(0x887465,0x32251f),hindMat=material(0x67515e,0x2e2030),eyeWhite=material(0xf8d58e,0xad5c32),iris=material(0xbd4542,0x78221f),pupil=material(0x1a1018);
   wingMat.side=hindMat.side=T.DoubleSide;
   const part=(parent,geo,mat,x,y,z,sx=1,sy=1,sz=1)=>{const m=mesh(geo,mat,x,y,z);m.scale.set(sx,sy,sz);parent.add(m);return m;};
   part(body,new T.SphereGeometry(.74,14,10),fur,0,0,-.15,.78,.78,1.75);
@@ -3933,7 +3937,7 @@ function makeQuestEnemy(type){
   for(let j=0;j<5;j++){const a=j*Math.PI*2/5,o=mesh(new T.OctahedronGeometry(.25+(j%2)*.09),shard,Math.cos(a)*.55,Math.sin(j*2)*.21,Math.sin(a)*.55);o.scale.y=1.8;o.rotation.z=.34*Math.cos(a);o.rotation.x=.34*Math.sin(a);body.add(o);}
   const light=mesh(new T.OctahedronGeometry(.15),material(0xd0efff,0x87c9ff),0,.98,0);body.add(light);
  }
- const bar=new T.Group();bar.position.set(0,type==='boss'?2.95:type==='slime'?1.12:2.25,0);if(type==='boss')bar.scale.set(3.2,1.65,1);g.add(bar);
+ const bar=new T.Group();bar.position.set(0,type==='boss'?4.25:type==='slime'?1.12:2.25,0);if(type==='boss')bar.scale.set(3.2,1.65,1);g.add(bar);
  const bg=new T.Mesh(new T.PlaneGeometry(1.05,.09),new T.MeshBasicMaterial({color:0x202627,side:T.DoubleSide,depthTest:false})),fill=new T.Mesh(new T.PlaneGeometry(1.02,.062),new T.MeshBasicMaterial({color:0x66dd83,side:T.DoubleSide,depthTest:false}));bg.renderOrder=20;fill.renderOrder=21;fill.position.z=.008;bar.add(bg,fill);
  const beam=new T.Mesh(new T.CylinderGeometry(.055,.055,1,8,1,true),new T.MeshBasicMaterial({color:0xff3838,transparent:true,opacity:.82,depthTest:true}));beam.frustumCulled=false;beam.visible=false;effectRoot.add(g,beam);
  return {g,body,bar,fill,bg,beam,owned,mats,orbit,warning,target:null,data:null};
@@ -3976,10 +3980,22 @@ function receiveQuestRoom(room){
  for(const e of questInfo?.enemies||[]){if(!goodPoint(e.pos)||!['slime','eye','crystal','boss'].includes(e.type))continue;seen.add(e.id);let o=questObjects.get(e.id);if(!o){o=makeQuestEnemy(e.type);o.g.position.set(...e.pos);questObjects.set(e.id,o);}o.data=e;o.target=e.pos.slice();}
  for(const [id,o] of questObjects)if(!seen.has(id)){removeQuestEnemy(o);questObjects.delete(id);}
 }
+function updateQuestBattleHud(arena){
+ const info=questInfo,show=arena&&!!info?.number&&accountReady&&!editing&&!settingsOpen&&!fortuneOpen&&!transitioning,hard=info?.difficulty==='HARD',boss=hard?info.enemies?.find(e=>e.type==='boss'):null;
+ for(const panel of document.querySelectorAll('.questBattleHud')){
+  panel.hidden=!show;if(!show)continue;
+  const name=hard?(info.name||'百眼の蛾'):'EASY　依頼'+info.number,remaining=hard?info.bossLeft:(info.left||[]).reduce((a,b)=>a+b,0),hp=hard?(info.bossHP??0):Math.max(0,remaining),max=hard?(info.bossMaxHP||780):(info.total||1);
+  panel.querySelector('.questBossName').textContent=name;
+  panel.querySelector('.questBossValue').textContent=hard?'HP '+hp.toLocaleString('ja-JP')+' / '+max.toLocaleString('ja-JP'):'残り '+remaining+' / '+max;
+  panel.querySelector('.questBossFill').style.width=100*clamp(hp/max,0,1)+'%';
+  panel.querySelector('.questBossState').textContent=info.completed?'中央に帰還口':boss?.charging?'攻撃予備動作':hard?(boss?.airborne?'飛行中':'地上'):'討伐中';
+  panel.classList.toggle('charging',!!boss?.charging&&!info.completed);panel.classList.toggle('completed',!!info.completed);
+ }
+}
 function updateQuest(dt){
  if(!$('questPanel'))return;
  const reception=currentVariant===7,arena=currentVariant===8,inQuest=reception||arena;
- updateQuestRift();
+ updateQuestBattleHud(arena);updateQuestRift();
  const ready=inQuest&&accountReady&&!editing&&!settingsOpen&&!transitioning&&!timeAffected()&&deadUntil<=Date.now()+clockOffset;
  if(questOpenMode&&(!ready||(questOpenMode==='status'?!arena:!reception)))closeQuestMenu();
  if(questOpenMode)renderQuestMenu();
@@ -4002,12 +4018,12 @@ function updateQuest(dt){
   for(const m of o.mats)if('emissiveIntensity' in m)m.emissiveIntensity=e.flash?2.3:e.type==='boss'&&e.charging?1.35:.35;
   if(e.type==='boss'){
    const now=Date.now()+clockOffset,air=e.airborne,wingPhase=performance.now()*.012;
-    o.body.position.y=1.76+(air?.14:.035)*Math.sin(wingPhase);
+    o.body.position.y=2.22+(air?.14:.035)*Math.sin(wingPhase);
     o.body.rotation.x=-1.40+(air?.10:.025)*Math.sin(wingPhase*.47);
     o.body.rotation.z=air?.09*Math.sin(wingPhase*.31):0;
     for(const [i,w] of o.body.userData.wings.entries()){const side=i===0?-1:1;w.rotation.z=side*(.58+(air?.52:.36)*Math.sin(wingPhase));}
     const pool=o.body.userData.rocketPool,dummy=o.body.userData.rocketDummy,yaw=e.yaw||0,c=Math.cos(yaw),ss=Math.sin(yaw);let count=0;
-   for(let i=0;i<30;i++)if(e.rocketSlots?.[i]){const row=Math.floor(i/10),a=(i%10+row/3)*Math.PI/5+(now*.001*.48)%(Math.PI*2),r=2.45+row*.34,x=Math.cos(a)*r,z=Math.sin(a)*r;dummy.position.set(c*x-ss*z,.9+row*.45,ss*x+c*z);dummy.rotation.set(.45,0,.25*Math.sin(a));dummy.scale.setScalar(2.0);dummy.updateMatrix();pool.setMatrixAt(count++,dummy.matrix);}
+   for(let i=0;i<30;i++)if(e.rocketSlots?.[i]){const row=Math.floor(i/10),a=(i%10+row/3)*Math.PI/5+(now*.001*.48)%(Math.PI*2),r=2.45+row*.34,x=Math.cos(a)*r,z=Math.sin(a)*r;dummy.position.set(c*x-ss*z,.9+row*.45,ss*x+c*z);dummy.rotation.set(.45,0,.25*Math.sin(a));dummy.scale.setScalar(1);dummy.updateMatrix();pool.setMatrixAt(count++,dummy.matrix);}
    pool.count=count;pool.instanceMatrix.needsUpdate=true;
   }
   o.bar.rotation.y=(local?.yaw||0)-o.g.rotation.y;o.fill.scale.x=Math.max(0,Math.min(1,e.hp/e.maxHP));o.fill.position.x=(o.fill.scale.x-1)*.51;
@@ -4020,6 +4036,7 @@ function setupControlStacks(){
  buildTestBotControls();buildGalleryControls();buildQuestControls();buildQuestGear();
  for(const eye of ['0','1']){
   const hp=document.createElement('div');hp.className='hpHud';hp.dataset.eye=eye;hp.innerHTML='<div class="hpTitle"><strong>HP</strong><span class="hpValue">200 / 200</span></div><div class="hpTrack" role="progressbar" aria-label="体力" aria-valuemin="0" aria-valuemax="200" aria-valuenow="200"><div class="hpFill"></div></div><div class="hpGold"><strong>所持金</strong><span class="hpGoldValue">0 G</span></div><div class="questLives" hidden><span class="lifeIcons">'+Array.from({length:3},()=>'<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17 3.4 10.4C-1 5.7 5.2 1 10 5.3 14.8 1 21 5.7 16.6 10.4Z"/></svg>').join('')+'</span><span class="entryHP"></span></div>';$('hud').append(hp);
+  const battle=document.createElement('div');battle.className='questBattleHud';battle.dataset.eye=eye;battle.hidden=true;battle.innerHTML='<div class="questBossName"></div><div class="questBossTrack"><div class="questBossFill"></div></div><div class="questBossDetail"><span class="questBossValue"></span><span class="questBossState"></span></div>';$('hud').append(battle);
   const stack=document.createElement('div');stack.className='controlStack';stack.dataset.eye=eye;
   const row=document.createElement('div');row.className='rocketControlRow';row.hidden=true;
   const rocket=document.querySelector('.rocketAction[data-eye="'+eye+'"]');if(rocket)row.append(rocket);
@@ -5228,7 +5245,7 @@ function endFireGlow(lights,active){
 }
 function addGlowTrail(q,now,lights){
  const p=q.root.position,c=effectMat.spark[(q.id||0)%5].color,warm=effectMat.spark[0].color,white=effectMat.spark[2].color,pulse=.84+.16*Math.sin(now*.038+(q.id||0)*2.1);
- glowPoint(p.x,p.y,p.z,c,.48,1.2*pulse);glowPoint(p.x,p.y,p.z,white,.12,1.5);
+ glowPoint(p.x,p.y,p.z,c,.60,1.2*pulse);glowPoint(p.x,p.y,p.z,white,.16,1.5);
  const list=q.trail||(q.trail=[]),last=list[list.length-1];
  if(!last||now-last.at>=25||Math.hypot(p.x-last.x,p.y-last.y,p.z-last.z)>.18)list.push({x:p.x,y:p.y,z:p.z,at:now});
  while(list.length&&(now-list[0].at>390||list.length>18))list.shift();
@@ -5246,6 +5263,7 @@ function addGlowTrail(q,now,lights){
 }
 
 let fireworkModel=null,rocketModel=null;
+const ROCKET_VISUAL_SCALE=2.2;
 // A flat-ended, colorful paper tube; purely decorative artwork, with no lettering.
 function makeFirework(){
  const T=THREE;
@@ -5279,7 +5297,7 @@ function makeRocketBody(){
   const positions=[],normals=[],colors=[];
   for(const o of g.children){
    o.updateMatrix();const geo=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();
-   geo.applyMatrix4(o.matrix);geo.scale(1.02,1.02,1.02);
+   geo.applyMatrix4(o.matrix);geo.scale(1.02*ROCKET_VISUAL_SCALE,1.02*ROCKET_VISUAL_SCALE,1.02*ROCKET_VISUAL_SCALE);
    const p=geo.getAttribute('position').array,n=geo.getAttribute('normal').array,c=o.material.color;
    for(let i=0;i<p.length;i++){positions.push(p[i]);normals.push(n[i]);}
    for(let i=0;i<p.length;i+=3)colors.push(c.r,c.g,c.b);
@@ -5519,14 +5537,14 @@ function attackPose(pos,variant,yaw,mode,i,now){
  let x,y,z,dx=0,dy=0,dz=1;
  if(mode==='rapid'){
   const side=i<250?-1:1,k=i%250,col=k%10,row=Math.floor(k/10)%5,depth=Math.floor(k/50);
-  x=side*(.58+.205*col+.055*depth);y=-.39+(row-2)*.24+.07*Math.sin(col*.42+t*1.5);
-  z=-.38-.085*col-.19*depth;
+  x=side*(.80+.29*col+.095*depth);y=-.39+(row-2)*.29+.07*Math.sin(col*.42+t*1.5);
+  z=-.48-.105*col-.62*depth;
  }else if(mode==='volley'){
   const col=i%20,row=Math.floor(i/20)%5,layer=Math.floor(i/100);
-  x=(col-9.5)*.205;y=-.32+(row-2)*.23;
-  z=-.53-Math.abs(x)*.37-layer*.18;
+  x=(col-9.5)*.30;y=-.32+(row-2)*.29;
+  z=-.70-Math.abs(x)*.37-layer*.64;
  }else{
-  const row=Math.floor(i/50),a=(i%50+row*.5)*Math.PI/25+(t*.30)%(Math.PI*2),lat=(row-4.5)*.19,r=1.72+.35*Math.cos(lat);
+  const row=Math.floor(i/50),a=(i%50+row*.5)*Math.PI/25+(t*.30)%(Math.PI*2),lat=(row-4.5)*.19,r=2.44+.48*Math.cos(lat)+(row%2)*.17;
   x=r*Math.cos(lat)*Math.sin(a);z=r*Math.cos(lat)*Math.cos(a);y=-.43+1.02*Math.sin(lat);
   dx=Math.sin(a);dz=Math.cos(a);dy=.25*Math.sin(lat);
  }
@@ -5535,12 +5553,12 @@ function attackPose(pos,variant,yaw,mode,i,now){
 }
 
 // Each group has its own in-plane spin, continuous 3D tumble and slow axis precession.
-const GUARD_RINGS=[[120,1.10,.20,.38,0,3,.34,.045],[96,1.43,-.25,-.31,Math.PI/3,2,-.27,-.034],[84,1.78,.30,.26,-Math.PI/3,2,.22,.025]];
+const GUARD_RINGS=[[120,1.55,.20,.38,0,3,.34,.045],[96,2.06,-.25,-.31,Math.PI/3,2,-.27,-.034],[84,2.55,.30,.26,-Math.PI/3,2,.22,.025]];
 function guardRing(i){return i<120?0:i<216?1:2;}
 function guardPose(pos,variant,i,now){
  const k=guardRing(i),[count,radius,tilt,speed,axis,rows,tumble,precession]=GUARD_RINGS[k],j=i-[0,120,216][k];
  const row=j%rows,perRow=count/rows,index=Math.floor(j/rows),inside=indoor(variant);
- const spacing=rows===3?.12:.18,scale=inside?.72:1,t=now*.001,tau=2*Math.PI;
+ const spacing=rows===3?.23:.28,scale=inside?.72:1,t=now*.001,tau=2*Math.PI;
  const r=(radius+(row-(rows-1)/2)*spacing)*scale;
  const a=tau*(index+row/rows)/perRow+(t*speed)%tau+k*.7;
  const beta=tilt+(t*tumble)%tau+k*.71,azimuth=axis+(t*precession)%tau;
@@ -5548,7 +5566,7 @@ function guardPose(pos,variant,i,now){
  const cy=inside?Math.min(BR_CEILING-.30,Math.max(.30,pos[1]-.38)):pos[1]-.38;
  // A shared vertical compression keeps the entire formation clear of floor/ceiling
  // while allowing continuous horizontal-to-vertical rotation, rather than clipping individual rows.
- const maxRadius=1.87*scale;
+ const maxRadius=2.69*scale;
  const yScale=inside?Math.max(.06,Math.min(1,(cy-.18)/maxRadius,(BR_CEILING-.18-cy)/maxRadius)):Math.min(1,1.12/maxRadius);
  const u=r*ca,v=r*cb*sa,y=r*sb*sa*yScale;
  const du=-r*sa,dv=r*cb*ca,dy=r*sb*ca*yScale,sign=Math.sign(speed);
@@ -5660,8 +5678,9 @@ function updateRocketFX(e,now){
   fx.pose.position.copy(center).addScaledVector(dir,.36*out).lerp(target,travel);
   fx.pose.position.x-=e.pos[0];fx.pose.position.y-=e.pos[1];fx.pose.position.z-=e.pos[2];
   fx.facing.copy(dir).lerp(fx.front,reloadEase(.45,1,u)).normalize();
-  fx.pose.scale.setScalar(mode?(indoor(currentVariant)?.34:.46):guard?(indoor(currentVariant)?.31:.43):1);
-  fx.pose.quaternion.setFromUnitVectors(up,fx.facing);fx.pose.updateMatrix();
+  fx.pose.scale.setScalar(1);
+  if(isLocal&&viewMode!=='third'&&fx.pose.position.lengthSq()<.36*.36)continue;
+   fx.pose.quaternion.setFromUnitVectors(up,fx.facing);fx.pose.updateMatrix();
   fx.rockets.setMatrixAt(count++,fx.pose.matrix);
  }
  fx.rockets.count=count;fx.rockets.instanceMatrix.needsUpdate=true;
@@ -5777,12 +5796,12 @@ function updateRoomEffects(dt){
   if(velocity.lengthSq()>1e-6)q.root.quaternion.setFromUnitVectors(up,velocity.normalize());
   const pp=q.root.position,d2=(pp.x-pos[0])**2+(pp.y-pos[1])**2+(pp.z-pos[2])**2;
   const visible=d2<190*190;
-  if(q.rocket&&massFlightMesh&&visible&&massCount<MAX_ROCKET_INSTANCES){q.root.scale.setScalar(q.surround?2.2:1);q.root.updateMatrix();massFlightMesh.setMatrixAt(massCount++,q.root.matrix);}
+  if(q.rocket&&massFlightMesh&&visible&&massCount<MAX_ROCKET_INSTANCES){q.root.scale.setScalar(1);q.root.updateMatrix();massFlightMesh.setMatrixAt(massCount++,q.root.matrix);}
   else if(!q.rocket)q.root.visible=visible;
   if(effectRoot.visible&&visible){
    const detailed=d2<1600&&!low&&!heavy||d2<625&&q.id%(veryHeavy?32:heavy?12:low?8:4)===0;
    if(!q.rocket||detailed)addGlowTrail(q,worldNow,lightCandidates);
-   else if(d2<10000||q.id%3===0)glowPoint(pp.x,pp.y,pp.z,effectMat.spark[q.id%5].color,q.surround?(d2<1600?.48:.34):d2<1600?.30:.19,q.surround?.9:.75);
+   else if(d2<10000||q.id%3===0)glowPoint(pp.x,pp.y,pp.z,effectMat.spark[q.id%5].color,d2<1600?.48:.34,.9);
   }
  }
  if(massFlightMesh){massFlightMesh.count=massCount;massFlightMesh.visible=massCount>0;massFlightMesh.instanceMatrix.needsUpdate=true;}

@@ -224,7 +224,7 @@ const HARD_ROCKS=[[-19,-12,3.2,2.8,5.6],[18,-3,3.1,3.5,4.8],[-11,15,3.7,2.7,4.5]
 const HARD_ROCK_RECTS=HARD_ROCKS.map(([x,z,hx,hz,top])=>({x,z,hx,hz,top,bottom:0}));
 const MOTH=Object.freeze({capacity:30,volley:6,damage:18,speed:12,interval:3000,refill:400,interceptInterval:2000,homing:3});
 function questRocks(){return questRun?.difficulty==='HARD'?HARD_ROCK_RECTS:[];}
-function questEnemyCenter(e){return [e.pos[0],(e.pos[1]||0)+(e.type==='slime'?.55:1.18),e.pos[2]];}
+function questEnemyCenter(e){return [e.pos[0],(e.pos[1]||0)+(e.type==='boss'?1.8:e.type==='slime'?.55:1.18),e.pos[2]];}
 function questMeleeReach(e,p,range){return Math.hypot(e.pos[0]-p.pos[0],e.pos[2]-p.pos[2])<=range&&(e.type!=='boss'||Math.abs(questEnemyCenter(e)[1]-(p.pos[1]-.55))<=1.65&&brClear([p.pos[0],p.pos[1]-.55,p.pos[2]],questEnemyCenter(e),questRocks(),.02));}
 function mothSlotPosition(e,i,now){
  const row=Math.floor(i/10),a=(i%10+row/3)*Math.PI/5+(now*.001*.48)%(Math.PI*2),r=2.45+row*.34;
@@ -938,14 +938,14 @@ function attackPose(pos,variant,yaw,mode,i,now){
  let x,y,z,dx=0,dy=0,dz=1;
  if(mode==='rapid'){
   const side=i<250?-1:1,k=i%250,col=k%10,row=Math.floor(k/10)%5,depth=Math.floor(k/50);
-  x=side*(.58+.205*col+.055*depth);y=-.39+(row-2)*.24+.07*Math.sin(col*.42+t*1.5);
-  z=-.38-.085*col-.19*depth;
+  x=side*(.80+.29*col+.095*depth);y=-.39+(row-2)*.29+.07*Math.sin(col*.42+t*1.5);
+  z=-.48-.105*col-.62*depth;
  }else if(mode==='volley'){
   const col=i%20,row=Math.floor(i/20)%5,layer=Math.floor(i/100);
-  x=(col-9.5)*.205;y=-.32+(row-2)*.23;
-  z=-.53-Math.abs(x)*.37-layer*.18;
+  x=(col-9.5)*.30;y=-.32+(row-2)*.29;
+  z=-.70-Math.abs(x)*.37-layer*.64;
  }else{
-  const row=Math.floor(i/50),a=(i%50+row*.5)*Math.PI/25+(t*.30)%(Math.PI*2),lat=(row-4.5)*.19,r=1.72+.35*Math.cos(lat);
+  const row=Math.floor(i/50),a=(i%50+row*.5)*Math.PI/25+(t*.30)%(Math.PI*2),lat=(row-4.5)*.19,r=2.44+.48*Math.cos(lat)+(row%2)*.17;
   x=r*Math.cos(lat)*Math.sin(a);z=r*Math.cos(lat)*Math.cos(a);y=-.43+1.02*Math.sin(lat);
   dx=Math.sin(a);dz=Math.cos(a);dy=.25*Math.sin(lat);
  }
@@ -954,12 +954,12 @@ function attackPose(pos,variant,yaw,mode,i,now){
 }
 
 // Each group has its own in-plane spin, continuous 3D tumble and slow axis precession.
-const GUARD_RINGS=[[120,1.10,.20,.38,0,3,.34,.045],[96,1.43,-.25,-.31,Math.PI/3,2,-.27,-.034],[84,1.78,.30,.26,-Math.PI/3,2,.22,.025]];
+const GUARD_RINGS=[[120,1.55,.20,.38,0,3,.34,.045],[96,2.06,-.25,-.31,Math.PI/3,2,-.27,-.034],[84,2.55,.30,.26,-Math.PI/3,2,.22,.025]];
 function guardRing(i){return i<120?0:i<216?1:2;}
 function guardPose(pos,variant,i,now){
  const k=guardRing(i),[count,radius,tilt,speed,axis,rows,tumble,precession]=GUARD_RINGS[k],j=i-[0,120,216][k];
  const row=j%rows,perRow=count/rows,index=Math.floor(j/rows),inside=indoor(variant);
- const spacing=rows===3?.12:.18,scale=inside?.72:1,t=now*.001,tau=2*Math.PI;
+ const spacing=rows===3?.23:.28,scale=inside?.72:1,t=now*.001,tau=2*Math.PI;
  const r=(radius+(row-(rows-1)/2)*spacing)*scale;
  const a=tau*(index+row/rows)/perRow+(t*speed)%tau+k*.7;
  const beta=tilt+(t*tumble)%tau+k*.71,azimuth=axis+(t*precession)%tau;
@@ -967,7 +967,7 @@ function guardPose(pos,variant,i,now){
  const cy=inside?Math.min(BR_CEILING-.30,Math.max(.30,pos[1]-.38)):pos[1]-.38;
  // A shared vertical compression keeps the entire formation clear of floor/ceiling
  // while allowing continuous horizontal-to-vertical rotation, rather than clipping individual rows.
- const maxRadius=1.87*scale;
+ const maxRadius=2.69*scale;
  const yScale=inside?Math.max(.06,Math.min(1,(cy-.18)/maxRadius,(BR_CEILING-.18-cy)/maxRadius)):Math.min(1,1.12/maxRadius);
  const u=r*ca,v=r*cb*sa,y=r*sb*sa*yScale;
  const du=-r*sa,dv=r*cb*ca,dy=r*sb*ca*yScale,sign=Math.sign(speed);
@@ -1532,7 +1532,7 @@ function advanceRocket(q,dt,rects,people,now,stepStart){
  if(d[1]<0&&a[1]+d[1]<floor)consider(Math.max(0,(floor-a[1])/d[1]),null,null,{n:[0,1,0],push:.003});
  if(!indoor(world.variant)&&a[1]+d[1]<=floor&&a[1]>rocketGround(a[0],a[2],world.variant)+.08)consider(1,null,null,{n:[0,1,0],push:.003});
  if((combatRoom(world.variant)||world.variant===7)&&d[1]>0&&a[1]+d[1]>combatCeiling(world.variant)-.08)consider((combatCeiling(world.variant)-.08-a[1])/d[1],null,null,{n:[0,-1,0],push:.003});
- function actor(pos,half,hit){const r={x:pos[0],z:pos[2],hx:half,hz:half,bottom:pos[1]-1.65,top:pos[1]+.22};const v=brWallImpact(a,d,r,.055);if(v)consider(v.t,hit);}
+ function actor(pos,half,hit){const r={x:pos[0],z:pos[2],hx:half,hz:half,bottom:pos[1]-1.65,top:pos[1]+(hit?.type==='boss'?2.05:.22)};const v=brWallImpact(a,d,r,.055);if(v)consider(v.t,hit);}
  const defensive=isDefenseRocket(q);
  if(!defensive){
   for(const p of people)if(world.variant!==7&&(world.variant!==8||q.mothAttack||q.questReflect===p.id)&&testBotCombatAllowed(p)&&!p.deadUntil&&p.id!==q.owner&&(!TEST_BOT_IDS.includes(q.owner)||p.bot))actor(p.pos,.30,p.immuneUntil<=now?p:null);
