@@ -7,7 +7,8 @@ const sessions=new Map(),sessionsV2=new Map(),TTL=12000,MAX=32,MAX_V2=12,PORT=Nu
 // entrances; the existing map codes authorize explicit admin moves.
 const MAP_PORTALS=[
  {id:'quest-garden',from:7,to:0,x:0,z:56,arrival:[-16,1.65,36],label:'神社帰還門',style:'torii'},
- {id:'quest-victory',from:8,to:7,x:0,z:34,arrival:[0,1.65,48],label:'討伐帰還門',style:'torii',victory:true},
+ {id:'quest-entry',from:7,to:8,x:4.1,z:15.45,arrival:[0,1.65,25],label:'討伐地への裂け目',style:'rift',selection:true},
+ {id:'quest-victory',from:8,to:7,x:0,z:0,arrival:[0,1.65,48],label:'帰還の裂け目',style:'rift',victory:true},
  {id:'garden-quest',from:0,to:7,x:-16,z:39,arrival:[0,1.65,48],label:'討伐依頼',style:'torii'},
  {id:'garden-twilight',from:0,to:4,x:16,z:39,arrival:[0,1.65,82.5],label:'通路',style:'torii'},
  {id:'twilight-garden',from:4,to:0,x:0,z:-180,arrival:[16,1.65,36.5],label:'神社へ',style:'torii'},
@@ -266,7 +267,8 @@ const questCamp={shots:[],fx:[]};const QUEST_ROCKET={price:100,damage:40,range:3
 function questShotSpace(v){return v===7?questCamp:v===8?questRun:null;}
 function questCanFire(p){return p.variant===7||p.variant===8&&questRun&&!questRun.completed;}
 function questRocketOwned(p){return Object.hasOwn(questProfile(p).owned,'rocket');}
-function questRocketReady(p,now){return questRocketOwned(p)&&now>=(p.questRocketReadyAt||0)&&![questCamp,questRun].some(r=>r?.shots?.some(s=>s.kind==='rocket'&&s.owner===p.id));}
+function questRocketInFlight(p){return (world.variant===p.variant?fireworks:roomStates.get(p.variant)?.fireworks||[]).some(q=>q.questSingle&&q.owner===p.id&&!q.exploded);}
+function questRocketReady(p,now){return questRocketOwned(p)&&now>=(p.questRocketReadyAt||0)&&!questRocketInFlight(p);}
 function questWorldFX(space,pos,kind,now){if(!space)return;space.fx.push({id:++questFxSeq,kind,at:now,pos:pos.slice()});if(space.fx.length>48)space.fx.shift();}
 function questImpact(e,kind,now){if(!questRun)return;const fx=questRun.fx||(questRun.fx=[]);fx.push({id:++questFxSeq,kind,at:now,pos:questEnemyCenter(e)});while(fx.length>48)fx.shift();}
 function questProfile(p){
@@ -320,11 +322,11 @@ function questShiftWorld(v,delta){
 }
 function questPose(p){
  if(p.variant!==7&&p.variant!==8)return null;
- const q=questProfile(p);return {hands:{...q.hands},equipAt:p.questEquipAt||0,equipHand:p.questEquipHand||'right',swingAt:p.questSwingAt||0,swingHand:p.questSwingHand||'right',swingYaw:p.questSwingYaw||0,swingHitAt:p.questSwingHitAt||0,shotAt:p.questShotAt||0,shotHand:p.questShotHand||'right',shotKind:p.questShotKind||null,healAt:p.questHealAt||0,healHand:p.questHealHand||'left',healedAt:p.questHealedAt||0,drawAt:p.questDrawAt||0,rocketOwned:Object.hasOwn(q.owned,'rocket'),rocketReadyAt:p.questRocketReadyAt||0,rocketInFlight:[questCamp,questRun].some(r=>r?.shots?.some(s=>s.kind==='rocket'&&s.owner===p.id)),rocketAt:p.questRocketAt||0};
+ const q=questProfile(p);return {hands:{...q.hands},equipAt:p.questEquipAt||0,equipHand:p.questEquipHand||'right',swingAt:p.questSwingAt||0,swingHand:p.questSwingHand||'right',swingYaw:p.questSwingYaw||0,swingHitAt:p.questSwingHitAt||0,shotAt:p.questShotAt||0,shotHand:p.questShotHand||'right',shotKind:p.questShotKind||null,healAt:p.questHealAt||0,healHand:p.questHealHand||'left',healedAt:p.questHealedAt||0,drawAt:p.questDrawAt||0,rocketOwned:Object.hasOwn(q.owned,'rocket'),rocketReadyAt:p.questRocketReadyAt||0,rocketInFlight:questRocketInFlight(p),rocketAt:p.questRocketAt||0};
 }
 function questState(p){
  const pose=questPose(p);if(!pose)return null;
- const q=questProfile(p);return {...q,...pose,owned:{...q.owned},stats:{...q.stats},ready:{...(p.questReady||{})},lives:p.variant===8?(p.questAttempt?.remaining??QUEST_LIVES):null,entryHP:p.variant===8?(p.questAttempt?.entryHP??playerHP(p)):null,gameOverAt:p.questGameOverAt||0};
+ const q=questProfile(p);return {...q,...pose,owned:{...q.owned},stats:{...q.stats},ready:{...(p.questReady||{})},lives:p.variant===8?(p.questAttempt?.remaining??QUEST_LIVES):null,entryHP:p.variant===8?(p.questAttempt?.entryHP??playerHP(p)):null,gameOverAt:p.questGameOverAt||0,selectedQuest:p.variant===7?(p.questSelection||0):0};
 }
 function questSave(p){if(p.accountId)queueProfile(p,true);}
 function questNear(p,station){const a=QUEST_STATIONS[station];return p.variant===7&&Math.hypot(p.pos[0]-a[0],p.pos[2]-a[1])<=5.5;}
@@ -379,12 +381,17 @@ function questAdvance(p,now){
 }
 function questResetActions(p){p.questPendingHeal=null;p.questPendingHit=null;p.questPendingShot=null;p.questDrawAt=0;p.questSwingAt=0;p.questShotAt=0;p.questHealAt=0;p.questHealedAt=0;p.questEquipAt=0;p.questSwingHitAt=0;p.questReady={};}
 
+function questSinglePosition(p,now){const a=p.yaw||0,[x,y,z]=rocketLayoutAt(0),zz=z+.05*Math.sin(now*.0017);return [p.pos[0]+Math.cos(a)*x-Math.sin(a)*zz,p.pos[1]+y+.037*Math.sin(now*.003),p.pos[2]-Math.sin(a)*x-Math.cos(a)*zz];}
 function questRocketFire(p,aim,now){
  if(!questCanFire(p)||!questRocketReady(p,now)||!validAim(aim))return false;
- const space=questShotSpace(p.variant),d=[-Math.sin(aim.yaw)*Math.cos(aim.pitch),Math.sin(aim.pitch),-Math.cos(aim.yaw)*Math.cos(aim.pitch)];
- const angle=now*.0015,rx=Math.cos(angle)*.65,rz=Math.sin(angle)*.65;
- p.questRocketAt=now;p.questRocketReadyAt=now+QUEST_ROCKET.refill;
- space.shots.push({id:'qshot-'+(++questShotSeq),kind:'rocket',owner:p.id,pos:[p.pos[0]+rx,p.pos[1]+.18,p.pos[2]+rz],vel:d.map(x=>x*19),raw:QUEST_ROCKET.damage,until:now+QUEST_ROCKET.range/19*1000,reflected:false});return true;
+ return withRoom(p.variant,()=>{
+  const rects=brRects();if(fireworkCapacity()<=0)return false;
+  let start=questSinglePosition(p,now);if(!brClear(p.pos,start,rects,.075))start=p.pos.slice();
+  const target=rocketSpreadTarget(p.pos,aim,rocketAimDistance(p,aim,rects)),v=target.map((x,i)=>x-start[i]),n=Math.hypot(...v)||1;
+  p.questRocketAt=now;p.questRocketReadyAt=now+QUEST_ROCKET.refill;
+  fireworks.push({id:++gameSeq,owner:p.id,at:now,explodeAt:now+ROCKET_FLIGHT_MS,pos:start,vel:v.map(x=>x/n*manualRocketSpeed()),rocket:true,questSingle:true,bounces:0});
+  return true;
+ });
 }
 function questRockHit(a,b,rocks){
  let best=Infinity;for(const r of rocks){const t=brRayRect(a,b,r,.035);if(t!==null&&t<best)best=t;}return best;
@@ -619,15 +626,15 @@ function handleQuest(p,s,res,now){
  const q=questProfile(p),a=s.action,key=typeof s.number==='string'?s.number:'',hand=s.hand==='left'?'left':'right';
  const done=(data={})=>{questSave(p);reply(res,200,{...data,rpg:questState(p),hp:Math.ceil(playerHP(p)),serverTime:now});};
  const fail=(error='not available',code=400)=>reply(res,code,{error});
- if(a==='return')return fail('walk through the return gate',409);
+ if(a==='return')return fail('walk through the return rift',409);
+ if(a==='cancelQuest'&&p.variant===7){p.questSelection=0;return done();}
  if(a==='accept'){
   if(!questNear(p,'accept')||!Number.isInteger(s.number)||s.number<1||s.number>HARD_QUEST.number)return fail('approach the reception');
   if(playerHP(p)<=1)return fail('heal first',422);
   if(!questPeople().length)questRun=null;
   if(questRun&&(questRun.number!==s.number||questRun.completed))return fail('another quest is running',409);
-  if(!questRun){questRun=newQuest(s.number,now);const r=roomStates.get(8);r.fireworks=[];r.roomEvents=[];r.lastGameTick=now;}
-  if(!beginTravel(p,8,now,mapSpawn(8),'quest-start'))return fail('travel unavailable',409);
-  return done({world:p.travel});
+  p.questSelection=s.number;
+  return done({selectedQuest:s.number});
  }
  if(a==='draw'){if(!questCanFire(p)||q.hands[hand]!=='bow'||now<(p.questReady?.bow||0)||p.questPendingShot)return fail('not ready',429);p.questDrawAt=now;return done();}
  if(a==='cancelDraw'){p.questDrawAt=0;return done();}
@@ -667,10 +674,11 @@ function initializeTravel(p){resetHealth(p);p.variant=0;p.pos=mapSpawn(0);p.yaw=
 function beginTravel(p,target,now,arrival=mapSpawn(target),reason='admin'){
  if(stopFor(p.variant)||stopFor(target)||![0,2,3,4,5,6,7,8].includes(target)||p.variant===target||p.travel?.startsAt>0&&now<p.travel.startsAt+p.travel.duration)return false;
  // Walk-through entrances switch directly. Only code-directed travel fractures the world.
- const from=p.variant,questTransition=[7,8].includes(from)||[7,8].includes(target),instant=reason!=='admin'&&!questTransition,startsAt=instant?now:now+250,duration=instant?0:questTransition?4400:8400;
+ const from=p.variant,fall=reason==='quest-gameover',instant=reason!=='admin'&&!fall,startsAt=instant||fall?now:now+450,duration=instant?0:fall?1850:8400,departure=p.pos.slice();
  const keepFly=[7,8].includes(from)||[7,8].includes(target),flyGranted=keepFly&&p.flyEnabled===true;
  if(target===8)questStartAttempt(p,now);else if(from===8){p.questAttempt=null;p.questGameOverAt=0;}
- p.travel={variant:target,fromVariant:from,revision:++travelSeq,startsAt,duration,arrival:arrival.slice(),reason,questNumber:target===8?questRun?.number||0:0};
+ p.travel={variant:target,fromVariant:from,revision:++travelSeq,startsAt,duration,arrival:arrival.slice(),departure,reason,questNumber:target===8?questRun?.number||0:0};
+ if(from===7||target===7)p.questSelection=0;
  p.rapidEnabled=false;resetBlast(p);if(timeScales.get(p.variant)?.owner===p.id)timeScales.delete(p.variant);p.variant=target;if(target===7||target===8||from===7||from===8)questResetActions(p);if(target===7||target===8)questProfile(p);p.pos=arrival.slice();p.lastStable={variant:target,pos:p.pos.slice()};p.ready=false;p.portalLock=startsAt+duration+1600;
  Object.assign(p,{seat:null,flyEnabled:flyGranted,floorFall:null,deadUntil:0,throwAt:0,releaseAt:0,pendingThrows:[],normalAim:null,cooldown:0,immuneUntil:startsAt+duration+3200,running:false,walking:false,fly:false,lastSpawn:null,voiceUntil:0,voiceMic:false,voiceInbox:[],voiceSeen:new Map()});
  if(p.accountId){p.visited=[...new Set([...(p.visited||[]),target])];queueProfile(p,true);}
@@ -697,6 +705,7 @@ function portalFor(p,s,now){
  if(!travelReady(p,now)||p.deadUntil||p.fly||p.seat!==null&&p.seat!==undefined||now<(p.portalLock||0)||typeof s.portal!=='string')return null;
  const q=MAP_PORTALS.find(q=>q.id===s.portal&&q.from===p.variant);
  if(q?.victory&&!questRun?.completed)return null;
+ if(q?.selection&&(!Number.isInteger(p.questSelection)||p.questSelection<1||p.questSelection>HARD_QUEST.number||playerHP(p)<=1||questPeople().length&&(!questRun||questRun.completed||questRun.number!==p.questSelection)))return null;
  if(!q||p.pos[1]<1.15||p.pos[1]>2.25||(q.style==='party'?!funEntryContains(p.pos,q,.15):Math.hypot(p.pos[0]-q.x,p.pos[2]-q.z)>1.35))return null;
  return q;
 }
@@ -1223,6 +1232,7 @@ function interceptionContact(a,d,prior,dt,radius){
 }
 function bounceIntercept(interceptor,target,now,contact){
  if(!interceptionThreat(interceptor.owner,target,now)||!contact)return false;
+ if(interceptor.mothGuard||target.mothAttack){target.pos=contact.at.slice();target.exploded=true;interceptor.exploded=true;return true;}
  // Game collision: cancel opposing normal momentum and return a fraction
  // as rebound. Glancing contacts retain the incoming tangential velocity.
  // No force points away from the player unless the shot itself came from there.
@@ -2235,7 +2245,15 @@ function handleV2(s,res,route){
   if(acceptPos&&!ts)acceptPondFeed(p,s,variant,variant,now);
  }else if(!frozen)p.seat=null;
  if(frozen){p.seen=now;p.last=now;if(!p.avatar)p.avatar=cleanAvatar(s.avatar);}else Object.assign(p,{walking:ready&&!p.deadUntil&&s.walking,fly:ready&&!p.deadUntil&&p.flyEnabled===true&&s.fly,running:ready&&combatRoom(variant)&&!p.deadUntil&&s.running===true,viewMode:s.viewMode==='third'?'third':s.viewMode==='first'||s.viewMode==='vr'?s.viewMode:'third',avatar:cleanAvatar(s.avatar),rocketAutoPaused:s.rocketAutoPaused===true,rapidPaused:!ready||!!p.deadUntil||!!ts||s.rapidPaused===true,seen:now,last:now});
- if(!ts&&!processFloorFall(p,s,now,acceptPos)&&acceptPos){const portal=portalFor(p,s,now);if(portal)beginTravel(p,portal.to,now,portal.arrival,'portal');}
+ if(!ts&&!processFloorFall(p,s,now,acceptPos)&&acceptPos){
+ const portal=portalFor(p,s,now);
+ if(portal){
+  if(portal.selection){
+   if(!questPeople().length){questRun=newQuest(p.questSelection,now);const r=roomStates.get(8);r.fireworks=[];r.roomEvents=[];r.lastGameTick=now;}
+   beginTravel(p,8,now,portal.arrival,'quest-rift');
+  }else beginTravel(p,portal.to,now,portal.arrival,portal.victory?'quest-rift':'portal');
+ }
+}
  if(p.accountId&&!frozen){if(ready)p.playMs=(p.playMs||0)+Math.max(0,Math.min(2000,now-previousSeen)-(affected?lostTime(ts,now)-lostTime(ts,previousSeen):0));if(acceptPos&&p.variant===variant&&!p.deadUntil&&!p.fly&&!p.floorFall&&p.seat==null&&safeProfilePosition(variant,p.pos))p.lastStable={variant,pos:p.pos.slice()};queueProfile(p,previousAvatar!==JSON.stringify(p.avatar));}
  const all=[...sessionsV2.values()],visible=travelReady(p,now)?all.filter(x=>x!==p&&x.variant===p.variant&&travelReady(x,now)):[];
  const roster=rosterFor(p,now);
