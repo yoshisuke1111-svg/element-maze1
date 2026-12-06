@@ -268,7 +268,7 @@ function questShotSpace(v){return v===7?questCamp:v===8?questRun:null;}
 function questCanFire(p){return p.variant===7||p.variant===8&&questRun&&!questRun.completed;}
 function questRocketOwned(p){return Object.hasOwn(questProfile(p).owned,'rocket');}
 function questRocketInFlight(p){return (world.variant===p.variant?fireworks:roomStates.get(p.variant)?.fireworks||[]).some(q=>q.questSingle&&q.owner===p.id&&!q.exploded);}
-function questRocketReady(p,now){return questRocketOwned(p)&&now>=(p.questRocketReadyAt||0)&&!questRocketInFlight(p);}
+function questRocketReady(p,now){return questRocketOwned(p)&&now>=(p.questRocketReadyAt||0);}
 function questWorldFX(space,pos,kind,now){if(!space)return;space.fx.push({id:++questFxSeq,kind,at:now,pos:pos.slice()});if(space.fx.length>48)space.fx.shift();}
 function questImpact(e,kind,now){if(!questRun)return;const fx=questRun.fx||(questRun.fx=[]);fx.push({id:++questFxSeq,kind,at:now,pos:questEnemyCenter(e)});while(fx.length>48)fx.shift();}
 function questProfile(p){
