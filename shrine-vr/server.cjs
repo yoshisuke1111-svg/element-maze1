@@ -208,7 +208,7 @@ function testBotCommand(p,s,now){
 const EASY_QUESTS=[[10,0,0],[0,10,0],[0,0,10],[3,5,5],[6,6,6]];
 const QUEST_TYPES=['slime','eye','crystal'];
 const QUEST_STATS={slime:{hp:50,def:3},eye:{hp:60,def:1},crystal:{hp:100,def:5}};
-const HARD_QUEST=Object.freeze({number:6,name:'百眼の蛾（仮）',hp:780,def:12,reward:40,exp:25});
+const HARD_QUEST=Object.freeze({number:6,name:'百眼の蛾（仮）',hp:780,def:12,reward:50000,exp:6000});
 const HARD_ROCKS=[[-19,-12,3.2,2.8,5.6],[18,-3,3.1,3.5,4.8],[-11,15,3.7,2.7,4.5],[-5,-23,1.8,1.6,2.6],[13,18,2,1.7,2.8],[25,24,1.7,2,2.4],[-27,8,1.2,1.4,1.35],[4,6,1.1,1.3,1],[9,-17,1.4,1.1,1.45]];
 const HARD_ROCK_RECTS=HARD_ROCKS.map(([x,z,hx,hz,top])=>({x,z,hx,hz,top,bottom:0}));
 const MOTH=Object.freeze({capacity:30,volley:6,damage:18,speed:12,interval:3000,refill:400,interceptInterval:2000,homing:3});

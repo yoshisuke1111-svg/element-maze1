@@ -3223,9 +3223,9 @@ function renderQuestMenu(){
   if(!questDifficulty){for(const d of ['EASY','NORMAL','HARD','BOSS'])add(d,'›',()=>{questDifficulty=d;questSelected=0;questMessage='';questMenuKey='';renderQuestMenu();});return;}
   $('questHeader').textContent=questDifficulty;back.hidden=false;
   if(questDifficulty==='HARD'){
-    if(!questSelected){add('依頼1　百眼の蛾（仮）','40 G',()=>{questSelected=6;questMessage='';questMenuKey='';renderQuestMenu();});return;}
+    if(!questSelected){add('依頼1　百眼の蛾（仮）','50,000 G',()=>{questSelected=6;questMessage='';questMenuKey='';renderQuestMenu();});return;}
     $('questHeader').textContent='HARD　百眼の蛾（仮）';
-    progress.hidden=false;progress.textContent='ボス1体 / HP 780\nロケ花30本・1人に6本ずつ発射\n飛行と着地 / 自動迎撃 / 岩を活用\n報酬　40 G'+(hpLocal<=1?'\n先に回復してください。':'');
+    progress.hidden=false;progress.textContent='ボス1体 / HP 780\nロケ花30本・1人に6本ずつ発射\n飛行と着地 / 自動迎撃 / 岩を活用\n報酬　50,000 G / 6,000 EXP'+(hpLocal<=1?'\n先に回復してください。':'');
     act('依頼を受ける','','accept',6,hpLocal<=1||!!(info?.players&&(info.number!==6||info.completed)));return;
    }
    if(questDifficulty!=='EASY'){progress.hidden=false;progress.textContent='依頼はまだありません。';return;}
