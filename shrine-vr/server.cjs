@@ -719,27 +719,31 @@ const BR_STATIC=brStaticRects(),BR_FEATURES=brFeatureDefs(),FUN_LAYOUT=funLayout
 let shiftAt=BR_FEATURES.map(()=>0);let roomShiftCount=0,passageShiftCount=0;
 let roomBits=BR_FEATURES.map(()=>0),roomRevision=0,roomEvents=[],fireworks=[],nextShift=0,shiftCursor=0,gameSeq=0,lastGameTick=0;
 const MAX_FIREWORKS=144,MAX_MASS_FIREWORKS=1000,RAPID_FLIGHT_LIMIT=180,RAPID_INTERVAL_MS=100,RAPID_LEASE_MS=1800;
-// Long-range arcade homing applies exclusively to the Surround game ability.
-const SURROUND_HOMING_RANGE=30,SURROUND_LIFE_MS=12000;
+// Surround: uniform upper-hemisphere scatter, then range-limited arcade homing.
+const SURROUND_HOMING_RANGE=30,SURROUND_LIFE_MS=12000,SURROUND_SCATTER_MS=4000,SURROUND_HOMING_SPEED=8;
+function surroundTargetMode(v){return v==='players'||v==='both'?v:'enemies';}
+function surroundScattering(q,now){return q.surround===true&&now-q.at<SURROUND_SCATTER_MS;}
 function steerSurround(q,dt,people,enemies,now){
- if(dt<=0||q.deflectedUntil>now)return;
- const range2=SURROUND_HOMING_RANGE**2;
- let best=Infinity,target=null,key=null;
+ if(dt<=0||surroundScattering(q,now)||q.deflectedUntil>now)return;
+ const range2=SURROUND_HOMING_RANGE**2,mode=surroundTargetMode(q.surroundMode);
+ let best=Infinity,target=null,key=null,locked=null;
  const consider=(id,point)=>{
-  if(q.surroundTarget&&id!==q.surroundTarget)return;
   const dx=point[0]-q.pos[0],dy=point[1]-q.pos[1],dz=point[2]-q.pos[2],d=dx*dx+dy*dy+dz*dz;
-  if((q.surroundLocked||d<=range2)&&d<best){best=d;target=point;key=id;}
+  if(d>range2)return;
+  if(id===q.surroundTarget)locked={id,point};
+  if(d<best){best=d;target=point;key=id;}
  };
- for(const p of people)if(testBotCombatAllowed(p)&&p.id!==q.owner&&(!TEST_BOT_IDS.includes(q.owner)||p.bot)&&!p.deadUntil&&!(p.immuneUntil>now))consider('p:'+p.id,[p.pos[0],p.pos[1]-.60,p.pos[2]]);
- for(const e of enemies)if(Array.isArray(e.pos))consider('e:'+e.id,[e.pos[0],1.05,e.pos[2]]);
- if(!target)return;
- q.surroundTarget=key;q.surroundLocked=true;q.homingKey=key;
+ for(const p of people)if(testBotCombatAllowed(p)&&p.id!==q.owner&&(!TEST_BOT_IDS.includes(q.owner)||p.bot)&&!p.deadUntil&&!(p.immuneUntil>now)&&Array.isArray(p.pos)&&(p.bot?mode!=='players':mode!=='enemies'))consider('p:'+p.id,[p.pos[0],p.pos[1]-.60,p.pos[2]]);
+ if(mode!=='players')for(const e of enemies)if(Array.isArray(e.pos)&&e.id!==q.owner&&!e.deadUntil&&!(Number.isFinite(e.hp)&&e.hp<=0))consider('e:'+e.id,[e.pos[0],e.type==='slime'?.55:1.05,e.pos[2]]);
+ if(locked){target=locked.point;key=locked.id;}
+ q.surroundTarget=key;q.homingKey=key;
+ if(!target){
+  const speed=Math.hypot(...q.vel);
+  if(speed>1e-6)q.vel=q.vel.map(v=>v/speed*SURROUND_HOMING_SPEED);
+  return;
+ }
  const delta=target.map((v,i)=>v-q.pos[i]),len=Math.hypot(...delta);
- if(len<.015)return;
- const speed=Math.hypot(...q.vel)||14.4;
- const desired=delta.map(v=>v/len),blend=Math.min(1,dt*18);
- const mixed=q.vel.map((v,i)=>v/speed*(1-blend)+desired[i]*blend),m=Math.hypot(...mixed);
- q.vel=(m>1e-6?mixed.map(v=>v/m):desired).map(v=>v*speed);
+ if(len>1e-6)q.vel=delta.map(v=>v/len*SURROUND_HOMING_SPEED);
 }
 
 const ROCKET_COUNT=30,ROCKET_MIN_VOLLEY=7,ROCKET_MAX_VOLLEY=9,ROCKET_AUTO_RESERVE=9,ROCKET_AUTO_ATTACK_RESERVE=20,ROCKET_AUTO_RANGE=12,ROCKET_AUTO_INTERVAL=160;
@@ -1336,13 +1340,13 @@ function rocketWallCandidates(a,d,rects,pad=.055){
 function advanceRocket(q,dt,rects,people,now,stepStart){
  steerRocket(q,dt,rects,world.variant===7?[]:world.variant===8?(q.questReflect?people.filter(p=>p.id===q.questReflect):[]):people,world.variant===8?(q.questReflect?[]:questEnemies()):world.variant===3?partygoers:[],now);
  if(q.exploded)return false;
- const a=q.pos.slice(),d=q.vel.map(v=>v*dt);let best=1,impact=false,victim=null,intercept=null;
- const consider=(t,p=null,shot=null)=>{if(t!==null&&t>=0&&t<=best){best=t;impact=true;victim=p;intercept=shot;}};
- for(const r of rocketWallCandidates(a,d,rects)){const hit=brWallImpact(a,d,r,.055);if(hit)consider(hit.t);}
+ const a=q.pos.slice(),d=q.vel.map(v=>v*dt);let best=1,impact=false,victim=null,intercept=null,terrain=null;
+ const consider=(t,p=null,shot=null,surface=null)=>{if(t!==null&&t>=0&&t<=best){best=t;impact=true;victim=p;intercept=shot;terrain=surface;}};
+ for(const r of rocketWallCandidates(a,d,rects)){const hit=brWallImpact(a,d,r,.055);if(hit)consider(hit.t,null,null,hit);}
  const floor=rocketGround(a[0]+d[0],a[2]+d[2],world.variant)+.08;
- if(d[1]<0&&a[1]+d[1]<floor)consider(Math.max(0,(floor-a[1])/d[1]));
- if(!indoor(world.variant)&&a[1]+d[1]<=floor&&a[1]>rocketGround(a[0],a[2],world.variant)+.08)consider(1);
- if((combatRoom(world.variant)||world.variant===7)&&d[1]>0&&a[1]+d[1]>combatCeiling(world.variant)-.08)consider((combatCeiling(world.variant)-.08-a[1])/d[1]);
+ if(d[1]<0&&a[1]+d[1]<floor)consider(Math.max(0,(floor-a[1])/d[1]),null,null,{n:[0,1,0],push:.003});
+ if(!indoor(world.variant)&&a[1]+d[1]<=floor&&a[1]>rocketGround(a[0],a[2],world.variant)+.08)consider(1,null,null,{n:[0,1,0],push:.003});
+ if((combatRoom(world.variant)||world.variant===7)&&d[1]>0&&a[1]+d[1]>combatCeiling(world.variant)-.08)consider((combatCeiling(world.variant)-.08-a[1])/d[1],null,null,{n:[0,-1,0],push:.003});
  function actor(pos,half,hit){const r={x:pos[0],z:pos[2],hx:half,hz:half,bottom:pos[1]-1.65,top:pos[1]+.22};const v=brWallImpact(a,d,r,.055);if(v)consider(v.t,hit);}
  const defensive=isDefenseRocket(q);
  if(!defensive){
@@ -1355,6 +1359,16 @@ function advanceRocket(q,dt,rects,people,now,stepStart){
   if(contact)consider(contact.t,null,{target:other,contact});
  }
  q.pos=a.map((v,k)=>v+d[k]*best);
+ // Keep the initial spread alive against room surfaces; actor impacts stay unchanged.
+ if(terrain&&surroundScattering(q,now)&&now<q.explodeAt){
+  const n=terrain.n,normal=q.vel.reduce((sum,v,i)=>sum+v*n[i],0);
+  const impactPos=q.pos.slice();
+  q.pos=q.pos.map((v,i)=>v+n[i]*(terrain.push||.003));
+  if(n[1]>0)q.pos[1]=Math.max(q.pos[1],rocketGround(q.pos[0],q.pos[2],world.variant)+.083);
+  if(normal<0)q.vel=q.vel.map((v,i)=>v-2*normal*n[i]);
+  q.bounces=(q.bounces||0)+1;q.bouncePos=impactPos;q.bounceAt=now;
+  return true;
+ }
  if(intercept&&bounceIntercept(q,intercept.target,now,intercept.contact)){const prior=stepStart?.get(intercept.target.id);if(prior)prior.remaining=dt*(1-best);roomEvents.push({id:++gameSeq,at:now,pos:q.pos.slice(),victims:[],intercept:true,massRocket:intercept.target.massRocket===true});if(roomEvents.length>48)roomEvents.splice(0,roomEvents.length-48);return false;}
  if(world.variant===8&&victim?.type&&QUEST_TYPES.includes(victim.type)&&questReflect(q,victim,now))return true;
  if(impact||now>=q.explodeAt){if(defensive){q.exploded=true;return false;}explodeRoom(q,now,people,rects,victim);return false;}return true;
@@ -1462,16 +1476,13 @@ function attackTarget(p,aim,rects){
 }
 
 function surroundAttack(p,now,aim,slots,indices,rects){
- const {key}=attackTarget(p,aim,rects),count=indices.length,ind=indoor(p.variant);
- // A broad game-effect fan flies freely until it enters the selected opponent's 30m homing zone.
- // If no opponent was aimed at, each rocket acquires the nearest eligible opponent.
+ const count=indices.length,rotation=Math.random()*Math.PI*2,mode=surroundTargetMode(p.surroundMode);
+ // Uniform coverage of all azimuths and nonnegative elevation, independent of aim.
  for(let j=0;j<count;j++){
   let origin=rocketPosition(p,indices[j],now);if(!brClear(p.pos,origin,rects,.075))origin=p.pos.slice();
-  const u=(j+.5)/count,r=Math.sqrt(u),a=j*2.399963229728653;
-  const yaw=aim.yaw+Math.cos(a)*r*(ind?.50:1.05);
-  const pitch=Math.max(-1.35,Math.min(1.35,aim.pitch+Math.sin(a)*r*(ind?.15:.38)));
-  const c=Math.cos(pitch),speed=14.4;
-  fireworks.push({id:++gameSeq,owner:p.id,at:now,explodeAt:now+SURROUND_LIFE_MS,pos:origin,vel:[-Math.sin(yaw)*c*speed,Math.sin(pitch)*speed,-Math.cos(yaw)*c*speed],rocket:true,massRocket:true,surround:true,surroundTarget:key,surroundLocked:false,bounces:0});
+  const y=(j+.5)/count,r=Math.sqrt(1-y*y),yaw=rotation+j*2.399963229728653;
+  const speed=6+Math.random()*14;
+  fireworks.push({id:++gameSeq,owner:p.id,at:now,explodeAt:now+SURROUND_LIFE_MS,pos:origin,vel:[-Math.sin(yaw)*r*speed,y*speed,-Math.cos(yaw)*r*speed],rocket:true,massRocket:true,surround:true,surroundMode:mode,surroundTarget:null,bounces:0});
  }
 }
 function fireSuperAttack(p,aim,rects,now){
@@ -1611,7 +1622,7 @@ function snapshotProfile(p){
  const v=p.variant===8?7:[0,2,3,4,5,6,7,8].includes(p.variant)?p.variant:0,stable=p.lastStable,point=stable?.variant===v&&safeProfilePosition(v,stable.pos)?stable.pos:mapSpawn(v);
  return {version:1,avatar:validAvatar(p.avatar)?cleanAvatar(p.avatar):null,variant:v,pos:point.slice(),secretMenu:p.secretMenu===true,hp:Math.max(v===7?1:0,Math.ceil(playerHP(p))),
   permissions:{map:p.mapEnabled===true,fly:p.flyEnabled===true,timeStop:p.timeStopEnabled===true,timeScale:p.timeScaleEnabled===true,timeIndividual:p.timeIndividualEnabled===true,invincible:p.invincible===true,speed:p.speedMultiplier===3?3:p.speedMultiplier===2?2:1,teleport:p.teleportEnabled===true,rocket:normalRocketEnabled(p),superGuard:p.superGuard===true,superAttack:attackMode(p.superAttack),autoDisplay:p.rocketAutoVisible===true,miko:p.miko===true},
-  rocketConfig:{orbit:rocketOrbitCount(p),volley:rocketConfigured(p)?rocketVolleyCount(p):null,refill:rocketRefillMode(p.rocketRefill)},inventory:jsonObject(p.inventory),abilities:jsonObject(p.abilities),achievements:jsonObject(p.achievements),
+  rocketConfig:{orbit:rocketOrbitCount(p),volley:rocketConfigured(p)?rocketVolleyCount(p):null,refill:rocketRefillMode(p.rocketRefill),surroundMode:surroundTargetMode(p.surroundMode)},inventory:jsonObject(p.inventory),abilities:jsonObject(p.abilities),achievements:jsonObject(p.achievements),
   visited:[...new Set((p.visited||[v]).filter(x=>[0,2,3,4,5,6,7,8].includes(x)))],
   stats:{deaths:Math.max(0,p.deaths||0),playMs:Math.max(0,Math.floor(p.playMs||0))}};
 }
@@ -1644,7 +1655,7 @@ function restoreAccount(row,token,now){
  p.avatar=validAvatar(data.avatar)?cleanAvatar(data.avatar):null;
  p.secretMenu=data.secretMenu===true;p.mapEnabled=perm.map===true;p.flyEnabled=perm.fly===true;p.timeStopEnabled=perm.timeStop===true;p.timeScaleEnabled=perm.timeScale===true;p.timeIndividualEnabled=perm.timeIndividual===true;p.invincible=perm.invincible===true;p.speedMultiplier=perm.speed===3?3:perm.speed===2?2:1;p.teleportEnabled=perm.teleport===true;
  const rocketConfig=jsonObject(data.rocketConfig);
- p.rocketOrbitCount=boundedRocketCount(rocketConfig.orbit,ROCKET_COUNT);p.rocketRefill=rocketRefillMode(rocketConfig.refill);
+ p.rocketOrbitCount=boundedRocketCount(rocketConfig.orbit,ROCKET_COUNT);p.rocketRefill=rocketRefillMode(rocketConfig.refill);p.surroundMode=surroundTargetMode(rocketConfig.surroundMode);
  if(Number.isInteger(rocketConfig.volley))p.rocketVolleyCount=boundedRocketCount(rocketConfig.volley,8);
  p.superAttack=attackMode(perm.superAttack);p.superGuard=!p.superAttack&&perm.superGuard===true;p.rocketNormalEnabled=perm.rocket===true;
  p.rocketSlots=p.superAttack||p.superGuard||perm.rocket===true?newRocketSlots(p,now):[];
@@ -1797,6 +1808,20 @@ function applyAdminAbility(p,s,ability,now){
   queueProfile(q,true);
  }
  return {status:200,body:{action:'ability',ability,enabled,affected,scope,self:abilitySnapshot(p),roster:rosterFor(p,now),serverTime:now}};
+}
+function surroundConfigCommand(p,s,now){
+ if(!p.secretMenu)return {status:403,error:'menu locked'};
+ const code=typeof s.code==='string'?s.code.normalize('NFKC').trim():'';
+ const m=code.match(/^包囲設定\s+(敵|敵のみ|人|人のみ|両方)$/);
+ if(!m)return {status:400,error:'invalid surround config'};
+ const mode=m[1]==='両方'?'both':m[1]==='人'||m[1]==='人のみ'?'players':'enemies';
+ const selection=operationTargets(p,s);if(!selection)return {status:400,error:'invalid target'};
+ let affected=0,skipped=0;
+ for(const q of selection.people){
+  if(stopFor(q.variant)){skipped++;continue;}
+  q.surroundMode=mode;affected++;queueProfile(q,true);
+ }
+ return {status:200,body:{action:'surroundConfig',mode,affected,skipped,scope:selection.scope,self:abilitySnapshot(p),roster:rosterFor(p,now),serverTime:now}};
 }
 function rocketConfigCommand(p,s,now){
  if(!p.secretMenu)return {status:403,error:'menu locked'};
@@ -2011,7 +2036,8 @@ function handleV2(s,res,route){
    reply(res,200,{action:'warp',pos:target,life:p.life,readyAt:now+1200,serverTime:now});return;
   }
   const directCode=typeof s.code==='string'?s.code.normalize('NFKC'):'';
-   if(shortcut==='rocketConfig'||directCode.trim().startsWith('ロケ花設定')){const r=rocketConfigCommand(p,s,now);reply(res,r.status,r.body||{error:r.error});return;}
+   if(directCode.trim().startsWith('包囲設定')){const r=surroundConfigCommand(p,s,now);reply(res,r.status,r.body||{error:r.error});return;}
+    if(shortcut==='rocketConfig'||directCode.trim().startsWith('ロケ花設定')){const r=rocketConfigCommand(p,s,now);reply(res,r.status,r.body||{error:r.error});return;}
   const ability=['map','fly','invincible','speed2','speed3','teleport','rocket','superGuard','attackRapid','attackVolley','attackSurround','rocketAutoDisplay','avatar','timeStop','timeScale','timeIndividual'].includes(shortcut)?shortcut:codeMatches(s.code,process.env.SHRINE_MIKO_CODE)?'avatar':directCode==='ロケ花121'?'rocket':directCode==='2512639104マップ'?'map':directCode==='2512639104'?'fly':null;
   if(ability){
    // Legacy capability codes remain personal unless the menu was separately unlocked.

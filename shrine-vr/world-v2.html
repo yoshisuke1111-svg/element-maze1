@@ -3833,7 +3833,7 @@ function refreshRocketConfigMenu(scope,target,chosen){
  const first=chosen[0]||{},same=valid&&chosen.every(a=>a.rocketOrbitCount===first.rocketOrbitCount&&a.rocketVolleyCount===first.rocketVolleyCount&&a.rocketVolleyConfigured===first.rocketVolleyConfigured&&rocketRefillMode(a.rocketRefill)===rocketRefillMode(first.rocketRefill));
  const guardActive=chosen.some(a=>a.superGuard===true);
  const attackActive=chosen.some(a=>attackMode(a.superAttack));
- const label=(attackActive?'超攻撃中：浮遊500 / 連射2〜3本/0.1秒・一斉200・包囲500（追尾30m） / 通常設定：':guardActive?'超ガード中：浮遊300（3＋2＋2列・立体回転）・自動迎撃 / 通常設定：':'')+(valid?(same?'現在：浮遊 '+first.rocketOrbitCount+' / 発射 '+(first.rocketVolleyConfigured===false?'7〜9（初期値）':first.rocketVolleyCount)+' / 補充 '+rocketRefillLabel(first.rocketRefill):'現在：参加者ごとに異なる設定'):'現在の設定を取得中');
+ const label=(attackActive?'超攻撃中：浮遊500 / 連射2〜3本/0.1秒・一斉200・包囲500（4秒拡散→30m追尾・8m/s） / 通常設定：':guardActive?'超ガード中：浮遊300（3＋2＋2列・立体回転）・自動迎撃 / 通常設定：':'')+(valid?(same?'現在：浮遊 '+first.rocketOrbitCount+' / 発射 '+(first.rocketVolleyConfigured===false?'7〜9（初期値）':first.rocketVolleyCount)+' / 補充 '+rocketRefillLabel(first.rocketRefill):'現在：参加者ごとに異なる設定'):'現在の設定を取得中');
  if(summary.textContent!==label)summary.textContent=label;
  apply.disabled=scope==='one'&&!target;
  const key=scope+':'+target;
@@ -4057,7 +4057,13 @@ async function runCodeAction(payload){
   const scope=secretOpen?$('moveScope').value:'self',target=secretOpen?$('moveTarget').value:'',sent=Date.now(),r=await post('/api/rebuild-v2',{token,...payload,scope,target});
   if(r.action==='menu'){setSecretMenu(r.open);$('settingsStatus').textContent=r.open?'追加操作を表示しました':'追加操作を隠しました';return;}
   if(r.action==='fusuma'){receiveFusuma(r.fusuma,r.serverTime);$('settingsStatus').textContent=r.fusuma.closed?'襖を閉じました':'襖を開けました';return;}
-  if(r.action==='rocketConfig'){
+  if(r.action==='surroundConfig'){
+    if(Array.isArray(r.roster))setMapRoster(r.roster);
+    applyAbilityState(r.self,r.serverTime,!transitioning);
+    const message='包囲の追尾対象：'+({enemies:'敵のみ',players:'人のみ',both:'敵と人'}[r.mode]||'敵のみ')+' / '+r.affected+'人に適用'+(r.skipped?'（時止め中 '+r.skipped+'人を除く）':'');
+    $('settingsStatus').textContent=message;say(message);return;
+   }
+   if(r.action==='rocketConfig'){
     if(Array.isArray(r.roster))setMapRoster(r.roster);
     applyAbilityState(r.self,r.serverTime,!transitioning);rocketInputSelection='';refreshAbilityMenu();
     const message='浮遊 '+r.orbit+' / 発射 '+r.volley+(r.refill?' / 補充 '+rocketRefillLabel(r.refill):'')+' を '+r.affected+'人に適用'+(r.skipped?'（時止め中 '+r.skipped+'人を除く）':'');
