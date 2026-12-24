@@ -113,6 +113,11 @@ function festival(db,online,reply,ability,save){
  function sync(p,s,now){
   if(p.variant!==0)return;
   const world=state(now);
+  p.wrists={};
+  for(const side of ['left','right']){
+   const w=s.wrists?.[side];
+   if(Array.isArray(w)&&w.length===3&&w.every(Number.isFinite)&&Math.hypot(...w)<3)p.wrists[side]=w;
+  }
   events=events.filter(e=>now-e.at<(e.ball?4500:65000));
   const add=e=>{events.push({...e,at:now,n:++seq});if(events.length>100)events.shift()};
   if(p.ready&&p.pos&&!p.deadUntil&&world.depth>.1){
@@ -121,7 +126,9 @@ function festival(db,online,reply,ability,save){
     p.track=[x,z];p.lastPrint=now;p.side=-(p.side||1);add({x,z,y:y-1.65,angle:s.yaw,side:p.side});
    }
    if(world.fight&&s.ball&&now-(p.lastBall||0)>750&&Array.isArray(s.ball)&&s.ball.length===3&&s.ball.every(Number.isFinite)&&Math.abs(Math.hypot(...s.ball)-1)<.05){
-    p.lastBall=now;add({x,y,z,ball:s.ball,owner:p.id});
+    p.lastBall=now;
+    const off=Array.isArray(s.launch)&&s.launch.length===3&&s.launch.every(Number.isFinite)&&Math.hypot(...s.launch)<1.65?s.launch:[0,0,0];
+    add({x:x+off[0],y:y+off[1],z:z+off[2],ball:s.ball,owner:p.id});
    }
   }
   return {world,events:events.filter(e=>e.n>(s.after||0)||s.after>seq),seq};

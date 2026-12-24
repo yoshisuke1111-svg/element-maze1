@@ -34,9 +34,9 @@ async function test(){
   return send('presence-v2',{token,entry,avatar,pos:[6.3,1.65,-1.6],walking:true,fly:false,yaw:0,pitch:0,variant:r?.world.variant||0,travelRevision:r?.world.revision||0,...extra});
  };
  const aa=await presence(a.token),bb=await presence(b.token);
- const ar=await presence(a.token,'shrine',aa,{ball:[0,0,-1]});
+ const ar=await presence(a.token,'shrine',aa,{ball:[0,0,-1],wrists:{left:[0.2,-.3,-.4],right:[100,0,0]}});
  assert(ar.winter.events.some(e=>e.ball));
- const br=await presence(b.token,'shrine',bb);assert(br.winter.events.some(e=>e.ball));assert(br.winter.events.some(e=>e.side));
+ const br=await presence(b.token,'shrine',bb);assert(br.winter.events.some(e=>e.ball));assert(br.winter.events.some(e=>e.side));assert.deepEqual(br.players[0].wrists,{left:[0.2,-.3,-.4]});
  const lottery=await Promise.all(Array.from({length:6},()=>adm('draw')));assert(lottery.every(l=>JSON.stringify(l)===JSON.stringify(lottery[0])));
  const uid=result.users.find(u=>u.name==='beta').id;
  assert((await adm('ability',{uid,ability:'fly'})).users.find(u=>u.id===uid).fly);
