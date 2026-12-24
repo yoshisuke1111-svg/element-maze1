@@ -1867,7 +1867,7 @@ function restoreAccount(row,token,now){
  p.variant=v;p.pos=safeProfilePosition(v,data.pos)?data.pos.slice():mapSpawn(v);p.lastStable={variant:v,pos:p.pos.slice()};
  p.travel={variant:v,fromVariant:v,revision:++travelSeq,startsAt:0,duration:0,arrival:p.pos.slice(),reason:'join'};
  p.avatar=validAvatar(data.avatar)?cleanAvatar(data.avatar):null;
- p.places=jsonObject(data.places);p.secretMenu=winter.admin(p);p.questAdminEnabled=p.secretMenu&&data.questAdminEnabled===true;p.mapEnabled=perm.map===true;p.flyEnabled=perm.fly===true;p.timeStopEnabled=perm.timeStop===true;p.timeScaleEnabled=perm.timeScale===true;p.timeIndividualEnabled=perm.timeIndividual===true;p.invincible=perm.invincible===true;p.speedMultiplier=perm.speed===3?3:perm.speed===2?2:1;p.teleportEnabled=perm.teleport===true;
+ p.places=jsonObject(data.places);p.secretMenu=false;p.questAdminEnabled=p.secretMenu&&data.questAdminEnabled===true;p.mapEnabled=perm.map===true;p.flyEnabled=perm.fly===true;p.timeStopEnabled=perm.timeStop===true;p.timeScaleEnabled=perm.timeScale===true;p.timeIndividualEnabled=perm.timeIndividual===true;p.invincible=perm.invincible===true;p.speedMultiplier=perm.speed===3?3:perm.speed===2?2:1;p.teleportEnabled=perm.teleport===true;
  const rocketConfig=jsonObject(data.rocketConfig);
  p.rocketOrbitCount=boundedRocketCount(rocketConfig.orbit,ROCKET_COUNT);p.rocketRefill=rocketRefillMode(rocketConfig.refill);p.surroundMode=surroundTargetMode(rocketConfig.surroundMode);
  if(Number.isInteger(rocketConfig.volley))p.rocketVolleyCount=boundedRocketCount(rocketConfig.volley,8);
@@ -2212,7 +2212,7 @@ function startTimeStop(p,now){
  return {status:200,body:{action:'stopTime',timeStop:stopState(p),timeScale:scaleSnapshot(p),timeReadyAt:timeCooldowns.get(p.id),serverTime:now}};
 }
 
-function handleV2(s,res,route){
+function handleV2(s,res,route,isAdmin){
  const now=Date.now();syncTimeStops(now);syncTimeScales(now);prune(now);
  const token=typeof s.token==='string'?s.token:'';
  if(sessionsV2.get(token)?.authChanging){reply(res,409,{error:'account changing'});return;}
@@ -2229,7 +2229,7 @@ function handleV2(s,res,route){
  }
  if(route==='/api/rebuild-v2'){
   const p=sessionsV2.get(token);if(!p){reply(res,403,{error:'join first'});return;}
-  if(accountStore.configured&&!winter.admin(p)&&s.menuAction!=='warp'){reply(res,403,{error:'owner required'});return;}
+  if(!isAdmin&&s.menuAction!=='warp'){reply(res,403,{error:'owner required'});return;}
   if(s.menuAction==='questAdminControl'){const r=questAdminCommand(p,s,now);reply(res,r.status,r.body||{error:r.error});return;}
    if(s.menuAction==='testBotControl'){if(p.variant!==5){reply(res,403,{error:'test room only'});return;}const r=withRoom(5,()=>testBotCommand(p,s,now));reply(res,r.status,r.body||{error:r.error});return;}
   if(s.menuAction==='timeScaleControl'){const r=scaleCommand(p,s,now);reply(res,r.status,r.body||{error:r.error});return;}
@@ -2288,7 +2288,8 @@ function handleV2(s,res,route){
   }
   p.entry=s.entry;
  }
- if(winter.admin(p)&&!p.entryMenu){p.secretMenu=true;p.entryMenu=true}
+ if(isAdmin&&!p.entryMenu){p.secretMenu=true;p.entryMenu=true}
+ if(!isAdmin){p.secretMenu=false;p.entryMenu=false;p.questAdminEnabled=false}
  if(now-p.last<75){reply(res,429,{error:'rate limit'});return;}
  const ts=stopFor(p.variant),affected=!!ts&&p.id!==ts.owner,frozen=affected&&stopRate(ts,now)===0;
  const previousSeen=p.seen,previousAvatar=JSON.stringify(p.avatar||null),ready=frozen?(travelReady(p,now)||(!p.ready&&p.travel.duration===0&&acceptTravelState(p,s,now))):acceptTravelState(p,s,now),variant=p.variant;
@@ -2318,7 +2319,7 @@ const winter=require('./winter.cjs').festival(accountStore,sessionsV2,reply,appl
 const server=http.createServer((req,res)=>{
  const route=(req.url||'/').split('?')[0];
  if(req.method==='GET'&&(route==='/'||route==='/index.html')){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});const stream=fs.createReadStream(PAGE);stream.on('error',()=>res.destroy());stream.pipe(res);return;}
- if(req.method==='GET'&&/^\/(shrine|subjugation)(\/admin)?\/?$/.test(route)){
+ if(req.method==='GET'&&/^\/(admin|(shrine|subjugation)(\/admin)?)\/?$/.test(route)){
   res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY'});
   fs.createReadStream(path.join(__dirname,route.endsWith('admin/')||route.endsWith('admin')?'admin.html':'world-v2.html')).pipe(res);return;
  }
@@ -2338,7 +2339,7 @@ const server=http.createServer((req,res)=>{
   if(route==='/api/account-v2'||route==='/api/presence-v2'){try{await winter.init()}catch{reply(res,503,{error:'database unavailable'});return}}
   if(route==='/api/account-v2'){try{await handleAccount(s,res);}catch{if(!res.headersSent)reply(res,503,{error:'database unavailable'});}return;}
   if(route==='/api/presence-v2'&&accountStore.configured){prune(Date.now());const r=await resumeAccount(s?.token,Date.now());if(!r.p){reply(res,r.status,{error:'account login required'});return;}}
-  if(route!=='/api/presence'){handleV2(s,res,route);return;}if(!validState(s)){reply(res,400,{error:'invalid state'});return;}
+  if(route!=='/api/presence'){handleV2(s,res,route,winter.admin(req));return;}if(!validState(s)){reply(res,400,{error:'invalid state'});return;}
   const now=Date.now();prune(now);
   let token=typeof s.token==='string'?s.token:'',p=sessions.get(token);
   if(!p){if(sessions.size>=MAX){reply(res,503,{error:'room full'});return;}token=crypto.randomUUID();p={id:crypto.randomUUID(),color:crypto.randomInt(6),seen:now,last:0};sessions.set(token,p);}

@@ -2,7 +2,8 @@
 const {DatabaseSync}=require('node:sqlite'),assert=require('node:assert/strict'),crypto=require('node:crypto');
 const db=new DatabaseSync(':memory:'),http=fetch;
 process.env.TURSO_DATABASE_URL='https://example.invalid';process.env.TURSO_AUTH_TOKEN='test';
-process.env.SHRINE_OWNER_SETUP=crypto.randomBytes(32).toString('hex');
+const pw=crypto.randomBytes(20).toString('hex'),salt=crypto.randomBytes(16).toString('hex');
+process.env.SHRINE_ADMIN_HASH=salt+':'+crypto.scryptSync(pw,salt,64).toString('hex');
 global.fetch=async(url,opts)=>{
  assert.equal(url,'https://example.invalid/v2/pipeline');
  const {sql,args}=JSON.parse(opts.body).requests[0].stmt;
@@ -16,18 +17,27 @@ const avatar={model:0,height:100,expression:'neutral',hair:'default',eyes:'defau
 async function test(){
  for(const [date,expected] of [['2026-12-31T14:59:59Z',false],['2026-12-31T15:00:00Z',true],['2027-01-07T15:00:00Z',false]])assert.equal(season(Date.parse(date)).open,expected);
  const root='http://127.0.0.1:'+server.address().port;
- for(const path of ['/shrine/','/subjugation/','/shrine/admin/','/subjugation/admin/','/world-v2.html','/'])assert.equal((await http(root+path)).status,200);
+ for(const path of ['/admin','/admin/','/shrine/','/subjugation/','/shrine/admin/','/subjugation/admin/','/world-v2.html','/'])assert.equal((await http(root+path)).status,200);
  async function send(route,payload,status=200){
   const r=await http(root+'/api/'+route,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}),d=await r.json();
   assert.equal(r.status,status,route+' '+(d.error||'')+' '+r.status);return d;
  }
+ await send('winter',{op:'signin',password:'incorrect'},403);
+ await send('winter',{op:'list'},401);
+ const panel=await http(root+'/api/winter',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'signin',password:pw})});
+ assert.equal(panel.status,200);
+ const cookie=panel.headers.get('set-cookie').split(';')[0];
+ const adm=async(op,values={})=>{
+  const res=await http(root+'/api/winter',{method:'POST',headers:{'Content-Type':'application/json',cookie},body:JSON.stringify({op,...values})});
+  assert.equal(res.status,200);return res.json();
+ };
+ assert.equal((await adm('list')).users.length,0);
  const register=name=>send('account-v2',{action:'register',name,avatar,password:'local-test-secret'});
  const a=await register('alpha'),b=await register('beta');
- const adm=(op,values={})=>send('winter',{token:a.token,op,...values});
- await send('winter',{token:b.token,op:'claim',key:'test'},403);
- const result=await adm('claim',{key:process.env.SHRINE_OWNER_SETUP});
+ await send('winter',{token:b.token,op:'claim',key:'test'},401);
+ const result=await adm('list');
  assert.equal(result.users.length,2);
- await send('winter',{token:b.token,op:'list'},403);
+ await send('winter',{token:b.token,op:'list'},401);
  await send('rebuild-v2',{token:b.token,menuAction:'fly'},403);
  const presence=async(token,entry='shrine',r,extra={})=>{
   await new Promise(done=>setTimeout(done,98));
@@ -37,7 +47,7 @@ async function test(){
  const ar=await presence(a.token,'shrine',aa,{ball:[0,0,-1],wrists:{left:[0.2,-.3,-.4],right:[100,0,0]}});
  assert(ar.winter.events.some(e=>e.ball));
  const br=await presence(b.token,'shrine',bb);assert(br.winter.events.some(e=>e.ball));assert(br.winter.events.some(e=>e.side));assert.deepEqual(br.players[0].wrists,{left:[0.2,-.3,-.4]});
- const lottery=await Promise.all(Array.from({length:6},()=>adm('draw')));assert(lottery.every(l=>JSON.stringify(l)===JSON.stringify(lottery[0])));
+ const lottery=await Promise.all(Array.from({length:6},()=>send('winter',{op:'draw',token:a.token})));assert(lottery.every(l=>JSON.stringify(l)===JSON.stringify(lottery[0])));
  const uid=result.users.find(u=>u.name==='beta').id;
  assert((await adm('ability',{uid,ability:'fly'})).users.find(u=>u.id===uid).fly);
  const quest=await presence(b.token,'quest',br);assert.equal(quest.world.variant,7);
@@ -46,11 +56,6 @@ async function test(){
  await send('account-v2',{action:'login',name:'beta',password:'local-test-secret'},403);
  await adm('allow',{uid});
  const second=await send('account-v2',{action:'login',name:'beta',password:'local-test-secret'});
- const panel=await http(root+'/api/winter',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'signin',name:'alpha',password:'local-test-secret'})});
- assert.equal(panel.status,200);
- const cookie=panel.headers.get('set-cookie').split(';')[0];
- const pc=async op=>(await http(root+'/api/winter',{method:'POST',headers:{'Content-Type':'application/json',cookie},body:JSON.stringify({op})})).status;
- assert.equal(await pc('list'),200);assert.equal(await pc('signout'),200);assert.equal(await pc('list'),401);
  const settings=await adm('save',{weather:'clear',depth:5,power:20,season:'winter',hour:10,event:false,fight:true});
  assert.equal(settings.world.open,false);
  await send('winter',{op:'draw',token:a.token},409);
@@ -59,6 +64,8 @@ async function test(){
  await send('account-v2',{action:'logout',token:a.token});
  const relog=await send('account-v2',{action:'login',name:'alpha',password:'local-test-secret'});
  assert.deepEqual((await send('winter',{op:'history',token:relog.token})).history,[lottery[0].fortune]);
+ const pc=async op=>(await http(root+'/api/winter',{method:'POST',headers:{'Content-Type':'application/json',cookie},body:JSON.stringify({op})})).status;
+ assert.equal(await pc('list'),200);assert.equal(await pc('signout'),200);assert.equal(await pc('list'),401);
  console.log('PASS: routes, role checks, reset, separation, synchronized snow, JST boundaries, 6 concurrent draws and re-login');
 }
 server.listen(0,'127.0.0.1',()=>test().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>server.close()));

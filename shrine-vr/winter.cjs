@@ -6,7 +6,7 @@ function season(now){
 }
 function festival(db,online,reply,ability,save){
  const sql=(...a)=>db.query(...a);
- let ready,owner='',cfg={weather:'snow',power:45,depth:5,hour:-1,season:'winter',event:true,fight:true,since:Date.now()},seq=0,events=[];
+ let ready,cfg={weather:'snow',power:45,depth:5,hour:-1,season:'winter',event:true,fight:true,since:Date.now()},seq=0,events=[];
  async function init(){
   if(!db.configured)return;
   if(!ready)ready=(async()=>{
@@ -15,13 +15,17 @@ function festival(db,online,reply,ability,save){
    await sql('CREATE TABLE IF NOT EXISTS shrine_newyear (uid TEXT,year INTEGER,result TEXT NOT NULL,PRIMARY KEY(uid,year))');
    for(const row of (await sql('SELECT key,value FROM shrine_control')).rows){
     if(row.key.startsWith('block:'))blocked.add(row.key.slice(6));
-    if(row.key==='owner')owner=row.value;
     if(row.key==='world')cfg={...cfg,...JSON.parse(row.value)};
    }
   })().catch(e=>{ready=null;throw e});
   await ready;
  }
- const admin=p=>!!owner&&owner===p?.accountId;
+ function sessionKey(req){
+  return req.headers.cookie?.match(/(?:^|; *)shrineAdmin=([a-f0-9]{64})(?:;|$)/)?.[1];
+ }
+ function admin(req){
+  return panels.get(sessionKey(req))?.expires>Date.now()&&(!req.headers.origin||new URL(req.headers.origin).host===req.headers.host);
+ }
  const active=uid=>[...online.values()].find(p=>p.accountId===uid);
  function state(now){
   const s=season(now),hours=Math.max(0,now-cfg.since)/3600000;
@@ -31,27 +35,29 @@ function festival(db,online,reply,ability,save){
  let attempts=[];
  async function api(s,res,req){
   const fail=(code,error)=>reply(res,code,{error}),ok=x=>reply(res,200,x);
-  if(!db.configured)return fail(503,'保存先が未設定です');
-  await init();
+
   const now=Date.now(),lib=require('./accounts.cjs');
-  const cookie=req.headers.cookie?.match(/(?:^|; *)shrinePanel=([a-f0-9]{64})(?:;|$)/)?.[1];
+  const cookie=sessionKey(req);
   for(const [k,panel] of panels)if(panel.expires<=now)panels.delete(k);
-  if(s.op==='signout'){panels.delete(cookie);res.setHeader('Set-Cookie','shrinePanel=; Path=/api/winter; Max-Age=0; Secure; HttpOnly; SameSite=Strict');return ok({})}
+  if(s.op==='signout'){panels.delete(cookie);res.setHeader('Set-Cookie','shrineAdmin=; Path=/api/; Max-Age=0; Secure; HttpOnly; SameSite=Strict');return ok({})}
   if(s.op==='signin'){
    attempts=attempts.filter(t=>t>now-60000);
    if(attempts.length>=8)return fail(429,'しばらく待って再試行してください');
    attempts.push(now);
-   const name=lib.cleanName(s.name);
-   if(!owner||!name||!lib.validPassword(s.password))return fail(403,'初回登録後に本人の情報でログインしてください');
-   const row=await db.byName(name.key);
-   if(!await lib.verifyPassword(s.password,row)||row.id!==owner)return fail(403,'管理者情報を確認してください');
+   const [salt,password_hash]=(process.env.SHRINE_ADMIN_HASH||'').split(':');
+   if(!salt||!password_hash)return fail(503,'管理用パスワードが未設定です');
+   if(!lib.validPassword(s.password)||!await lib.verifyPassword(s.password,{salt,password_hash}))return fail(403,'パスワードを確認してください');
+   panels.delete(cookie);
    const k=crypto.randomBytes(32).toString('hex');
-   panels.set(k,{id:owner,name:row.name,expires:now+3600000});
-   res.setHeader('Set-Cookie','shrinePanel='+k+'; Path=/api/winter; Max-Age=3600; Secure; HttpOnly; SameSite=Strict');
+   panels.set(k,{id:'admin',name:'社務所',expires:now+3600000});
+   res.setHeader('Set-Cookie','shrineAdmin='+k+'; Path=/api/; Max-Age=3600; Secure; HttpOnly; SameSite=Strict');
    return ok({});
   }
-  const panel=panels.get(cookie);
-  const user=(panel&&!['draw','history','claim'].includes(s.op))?panel:lib.validToken(s.token)?await db.byToken(lib.hash(s.token),now):null;
+  const game=s.op==='draw'||s.op==='history';
+  if(!game&&!admin(req))return fail(401,'管理用パスワードを入力してください');
+  if(!db.configured)return fail(503,'保存先が未設定です');
+  await init();
+  const user=game?(lib.validToken(s.token)?await db.byToken(lib.hash(s.token),now):null):panels.get(cookie);
   if(!user)return fail(401,'再ログインしてください');
   const id=user.id,p=active(id),{year,open}=state(now);
   if(s.op==='draw'){
@@ -62,13 +68,7 @@ function festival(db,online,reply,ability,save){
    return ok({fortune:JSON.parse(row.result),year});
   }
   if(s.op==='history')return ok({history:(await sql('SELECT year,result FROM shrine_newyear WHERE uid=? ORDER BY year DESC',[id])).rows.map(x=>JSON.parse(x.result))});
-  if(!owner&&s.op==='claim'){
-   const key=process.env.SHRINE_OWNER_SETUP;
-   if(!key||key.length<32||key!==s.key)return fail(403,'初期キーを確認してください');
-   await sql("INSERT OR IGNORE INTO shrine_control(key,value) VALUES('owner',?)",[id]);
-   owner=(await sql("SELECT value FROM shrine_control WHERE key='owner'")).rows[0].value;
-  }
-  if(id!==owner)return reply(res,403,{error:owner?'管理者専用です':'初回設定が必要です',claim:!owner,name:user.name});
+  if(s.op==='claim')return fail(403,'初回登録は廃止しました');
   if(s.op==='save'){
    const {weather,power,depth,hour,season,event,fight}=s;
    if(!['snow','rain','cloud','clear'].includes(weather)||!['spring','summer','fall','winter'].includes(season)||![power,depth,hour].every(Number.isInteger)||power<0||power>100||depth<0||depth>40||hour< -1||hour>23)return fail(400,'設定値を確認してください');
@@ -77,7 +77,7 @@ function festival(db,online,reply,ability,save){
   }
   const q=active(s.uid);
   if(s.op==='suspend'||s.op==='allow'){
-   if(s.uid===owner||typeof s.uid!=='string')return fail(400,'対象外です');
+   if(s.uid===id||typeof s.uid!=='string')return fail(400,'対象外です');
    if(s.op==='suspend'){
     if(q)await save(q,true);
     await sql("INSERT OR REPLACE INTO shrine_control(key,value) VALUES(?,?)",['block:'+s.uid,'1']);
