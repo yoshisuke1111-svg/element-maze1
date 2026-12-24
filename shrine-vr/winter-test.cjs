@@ -60,7 +60,17 @@ async function test(){
  assert.equal(settings.world.open,false);
  await send('winter',{op:'draw',token:a.token},409);
  const reset=await adm('reset',{uid});await send('account-v2',{action:'resume',token:second.token},401);await send('account-v2',{action:'resume',token:b.token},401);
- await send('account-v2',{action:'login',name:'beta',password:reset.temp});
+ const third=await send('account-v2',{action:'login',name:'beta',password:reset.temp});
+ const next=crypto.randomBytes(12).toString('hex');
+ await send('winter',{op:'reset',uid,newPassword:next,token:third.token},401);
+ const updated=await adm('reset',{uid,newPassword:next});
+ assert.deepEqual(updated,{ok:true});
+ await send('account-v2',{action:'resume',token:third.token},401);
+ await send('account-v2',{action:'login',name:'beta',password:reset.temp},401);
+ await send('account-v2',{action:'login',name:'beta',password:next});
+ const listing=await adm('list');
+ assert(!JSON.stringify(listing).includes(next));
+ assert(listing.users.every(u=>!('password_hash' in u||'salt' in u||'password' in u)));
  await send('account-v2',{action:'logout',token:a.token});
  const relog=await send('account-v2',{action:'login',name:'alpha',password:'local-test-secret'});
  assert.deepEqual((await send('winter',{op:'history',token:relog.token})).history,[lottery[0].fortune]);

@@ -95,17 +95,19 @@ function festival(db,online,reply,ability,save){
   }
   if(['reset','kick'].includes(s.op)){
    if(s.uid===id||typeof s.uid!=='string')return fail(400,'対象外です');
-   if(q)await save(q,true);
+   const manual=s.op==='reset'&&Object.hasOwn(s,'newPassword');
+   if(manual&&(!lib.validPassword(s.newPassword)||!s.newPassword.trim()))return fail(400,'パスワードは8〜128文字で入力してください');
+   if(q&&(q.authChanging||!await save(q,true)))return fail(409,'プレイヤーのデータ保存後に再試行してください');
    const row=(await sql('SELECT * FROM shrine_accounts WHERE id=?',[s.uid])).rows[0];
    if(!row)return fail(404,'該当なし');
    let temp='';
    if(s.op==='reset'){
-    temp=crypto.randomBytes(12).toString('base64url');
-    const salt=crypto.randomBytes(16).toString('hex'),ph=await require('./accounts.cjs').passwordHash(temp,salt);
+    if(!manual)temp=crypto.randomBytes(12).toString('base64url');
+    const salt=crypto.randomBytes(16).toString('hex'),ph=await lib.passwordHash(manual?s.newPassword:temp,salt);
     if(!(await sql('UPDATE shrine_accounts SET salt=?,password_hash=?,login_hash=NULL,login_expires=0 WHERE id=? AND password_hash=?',[salt,ph,s.uid,row.password_hash])).affected)return fail(409,'再試行してください');
    }else await db.revoke(s.uid,row.login_hash);
    for(const [k,v] of online)if(v.accountId===s.uid)online.delete(k);
-   return ok({temp});
+   return ok(temp?{temp}:{ok:true});
   }
   const users=(await sql('SELECT a.id,a.name,n.year FROM shrine_accounts a LEFT JOIN shrine_newyear n ON a.id=n.uid AND n.year=? ORDER BY a.last_login DESC',[year])).rows;
   return ok({id,name:user.name,world:state(now),users:users.map(u=>{const q=active(u.id);return {...u,blocked:blocked.has(u.id),online:!!q,fly:q?.flyEnabled,map:q?.mapEnabled,rocket:q?.rocketNormalEnabled,teleport:q?.teleportEnabled,invincible:q?.invincible}})});

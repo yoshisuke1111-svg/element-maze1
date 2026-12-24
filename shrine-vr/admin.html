@@ -1,6 +1,14 @@
 <!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>社務所 ｜ 世界の管理</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f2efe7;color:#20362f;font:16px/1.65 system-ui}main,header div{max-width:920px;margin:auto;padding:22px}header{background:#15392f;color:#fff7df;border-top:5px solid #b54f37}h1,h2{font-family:serif;letter-spacing:.1em;margin:0 0 12px}header a{float:right;color:#efd5ae}section,form{background:#fffdf7;padding:22px;margin:14px 0;border:1px solid #dcd5c6;border-radius:12px}button,input,select{font:inherit;accent-color:#a6452d}button,select,input[type=password]{background:#f3eee1;padding:9px 14px;border:1px solid #d6ccbb;border-radius:7px;color:inherit;max-width:100%}button{cursor:pointer;margin:4px}button.on,button[type=submit]{background:#235748;color:white}button.danger,#status{color:#973925}#status{white-space:pre-wrap;overflow-wrap:anywhere}label{display:block;padding:7px 0}input[type=range]{width:100%}.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 25px}article{border-top:1px solid #ddd4c5;padding:12px 0}strong{display:block}small{color:#5f6f66}button:disabled{opacity:.6}
+dialog{width:min(92vw,440px);border:none;border-radius:14px;padding:0;color:inherit;background:#fffdf7}
+dialog::backdrop{background:#102822a6}
+dialog form{margin:0;border:none}
+dialog input[type=password]{width:100%}
+dialog h2,dialog output,dialog strong{overflow-wrap:anywhere}
+dialog output{display:block;background:#e7eee9;padding:12px;font:18px monospace;user-select:all}
+dialog [hidden]{display:none}
+#resetError{color:#973925}
 </style><header><div><a href="/shrine/">境内へ戻る</a>神社　／　運営専用<h1>社務所</h1></div></header><main>
 <div role="status" id="status">権限を確認しています…</div>
 <form id="login" hidden><h2>管理者ログイン</h2><label for="pass">管理用パスワード</label><input type="password" id="pass" autocomplete="current-password" required><button type="submit">ログイン</button><p><small>ゲームへのログインは不要です。管理画面は1時間利用できます。</small></p></form>
@@ -14,12 +22,30 @@
 <label><input type="checkbox" id="event"> 新春御神籤を開催（日本時間 1/1〜1/7）</label>
 <button type="submit">全員の世界に反映</button></form>
 <section><button style="float:right" id="reload">更新</button><h2>参拝者</h2><small>緑の機能は許可中。接続している人の権限を切り替えられます。</small><div id="users"></div></section></div></main>
+<dialog id="resetDialog" aria-labelledby="resetTitle">
+<form id="resetForm" autocomplete="off">
+<h2 id="resetTitle">パスワード変更</h2>
+<strong id="resetName"></strong>
+<div id="resetInput">
+<p>変更すると、この人はログアウトします。セーブと新春くじの記録は残ります。</p>
+<label>新しいパスワード（8〜128文字）<input id="newPass" type="password" autocomplete="new-password" required minlength="8" maxlength="128"></label>
+<label>確認のため再入力<input id="confirmPass" type="password" autocomplete="new-password" required maxlength="128"></label>
+<button type="submit">指定した内容に変更</button>
+<button type="button" id="generatePass">仮パスワードを自動発行</button>
+</div>
+<p id="resetError" role="alert"></p>
+<div id="resetResult" hidden>
+<p id="resetMessage"></p><output id="temporary" hidden></output>
+<p>本人に個別に伝え、ログイン後に設定から変更してもらってください。</p>
+</div>
+<button type="button" id="dismissReset">キャンセル</button>
+</form></dialog>
 <script>
 const el=id=>document.getElementById(id),msg=t=>el('status').textContent=t;
 async function run(op='list',extra={}){
  try{
  
- const r=await fetch('/api/winter',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,...extra})}),d=await r.json();
+ const r=await fetch('/api/winter',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op:op==='abilityList'?'list':op,...extra})}),d=await r.json();
  if(r.ok&&op==='signin')return run();
  if(r.ok&&op==='signout'){location.reload();return}
  if(!r.ok){
@@ -27,20 +53,59 @@ async function run(op='list',extra={}){
   return msg(r.status===401?'':d.error);
  }
  el('panel').hidden=false;el('login').hidden=true;
- if(op==='reset'||op==='kick'){await run();return msg(d.temp?'仮パスワード（本人へ個別に伝え、ログイン後に変更してください）\n'+d.temp:'退出しました')}
+ if(op==='kick'){await run();return msg('退出しました')}
  msg(d.name+'　／　'+(op==='save'?'設定を保存しました':'管理者')+'　・　'+(d.world.open?'新春御神籤 開催中':'新春御神籤 期間外・休止中'));
- if(op!=='ability')for(const k of ['power','depth','hour','season','weather','fight','event']){
+ if(op!=='ability'&&op!=='abilityList')for(const k of ['power','depth','hour','season','weather','fight','event']){
  const a=el(k);if(a.type==='checkbox')a.checked=d.world[k];else if(a.type==='range'){a.value=Math.round(d.world[k]);a.oninput=()=>a.previousElementSibling.value=a.value==='-1'?'日本の現在時刻':a.value;a.oninput()}else a.value=d.world[k]}
  el('users').replaceChildren();
  for(const u of d.users){
  const row=document.createElement('article'),name=document.createElement('strong');name.textContent=u.name+(u.online?'　● 接続中':'　離席')+(u.year?'　新春くじ済':'');row.append(name);
- for(const [k,t] of Object.entries({fly:'飛行',map:'地図',rocket:'ロケ花',teleport:'転移',invincible:'無敵',kick:'退出',reset:'再設定',[u.blocked?'allow':'suspend']:u.blocked?'停止解除':'利用停止'})){
+ for(const [k,t] of Object.entries({fly:'飛行',map:'地図',rocket:'ロケ花',teleport:'転移',invincible:'無敵',kick:'退出',reset:'パスワード変更',[u.blocked?'allow':'suspend']:u.blocked?'停止解除':'利用停止'})){
  const action=['kick','reset','allow','suspend'].includes(k);if(action&&d.id===u.id||!u.online&&(!action||k==='kick'))continue;
  const b=document.createElement('button');b.textContent=t;b.className=action?'danger':u[k]?'on':'';
- b.onclick=()=>{if(action&&!confirm(u.name+' の'+t+'を実行しますか？ 現在のログインは解除されます。'))return;b.disabled=true;run(action?k:'ability',{uid:u.id,ability:k});if(action)scrollTo(0,0)};row.append(b)}
+ b.onclick=()=>{if(k==="reset")return openReset(u);if(action&&!confirm(u.name+' の'+t+'を実行しますか？ 現在のログインは解除されます。'))return;b.disabled=true;run(action?k:'ability',{uid:u.id,ability:k});if(action)scrollTo(0,0)};row.append(b)}
  el('users').append(row)}
  }catch{msg('接続を確認してください。再読み込みしてお試しください。')}
 }
+const dialog=el('resetDialog'),form=el('resetForm');
+let target=null,pending=false;
+function openReset(user){
+ target=user;
+ el('resetName').textContent=user.name;
+ el('resetInput').hidden=false;el('resetResult').hidden=true;
+ el('dismissReset').textContent='キャンセル';dialog.showModal();
+}
+dialog.oncancel=e=>{if(pending)e.preventDefault()};
+el('dismissReset').onclick=()=>dialog.close();
+dialog.onclose=()=>{
+ const changed=!el('resetResult').hidden;
+ form.reset();target=null;
+ for(const k of ['resetName','resetError','resetMessage','temporary'])el(k).textContent='';
+ if(changed)run('abilityList');
+};
+async function resetPlayer(auto){
+ if(pending||!target)return;
+ const password=el('newPass').value,error=el('resetError');
+ if(!auto&&(!password.trim()||password.length<8||password!==el('confirmPass').value)){
+  error.textContent='8文字以上の同じパスワードを2回入力してください';return;
+ }
+ if(!confirm(target.name+' のパスワードを'+(auto?'自動発行':'変更')+'してログアウトさせますか？'))return;
+ pending=true;error.textContent='';
+ for(const button of form.querySelectorAll('button'))button.disabled=true;
+ try{
+  const response=await fetch('/api/winter',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'reset',uid:target.id,...(auto?{}:{newPassword:password})})});
+  const data=await response.json();
+  if(response.status===401){dialog.close();run();return}
+  if(!response.ok){error.textContent=data.error;return}
+  form.reset();el('resetInput').hidden=true;el('resetResult').hidden=false;
+  el('temporary').hidden=!data.temp;el('temporary').textContent=data.temp||'';
+  el('resetMessage').textContent=data.temp?'仮パスワードはこの画面を閉じると再表示できません。':'パスワードを変更しました。';
+  el('dismissReset').textContent='閉じる';
+ }catch{error.textContent='変更結果を確認できませんでした。接続を確認してください。'}
+ finally{pending=false;for(const button of form.querySelectorAll('button'))button.disabled=false}
+}
+form.onsubmit=e=>{e.preventDefault();resetPlayer(false)};
+el('generatePass').onclick=()=>resetPlayer(true);
 el('settings').onsubmit=e=>{e.preventDefault();run('save',Object.fromEntries(['power','depth','hour','season','weather','event','fight'].map(k=>{const a=el(k);return [k,a.type==='range'?+a.value:a.type==='checkbox'?a.checked:a.value]})));scrollTo(0,0)};
 if(location.pathname.startsWith('/subjugation')){document.querySelector('header a').href='/subjugation/';document.querySelector('header a').textContent='拠点へ戻る';el('settings').hidden=true;document.querySelector('h1').textContent='討伐依頼　利用者管理'}
 el('login').onsubmit=e=>{e.preventDefault();run('signin',{password:el('pass').value});el('pass').value=''};
