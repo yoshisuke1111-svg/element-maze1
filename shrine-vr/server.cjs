@@ -6,12 +6,10 @@ const sessions=new Map(),sessionsV2=new Map(),TTL=12000,MAX=32,MAX_V2=12,PORT=Nu
 // Each session owns its map and transition. Portals are fixed world-space
 // entrances; the existing map codes authorize explicit admin moves.
 const MAP_PORTALS=[
- {id:'quest-garden',from:7,to:0,x:0,z:56,arrival:[-16,1.65,36],label:'神社帰還門',style:'torii'},
  {id:'quest-entry',from:7,to:8,x:4.1,z:12.8,arrival:[0,1.65,25],label:'討伐地への裂け目',style:'rift',selection:true},
  {id:'quest-victory',from:8,to:7,x:0,z:0,arrival:[0,1.65,48],label:'帰還の裂け目',style:'rift',victory:true},
- {id:'garden-quest',from:0,to:7,x:-16,z:39,arrival:[0,1.65,48],label:'討伐依頼',style:'torii'},
- {id:'garden-twilight',from:0,to:4,x:16,z:39,arrival:[0,1.65,82.5],label:'通路',style:'torii'},
- {id:'twilight-garden',from:4,to:0,x:0,z:-180,arrival:[16,1.65,36.5],label:'神社へ',style:'torii'},
+ {id:'garden-twilight',from:0,to:4,x:24,z:42,arrival:[0,1.65,82.5],label:'通路',style:'torii'},
+ {id:'twilight-garden',from:4,to:0,x:0,z:-180,arrival:[24,1.65,38],label:'神社へ',style:'torii'},
  {id:'backrooms-garden',from:2,to:0,x:45.5,z:-52.5,arrival:[0,1.65,64],label:'神社へ',style:'torii'},
  {id:'backrooms-fun',from:2,to:3,x:45.5,z:42,arrival:[-3.5,1.65,-2],label:'Fun!',style:'party'},
  {id:'fun-backrooms',from:3,to:2,x:-42,z:56,arrival:[45.5,1.65,39.4],label:'Level 0',style:'party'}
@@ -657,7 +655,7 @@ function questAdminCommand(p,s,now){
   questProfile(q);questSave(q);affected++;
  }
  const summary=selected.length===1?(()=>{const q=selected[0],r=questProfile(q);return {name:q.name||'自分',variant:q.variant,hp:Math.ceil(playerHP(q)),maxHP:maxHP(q),gold:r.gold,exp:r.exp,potions:r.potions,stats:{...r.stats},owned:{...r.owned},lives:q.variant===8?q.questAttempt?.remaining??3:null};})():null;
- return {status:200,body:{action:'questAdminControl',affected,skipped,count:selected.length,summary,players:players.filter(q=>q!==p).map(q=>({id:q.id,name:q.name||'参加者',variant:q.variant})),self:abilitySnapshot(p),serverTime:now}};
+ return {status:200,body:{action:'questAdminControl',affected,skipped,count:selected.length,summary,players:players.filter(q=>q!==p&&(q.variant>=7)===(p.variant>=7)).map(q=>({id:q.id,name:q.name||'参加者',variant:q.variant})),self:abilitySnapshot(p),serverTime:now}};
 }
 
 function handleQuest(p,s,res,now){
@@ -712,7 +710,7 @@ function handleQuest(p,s,res,now){
 
 function initializeTravel(p){resetHealth(p);p.variant=0;p.pos=mapSpawn(0);p.yaw=0;p.pitch=0;p.ready=false;p.travel={variant:0,fromVariant:0,revision:++travelSeq,startsAt:0,duration:0,arrival:p.pos.slice(),reason:'join'};}
 function beginTravel(p,target,now,arrival=mapSpawn(target),reason='admin'){
- if(stopFor(p.variant)||stopFor(target)||![0,2,3,4,5,6,7,8].includes(target)||p.variant===target||p.travel?.startsAt>0&&now<p.travel.startsAt+p.travel.duration)return false;
+ if((p.variant>=7)!==(target>=7)||stopFor(p.variant)||stopFor(target)||![0,2,3,4,5,6,7,8].includes(target)||p.variant===target||p.travel?.startsAt>0&&now<p.travel.startsAt+p.travel.duration)return false;
  // Walk-through entrances switch directly. Only code-directed travel fractures the world.
  const from=p.variant,oldCap=maxHP(p),oldHP=playerHP(p),fall=reason==='quest-gameover',instant=reason!=='admin'&&!fall,startsAt=instant||fall?now:now+450,duration=instant?0:fall?1850:8400,departure=p.pos.slice();
  const keepFly=[7,8].includes(from)||[7,8].includes(target),flyGranted=keepFly&&p.flyEnabled===true;
@@ -1083,6 +1081,7 @@ let fusumaClosed=false;
 
 function rocketGround(x,z,v){
  if(v!==0)return 0;
+ if(Math.abs(x)<=2.18&&z>=41&&z<54)return .155*Math.min(10,1+Math.floor(Math.min(z-41,54-z)/.5));
  if(Math.abs(x-25)<=10.35&&Math.abs(z-19)<=1.30)return .12+.91*Math.sin(Math.PI*Math.max(0,Math.min(1,(x-14.65)/20.7)));
  if(Math.hypot((x-25)/9.4,(z-19)/6.5)<1)return -.13;
  const a=x/1.85,b=-8.69+(z+8.69)/1.55;let h=0;
@@ -1835,7 +1834,7 @@ const jsonObject=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
 function decodeProfile(row){try{return jsonObject(JSON.parse(row.profile_json));}catch{return {};}}
 function snapshotProfile(p){
  const v=p.variant===8?7:[0,2,3,4,5,6,7,8].includes(p.variant)?p.variant:0,stable=p.lastStable,point=stable?.variant===v&&safeProfilePosition(v,stable.pos)?stable.pos:mapSpawn(v);
- return {version:1,avatar:validAvatar(p.avatar)?cleanAvatar(p.avatar):null,variant:v,pos:point.slice(),secretMenu:p.secretMenu===true,questAdminEnabled:p.secretMenu===true&&p.questAdminEnabled===true,hp:Math.max(v===7?1:0,Math.ceil(playerHP(p))),
+ return {version:1,places:{...p.places,[v===7?'quest':'shrine']:{v,pos:point}},avatar:validAvatar(p.avatar)?cleanAvatar(p.avatar):null,variant:v,pos:point.slice(),secretMenu:p.secretMenu===true,questAdminEnabled:p.secretMenu===true&&p.questAdminEnabled===true,hp:Math.max(v===7?1:0,Math.ceil(playerHP(p))),
   permissions:{map:p.mapEnabled===true,fly:p.flyEnabled===true,timeStop:p.timeStopEnabled===true,timeScale:p.timeScaleEnabled===true,timeIndividual:p.timeIndividualEnabled===true,invincible:p.invincible===true,speed:p.speedMultiplier===3?3:p.speedMultiplier===2?2:1,teleport:p.teleportEnabled===true,rocket:normalRocketEnabled(p),superGuard:p.superGuard===true,superAttack:attackMode(p.superAttack),autoDisplay:p.rocketAutoVisible===true,miko:p.miko===true},
   rocketConfig:{orbit:rocketOrbitCount(p),volley:rocketConfigured(p)?rocketVolleyCount(p):null,refill:rocketRefillMode(p.rocketRefill),surroundMode:surroundTargetMode(p.surroundMode)},inventory:jsonObject(p.inventory),abilities:jsonObject(p.abilities),achievements:jsonObject(p.achievements),
   visited:[...new Set((p.visited||[v]).filter(x=>[0,2,3,4,5,6,7,8].includes(x)))],
@@ -1868,7 +1867,7 @@ function restoreAccount(row,token,now){
  p.variant=v;p.pos=safeProfilePosition(v,data.pos)?data.pos.slice():mapSpawn(v);p.lastStable={variant:v,pos:p.pos.slice()};
  p.travel={variant:v,fromVariant:v,revision:++travelSeq,startsAt:0,duration:0,arrival:p.pos.slice(),reason:'join'};
  p.avatar=validAvatar(data.avatar)?cleanAvatar(data.avatar):null;
- p.secretMenu=data.secretMenu===true;p.questAdminEnabled=p.secretMenu&&data.questAdminEnabled===true;p.mapEnabled=perm.map===true;p.flyEnabled=perm.fly===true;p.timeStopEnabled=perm.timeStop===true;p.timeScaleEnabled=perm.timeScale===true;p.timeIndividualEnabled=perm.timeIndividual===true;p.invincible=perm.invincible===true;p.speedMultiplier=perm.speed===3?3:perm.speed===2?2:1;p.teleportEnabled=perm.teleport===true;
+ p.places=jsonObject(data.places);p.secretMenu=winter.admin(p);p.questAdminEnabled=p.secretMenu&&data.questAdminEnabled===true;p.mapEnabled=perm.map===true;p.flyEnabled=perm.fly===true;p.timeStopEnabled=perm.timeStop===true;p.timeScaleEnabled=perm.timeScale===true;p.timeIndividualEnabled=perm.timeIndividual===true;p.invincible=perm.invincible===true;p.speedMultiplier=perm.speed===3?3:perm.speed===2?2:1;p.teleportEnabled=perm.teleport===true;
  const rocketConfig=jsonObject(data.rocketConfig);
  p.rocketOrbitCount=boundedRocketCount(rocketConfig.orbit,ROCKET_COUNT);p.rocketRefill=rocketRefillMode(rocketConfig.refill);p.surroundMode=surroundTargetMode(rocketConfig.surroundMode);
  if(Number.isInteger(rocketConfig.volley))p.rocketVolleyCount=boundedRocketCount(rocketConfig.volley,8);
@@ -1961,6 +1960,7 @@ async function handleAccount(s,res){
   }else{
    let row=await accountStore.byName(name.key);
    if(!await accountLib.verifyPassword(s.password,row)){reply(res,401,{error:'invalid credentials'});return;}
+   if(winter.blocked.has(row.id)){reply(res,403,{error:'account suspended'});return;}
    const active=[...sessionsV2.entries()].filter(([,p])=>p.accountId===row.id);
    if(active.some(([,p])=>p.authChanging)){reply(res,409,{error:'account changing'});return;}
    if(!active.length&&sessionsV2.size>=MAX_V2){reply(res,503,{error:'room full'});return;}
@@ -1982,7 +1982,7 @@ function playerAbilities(p){
  return {map:p.mapEnabled===true,fly:p.flyEnabled===true,timeStop:p.timeStopEnabled===true,timeScale:p.timeScaleEnabled===true,timeIndividual:p.timeIndividualEnabled===true,invincible:p.invincible===true,speed2:p.speedMultiplier===2,speed3:p.speedMultiplier===3,teleport:p.teleportEnabled===true,rocket:normalRocketEnabled(p),superGuard:p.superGuard===true,superAttack:attackMode(p.superAttack),attackRapid:p.superAttack==='rapid',attackVolley:p.superAttack==='volley',attackSurround:p.superAttack==='surround',rocketAutoDisplay:p.rocketAutoVisible===true,avatar:p.miko===true,...rocketConfigState(p)};
 }
 function abilitySnapshot(p){return {...playerAbilities(p),...combatSnapshot(p),questRpg:questState(p),secretMenu:p.secretMenu===true,questAdminEnabled:p.secretMenu===true&&p.questAdminEnabled===true,rapidOn:p.superAttack==='rapid'&&p.rapidEnabled===true,timeReadyAt:timeCooldowns.get(p.id)||0,rocketSlots:rocketSlots(p),rocketStarts:rocketStarts(p),rocketAuto:p.rocketAuto===true,rocketAutoVisible:p.rocketAutoVisible===true};}
-function rosterFor(p,now){return [...sessionsV2.values()].filter(q=>q!==p).map(q=>({id:q.id,name:q.name||'',variant:q.variant,model:q.avatar?.model??0,miko:q.miko===true,moving:!travelReady(q,now),...(p.secretMenu?{abilities:playerAbilities(q)}:{})}));}
+function rosterFor(p,now){return [...sessionsV2.values()].filter(q=>q!==p&&(q.variant>=7)===(p.variant>=7)).map(q=>({id:q.id,name:q.name||'',variant:q.variant,model:q.avatar?.model??0,miko:q.miko===true,moving:!travelReady(q,now),...(p.secretMenu?{abilities:playerAbilities(q)}:{})}));}
 function applyAdminAbility(p,s,ability,now){
  const selection=operationTargets(p,s);if(!selection)return {status:400,error:'invalid target'};
  const {people,scope}=selection,enabled=!people.every(q=>playerAbilities(q)[ability]);
@@ -2229,6 +2229,7 @@ function handleV2(s,res,route){
  }
  if(route==='/api/rebuild-v2'){
   const p=sessionsV2.get(token);if(!p){reply(res,403,{error:'join first'});return;}
+  if(accountStore.configured&&!winter.admin(p)&&s.menuAction!=='warp'){reply(res,403,{error:'owner required'});return;}
   if(s.menuAction==='questAdminControl'){const r=questAdminCommand(p,s,now);reply(res,r.status,r.body||{error:r.error});return;}
    if(s.menuAction==='testBotControl'){if(p.variant!==5){reply(res,403,{error:'test room only'});return;}const r=withRoom(5,()=>testBotCommand(p,s,now));reply(res,r.status,r.body||{error:r.error});return;}
   if(s.menuAction==='timeScaleControl'){const r=scaleCommand(p,s,now);reply(res,r.status,r.body||{error:r.error});return;}
@@ -2276,6 +2277,18 @@ function handleV2(s,res,route){
  if(!validState(s)||!validAvatar(s.avatar)){reply(res,400,{error:'invalid state'});return;}
  let p=sessionsV2.get(token),id=token;
  if(!p){if(sessionsV2.size>=MAX_V2){reply(res,503,{error:'room full'});return;}id=crypto.randomUUID();p={id:crypto.randomUUID(),seen:now,last:0,life:0,deadUntil:0,immuneUntil:now+2000,throwAt:0,releaseAt:0,pendingThrows:[],cooldown:0,fireworkParty:false};initializeTravel(p);sessionsV2.set(id,p);}
+ if(s.entry&&p.entry!==s.entry&&['shrine','quest'].includes(s.entry)){
+  const quest=s.entry==='quest';
+  if(quest!==(p.variant>=7)){
+   p.places=snapshotProfile(p).places;
+   const a=p.places[s.entry],v=quest?7:[0,2,3,4,5,6].includes(a?.v)?a.v:0;
+   p.variant=v;p.pos=a?.v===v&&safeProfilePosition(v,a.pos)?a.pos:mapSpawn(v);
+   p.lastStable={variant:v,pos:p.pos.slice()};p.ready=false;p.seat=null;p.floorFall=null;resetBlast(p);resetHealth(p);
+   p.travel={variant:v,fromVariant:v,revision:++travelSeq,startsAt:0,duration:0,arrival:p.pos.slice(),reason:'join'};
+  }
+  p.entry=s.entry;
+ }
+ if(winter.admin(p)&&!p.entryMenu){p.secretMenu=true;p.entryMenu=true}
  if(now-p.last<75){reply(res,429,{error:'rate limit'});return;}
  const ts=stopFor(p.variant),affected=!!ts&&p.id!==ts.owner,frozen=affected&&stopRate(ts,now)===0;
  const previousSeen=p.seen,previousAvatar=JSON.stringify(p.avatar||null),ready=frozen?(travelReady(p,now)||(!p.ready&&p.travel.duration===0&&acceptTravelState(p,s,now))):acceptTravelState(p,s,now),variant=p.variant;
@@ -2297,23 +2310,33 @@ function handleV2(s,res,route){
  }
 }
  if(p.accountId&&!frozen){if(ready)p.playMs=(p.playMs||0)+Math.max(0,Math.min(2000,now-previousSeen)-(affected?lostTime(ts,now)-lostTime(ts,previousSeen):0));if(acceptPos&&p.variant===variant&&!p.deadUntil&&!p.fly&&!p.floorFall&&p.seat==null&&safeProfilePosition(variant,p.pos))p.lastStable={variant,pos:p.pos.slice()};queueProfile(p,previousAvatar!==JSON.stringify(p.avatar));}
- const all=[...sessionsV2.values()],visible=travelReady(p,now)?all.filter(x=>x!==p&&x.variant===p.variant&&travelReady(x,now)):[];
+ const all=[...sessionsV2.values()].filter(q=>(q.variant>=7)===(p.variant>=7)),visible=travelReady(p,now)?all.filter(x=>x!==p&&x.variant===p.variant&&travelReady(x,now)):[];
  const roster=rosterFor(p,now);
- reply(res,200,{token:id,timeStop:stopState(p),timeScale:scaleSnapshot(p),account:p.accountId?accountInfo(p):null,miko:p.miko===true,players:[...(p.variant===5&&travelReady(p,now)?getTestBots(now,p).map(publicV2):[]),...visible.map(publicV2)],count:all.length,roomCount:visible.length+1,roster,world:p.travel,fusuma:{closed:fusumaClosed},noclipFloor:p.variant===0?{day:floorDay(now),id:dailyFloor(now).id}:null,bell:travelReady(p,now)&&p.variant===0?shrineBell:null,pondFeed:travelReady(p,now)&&p.variant===0?pondFeed:null,party:false,serverTime:now,self:{...abilitySnapshot(p),yaw:p.yaw,pitch:p.pitch,seat:p.seat,floorFall:p.floorFall||null,life:p.life||0,deadUntil:p.deadUntil||0,pos:p.pos,throwAt:p.throwAt||0,cooldown:p.cooldown||0,immuneUntil:p.immuneUntil||0},room:travelReady(p,now)&&[0,2,3,4,5,6,7,8].includes(p.variant)?withRoom(p.variant,()=>roomSnapshot(now)):null});
+ reply(res,200,{winter:winter.sync(p,s,now),token:id,timeStop:stopState(p),timeScale:scaleSnapshot(p),account:p.accountId?accountInfo(p):null,miko:p.miko===true,players:[...(p.variant===5&&travelReady(p,now)?getTestBots(now,p).map(publicV2):[]),...visible.map(publicV2)],count:all.length,roomCount:visible.length+1,roster,world:p.travel,fusuma:{closed:fusumaClosed},noclipFloor:p.variant===0?{day:floorDay(now),id:dailyFloor(now).id}:null,bell:travelReady(p,now)&&p.variant===0?shrineBell:null,pondFeed:travelReady(p,now)&&p.variant===0?pondFeed:null,party:false,serverTime:now,self:{...abilitySnapshot(p),yaw:p.yaw,pitch:p.pitch,seat:p.seat,floorFall:p.floorFall||null,life:p.life||0,deadUntil:p.deadUntil||0,pos:p.pos,throwAt:p.throwAt||0,cooldown:p.cooldown||0,immuneUntil:p.immuneUntil||0},room:travelReady(p,now)&&[0,2,3,4,5,6,7,8].includes(p.variant)?withRoom(p.variant,()=>roomSnapshot(now)):null});
 }
+const winter=require('./winter.cjs').festival(accountStore,sessionsV2,reply,applyAdminAbility,queueProfile);
 const server=http.createServer((req,res)=>{
  const route=(req.url||'/').split('?')[0];
  if(req.method==='GET'&&(route==='/'||route==='/index.html')){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});const stream=fs.createReadStream(PAGE);stream.on('error',()=>res.destroy());stream.pipe(res);return;}
+ if(req.method==='GET'&&/^\/(shrine|subjugation)(\/admin)?\/?$/.test(route)){
+  res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY'});
+  fs.createReadStream(path.join(__dirname,route.endsWith('admin/')||route.endsWith('admin')?'admin.html':'world-v2.html')).pipe(res);return;
+ }
  if(req.method==='GET'&&['/world-v2.html','/avatar-lab.html'].includes(route)){const filename=path.join(__dirname,route.slice(1));if(!fs.existsSync(filename)){reply(res,404,{error:'not found'});return;}res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});const stream=fs.createReadStream(filename);stream.on('error',()=>res.destroy());stream.pipe(res);return;}
  if(req.method==='GET'&&route==='/healthz'){reply(res,200,{ok:true});return;}
- if(!['/api/presence','/api/presence-v2','/api/rebuild-v2','/api/firework-v2','/api/bell-v2','/api/voice-v2','/api/account-v2','/api/quest-v2'].includes(route)){reply(res,404,{error:'not found'});return;}
+ if(!['/api/winter','/api/presence','/api/presence-v2','/api/rebuild-v2','/api/firework-v2','/api/bell-v2','/api/voice-v2','/api/account-v2','/api/quest-v2'].includes(route)){reply(res,404,{error:'not found'});return;}
  if(!cors(req,res)){reply(res,403,{error:'origin not allowed'});return;}
  if(req.method==='OPTIONS'){res.writeHead(204);res.end();return;}
  if(req.method!=='POST'){reply(res,405,{error:'method not allowed'});return;}
  let body='',tooLarge=false;req.setEncoding('utf8');req.on('data',c=>{if(tooLarge)return;body+=c;if(body.length>(route==='/api/voice-v2'?160000:2048)){tooLarge=true;reply(res,413,{error:'too large'});req.destroy();}});
  req.on('error',()=>{if(!res.headersSent)reply(res,400,{error:'request error'});});
  req.on('end',async()=>{if(tooLarge||res.headersSent)return;try{
-  const s=JSON.parse(body);if(route==='/api/account-v2'){try{await handleAccount(s,res);}catch{if(!res.headersSent)reply(res,503,{error:'database unavailable'});}return;}
+  const s=JSON.parse(body);
+  if(route==='/api/winter'){
+   if(!req.headers['content-type']?.startsWith('application/json')||req.headers.origin&&new URL(req.headers.origin).host!==req.headers.host){reply(res,403,{error:'同じサイトから開いてください'});return}
+   try{await winter.api(s,res,req)}catch{reply(res,503,{error:'保存先に接続できません'})}return}
+  if(route==='/api/account-v2'||route==='/api/presence-v2'){try{await winter.init()}catch{reply(res,503,{error:'database unavailable'});return}}
+  if(route==='/api/account-v2'){try{await handleAccount(s,res);}catch{if(!res.headersSent)reply(res,503,{error:'database unavailable'});}return;}
   if(route==='/api/presence-v2'&&accountStore.configured){prune(Date.now());const r=await resumeAccount(s?.token,Date.now());if(!r.p){reply(res,r.status,{error:'account login required'});return;}}
   if(route!=='/api/presence'){handleV2(s,res,route);return;}if(!validState(s)){reply(res,400,{error:'invalid state'});return;}
   const now=Date.now();prune(now);

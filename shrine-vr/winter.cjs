@@ -1,0 +1,131 @@
+'use strict';
+const crypto=require('node:crypto'),draw=require('./fortunes.cjs');
+function season(now){
+ const d=new Date(now+32400000);
+ return {year:d.getUTCFullYear(),open:d.getUTCMonth()===0&&d.getUTCDate()<=7};
+}
+function festival(db,online,reply,ability,save){
+ const sql=(...a)=>db.query(...a);
+ let ready,owner='',cfg={weather:'snow',power:45,depth:5,hour:-1,season:'winter',event:true,fight:true,since:Date.now()},seq=0,events=[];
+ async function init(){
+  if(!db.configured)return;
+  if(!ready)ready=(async()=>{
+   await db.init();
+   await sql('CREATE TABLE IF NOT EXISTS shrine_control (key TEXT PRIMARY KEY,value TEXT NOT NULL)');
+   await sql('CREATE TABLE IF NOT EXISTS shrine_newyear (uid TEXT,year INTEGER,result TEXT NOT NULL,PRIMARY KEY(uid,year))');
+   for(const row of (await sql('SELECT key,value FROM shrine_control')).rows){
+    if(row.key.startsWith('block:'))blocked.add(row.key.slice(6));
+    if(row.key==='owner')owner=row.value;
+    if(row.key==='world')cfg={...cfg,...JSON.parse(row.value)};
+   }
+  })().catch(e=>{ready=null;throw e});
+  await ready;
+ }
+ const admin=p=>!!owner&&owner===p?.accountId;
+ const active=uid=>[...online.values()].find(p=>p.accountId===uid);
+ function state(now){
+  const s=season(now),hours=Math.max(0,now-cfg.since)/3600000;
+  return {...cfg,depth:Math.max(0,Math.min(40,cfg.depth+hours*(cfg.weather==='snow'?cfg.power/60:cfg.weather==='clear'?-2:0))),year:s.year,open:cfg.event&&s.open};
+ }
+ const panels=new Map(),blocked=new Set();
+ let attempts=[];
+ async function api(s,res,req){
+  const fail=(code,error)=>reply(res,code,{error}),ok=x=>reply(res,200,x);
+  if(!db.configured)return fail(503,'保存先が未設定です');
+  await init();
+  const now=Date.now(),lib=require('./accounts.cjs');
+  const cookie=req.headers.cookie?.match(/(?:^|; *)shrinePanel=([a-f0-9]{64})(?:;|$)/)?.[1];
+  for(const [k,panel] of panels)if(panel.expires<=now)panels.delete(k);
+  if(s.op==='signout'){panels.delete(cookie);res.setHeader('Set-Cookie','shrinePanel=; Path=/api/winter; Max-Age=0; Secure; HttpOnly; SameSite=Strict');return ok({})}
+  if(s.op==='signin'){
+   attempts=attempts.filter(t=>t>now-60000);
+   if(attempts.length>=8)return fail(429,'しばらく待って再試行してください');
+   attempts.push(now);
+   const name=lib.cleanName(s.name);
+   if(!owner||!name||!lib.validPassword(s.password))return fail(403,'初回登録後に本人の情報でログインしてください');
+   const row=await db.byName(name.key);
+   if(!await lib.verifyPassword(s.password,row)||row.id!==owner)return fail(403,'管理者情報を確認してください');
+   const k=crypto.randomBytes(32).toString('hex');
+   panels.set(k,{id:owner,name:row.name,expires:now+3600000});
+   res.setHeader('Set-Cookie','shrinePanel='+k+'; Path=/api/winter; Max-Age=3600; Secure; HttpOnly; SameSite=Strict');
+   return ok({});
+  }
+  const panel=panels.get(cookie);
+  const user=(panel&&!['draw','history','claim'].includes(s.op))?panel:lib.validToken(s.token)?await db.byToken(lib.hash(s.token),now):null;
+  if(!user)return fail(401,'再ログインしてください');
+  const id=user.id,p=active(id),{year,open}=state(now);
+  if(s.op==='draw'){
+   if(!open||p?.variant!==0||!p.ready||Math.hypot(p.pos[0]-6.3,p.pos[2]+1.6)>2.6)return fail(409,'開催中に授与所へ近づいてください');
+   const f=draw(()=>crypto.randomInt(1000000)/1000000,now);
+   await sql('INSERT OR IGNORE INTO shrine_newyear(uid,year,result) VALUES(?,?,?)',[id,year,JSON.stringify(f)]);
+   const row=(await sql('SELECT result FROM shrine_newyear WHERE uid=? AND year=?',[id,year])).rows[0];
+   return ok({fortune:JSON.parse(row.result),year});
+  }
+  if(s.op==='history')return ok({history:(await sql('SELECT year,result FROM shrine_newyear WHERE uid=? ORDER BY year DESC',[id])).rows.map(x=>JSON.parse(x.result))});
+  if(!owner&&s.op==='claim'){
+   const key=process.env.SHRINE_OWNER_SETUP;
+   if(!key||key.length<32||key!==s.key)return fail(403,'初期キーを確認してください');
+   await sql("INSERT OR IGNORE INTO shrine_control(key,value) VALUES('owner',?)",[id]);
+   owner=(await sql("SELECT value FROM shrine_control WHERE key='owner'")).rows[0].value;
+  }
+  if(id!==owner)return reply(res,403,{error:owner?'管理者専用です':'初回設定が必要です',claim:!owner,name:user.name});
+  if(s.op==='save'){
+   const {weather,power,depth,hour,season,event,fight}=s;
+   if(!['snow','rain','cloud','clear'].includes(weather)||!['spring','summer','fall','winter'].includes(season)||![power,depth,hour].every(Number.isInteger)||power<0||power>100||depth<0||depth>40||hour< -1||hour>23)return fail(400,'設定値を確認してください');
+   const data={weather,power,depth,hour,season,event:event===true,fight:fight===true,since:now};
+   await sql("INSERT OR REPLACE INTO shrine_control(key,value) VALUES('world',?)",[JSON.stringify(data)]);cfg=data;
+  }
+  const q=active(s.uid);
+  if(s.op==='suspend'||s.op==='allow'){
+   if(s.uid===owner||typeof s.uid!=='string')return fail(400,'対象外です');
+   if(s.op==='suspend'){
+    if(q)await save(q,true);
+    await sql("INSERT OR REPLACE INTO shrine_control(key,value) VALUES(?,?)",['block:'+s.uid,'1']);
+    blocked.add(s.uid);
+    await sql('UPDATE shrine_accounts SET login_hash=NULL,login_expires=0 WHERE id=?',[s.uid]);
+    for(const [k,v] of online)if(v.accountId===s.uid)online.delete(k);
+   }else{
+    await sql('DELETE FROM shrine_control WHERE key=?',['block:'+s.uid]);blocked.delete(s.uid);
+   }
+  }
+  if(s.op==='ability'){
+   if(!q||!['map','fly','rocket','teleport','invincible'].includes(s.ability))return fail(409,'接続中に操作してください');
+   const r=ability(q,{scope:'self'},s.ability,now);if(r.status!==200)return fail(409,'操作できません');
+   await save(q,true);
+  }
+  if(['reset','kick'].includes(s.op)){
+   if(s.uid===id||typeof s.uid!=='string')return fail(400,'対象外です');
+   if(q)await save(q,true);
+   const row=(await sql('SELECT * FROM shrine_accounts WHERE id=?',[s.uid])).rows[0];
+   if(!row)return fail(404,'該当なし');
+   let temp='';
+   if(s.op==='reset'){
+    temp=crypto.randomBytes(12).toString('base64url');
+    const salt=crypto.randomBytes(16).toString('hex'),ph=await require('./accounts.cjs').passwordHash(temp,salt);
+    if(!(await sql('UPDATE shrine_accounts SET salt=?,password_hash=?,login_hash=NULL,login_expires=0 WHERE id=? AND password_hash=?',[salt,ph,s.uid,row.password_hash])).affected)return fail(409,'再試行してください');
+   }else await db.revoke(s.uid,row.login_hash);
+   for(const [k,v] of online)if(v.accountId===s.uid)online.delete(k);
+   return ok({temp});
+  }
+  const users=(await sql('SELECT a.id,a.name,n.year FROM shrine_accounts a LEFT JOIN shrine_newyear n ON a.id=n.uid AND n.year=? ORDER BY a.last_login DESC',[year])).rows;
+  return ok({id,name:user.name,world:state(now),users:users.map(u=>{const q=active(u.id);return {...u,blocked:blocked.has(u.id),online:!!q,fly:q?.flyEnabled,map:q?.mapEnabled,rocket:q?.rocketNormalEnabled,teleport:q?.teleportEnabled,invincible:q?.invincible}})});
+ }
+ function sync(p,s,now){
+  if(p.variant!==0)return;
+  const world=state(now);
+  events=events.filter(e=>now-e.at<(e.ball?4500:65000));
+  const add=e=>{events.push({...e,at:now,n:++seq});if(events.length>100)events.shift()};
+  if(p.ready&&p.pos&&!p.deadUntil&&world.depth>.1){
+   const [x,y,z]=p.pos;
+   if(s.walking&&!p.fly&&now-(p.lastPrint||0)>290&&(!p.track||Math.hypot(x-p.track[0],z-p.track[1])>.34)){
+    p.track=[x,z];p.lastPrint=now;p.side=-(p.side||1);add({x,z,y:y-1.65,angle:s.yaw,side:p.side});
+   }
+   if(world.fight&&s.ball&&now-(p.lastBall||0)>750&&Array.isArray(s.ball)&&s.ball.length===3&&s.ball.every(Number.isFinite)&&Math.abs(Math.hypot(...s.ball)-1)<.05){
+    p.lastBall=now;add({x,y,z,ball:s.ball,owner:p.id});
+   }
+  }
+  return {world,events:events.filter(e=>e.n>(s.after||0)||s.after>seq),seq};
+ }
+ return {api,sync,init,admin,blocked};
+}
+module.exports={festival,season};

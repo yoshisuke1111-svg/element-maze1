@@ -1,0 +1,48 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>社務所 ｜ 世界の管理</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2efe7;color:#20362f;font:16px/1.65 system-ui}main,header div{max-width:920px;margin:auto;padding:22px}header{background:#15392f;color:#fff7df;border-top:5px solid #b54f37}h1,h2{font-family:serif;letter-spacing:.1em;margin:0 0 12px}header a{float:right;color:#efd5ae}section,form{background:#fffdf7;padding:22px;margin:14px 0;border:1px solid #dcd5c6;border-radius:12px}button,input,select{font:inherit;accent-color:#a6452d}button,select,input[type=password]{background:#f3eee1;padding:9px 14px;border:1px solid #d6ccbb;border-radius:7px;color:inherit;max-width:100%}button{cursor:pointer;margin:4px}button.on,button[type=submit]{background:#235748;color:white}button.danger,#status{color:#973925}#status{white-space:pre-wrap;overflow-wrap:anywhere}label{display:block;padding:7px 0}input[type=range]{width:100%}.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 25px}article{border-top:1px solid #ddd4c5;padding:12px 0}strong{display:block}small{color:#5f6f66}button:disabled{opacity:.6}
+</style><header><div><a href="/shrine/">境内へ戻る</a>神社　／　運営専用<h1>社務所</h1></div></header><main>
+<div role="status" id="status">権限を確認しています…</div>
+<form id="login" hidden><h2>別端末で管理する</h2><p>初回登録後、ゲームに接続したまま管理できます。有効時間は1時間です。</p><label>名前　<input id="ownerName" autocomplete="username" required></label><label>パスワード　<input type="password" id="pass" autocomplete="current-password" required></label><button type="submit">管理画面にログイン</button></form><form id="claim" hidden><h2>管理者の初回登録</h2>Render の shrine-vr → Environment にある SHRINE_OWNER_SETUP を入力してください。現在のアカウントに一度だけ紐付きます。<p><input type="password" id="key" required autocomplete="off"><button type="submit">このアカウントを登録</button></p></form>
+<div id="panel" hidden><button id="endSession">別端末の管理セッションを終了</button><form id="settings"><h2>境内の環境</h2><div class="cols">
+<label>天候　<select id="weather"><option value="clear">晴れ</option><option value="cloud">曇り</option><option value="rain">雨</option><option value="snow">雪</option></select></label>
+<label>季節　<select id="season"><option value="spring">春</option><option value="summer">夏</option><option value="fall">秋</option><option value="winter">冬</option></select></label>
+<label>降水量　<output></output><input id="power" type="range" max="100"></label>
+<label>積雪 cm　<output></output><input id="depth" type="range" max="40"></label>
+<label>時刻　<output></output><input id="hour" type="range" min="-1" max="23"></label>
+<label><input type="checkbox" id="fight"> 雪合戦を全員に開放</label></div>
+<label><input type="checkbox" id="event"> 新春御神籤を開催（日本時間 1/1〜1/7）</label>
+<button type="submit">全員の世界に反映</button></form>
+<section><button style="float:right" id="reload">更新</button><h2>参拝者</h2><small>緑の機能は許可中。接続している人の権限を切り替えられます。</small><div id="users"></div></section></div></main>
+<script>
+const el=id=>document.getElementById(id),msg=t=>el('status').textContent=t;
+async function run(op='list',extra={}){
+ try{
+ const token=JSON.parse(localStorage.getItem('shrine.v2.account')||'null')?.token;
+ 
+ const r=await fetch('/api/winter',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token,op,...extra})}),d=await r.json();
+ if(r.ok&&['signin','signout'].includes(op))return run();
+ el('login').hidden=r.ok||d.claim===true;
+ el('claim').hidden=!d.claim;el('panel').hidden=!r.ok;
+ if(!r.ok)return msg((d.name||'')+' '+d.error+(!token?'　初回は境内でログインしてからこのページを開いてください。':''));
+ if(op==='reset'||op==='kick'){await run();return msg(d.temp?'仮パスワード（本人へ個別に伝え、ログイン後に変更してください）\n'+d.temp:'退出しました')}
+ msg(d.name+'　／　'+(op==='save'?'設定を保存しました':'管理者')+'　・　'+(d.world.open?'新春御神籤 開催中':'新春御神籤 期間外・休止中'));
+ if(op!=='ability')for(const k of ['power','depth','hour','season','weather','fight','event']){
+ const a=el(k);if(a.type==='checkbox')a.checked=d.world[k];else if(a.type==='range'){a.value=Math.round(d.world[k]);a.oninput=()=>a.previousElementSibling.value=a.value==='-1'?'日本の現在時刻':a.value;a.oninput()}else a.value=d.world[k]}
+ el('users').replaceChildren();
+ for(const u of d.users){
+ const row=document.createElement('article'),name=document.createElement('strong');name.textContent=u.name+(u.online?'　● 接続中':'　離席')+(u.year?'　新春くじ済':'');row.append(name);
+ for(const [k,t] of Object.entries({fly:'飛行',map:'地図',rocket:'ロケ花',teleport:'転移',invincible:'無敵',kick:'退出',reset:'再設定',[u.blocked?'allow':'suspend']:u.blocked?'停止解除':'利用停止'})){
+ const action=['kick','reset','allow','suspend'].includes(k);if(action&&d.id===u.id||!u.online&&(!action||k==='kick'))continue;
+ const b=document.createElement('button');b.textContent=t;b.className=action?'danger':u[k]?'on':'';
+ b.onclick=()=>{if(action&&!confirm(u.name+' の'+t+'を実行しますか？ 現在のログインは解除されます。'))return;b.disabled=true;run(action?k:'ability',{uid:u.id,ability:k});if(action)scrollTo(0,0)};row.append(b)}
+ el('users').append(row)}
+ }catch{msg('接続を確認してください')}
+}
+el('settings').onsubmit=e=>{e.preventDefault();run('save',Object.fromEntries(['power','depth','hour','season','weather','event','fight'].map(k=>{const a=el(k);return [k,a.type==='range'?+a.value:a.type==='checkbox'?a.checked:a.value]})));scrollTo(0,0)};
+el('claim').onsubmit=e=>{e.preventDefault();run('claim',{key:el('key').value});el('key').value=''};
+if(location.pathname.startsWith('/subjugation')){document.querySelector('header a').href='/subjugation/';document.querySelector('header a').textContent='拠点へ戻る';el('settings').hidden=true;document.querySelector('h1').textContent='討伐依頼　利用者管理'}
+el('login').onsubmit=e=>{e.preventDefault();run('signin',{name:el('ownerName').value,password:el('pass').value});el('pass').value=''};
+el('endSession').onclick=()=>run('signout');
+el('reload').onclick=()=>run();run();
+</script></html>

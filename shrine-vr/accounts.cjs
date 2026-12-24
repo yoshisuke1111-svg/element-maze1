@@ -59,6 +59,6 @@ function createStore(env=process.env,fetcher=globalThis.fetch){
  }
  async function save(id,h,data,now){return (await query('UPDATE shrine_accounts SET profile_json=?,updated_at=? WHERE id=? AND login_hash=?',[data,now,id,h],false)).affected===1;}
  async function revoke(id,h){return (await query('UPDATE shrine_accounts SET login_hash=NULL,login_expires=0 WHERE id=? AND login_hash=?',[id,h],false)).affected===1;}
- return {configured,init,byName,byToken,register,rotate,changeCredentials,save,revoke};
+ return {configured,query,init,byName,byToken,register,rotate,changeCredentials,save,revoke};
 }
-module.exports={createStore,cleanName,validPassword,validToken,hash,verifyPassword};
+module.exports={passwordHash,createStore,cleanName,validPassword,validToken,hash,verifyPassword};

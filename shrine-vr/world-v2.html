@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#2b3d34"><title>VR試験 0.68</title>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#2b3d34"><title>神社参拝</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#b9d0d1;color:#27372e;font-family:system-ui,sans-serif;overscroll-behavior:none}button,input,select{font:inherit}button{border:1px solid #bdc7b5;background:#fcfaf1;color:#304337;border-radius:7px;padding:10px 14px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}button:active{background:#d2ddc8}button:disabled{opacity:.5;cursor:default}button.primary{background:#405b48;color:#fff;border-color:#405b48}button.danger{color:#963f35}button,canvas,#walkControls{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}button[hidden],[hidden]{display:none!important}#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}#hud{position:fixed;inset:0;pointer-events:none}#top{position:absolute;top:max(10px,var(--safe-top));left:max(10px,var(--safe-left));right:max(10px,var(--safe-right));display:flex;align-items:flex-start;justify-content:space-between;gap:8px}#brand{color:white;text-shadow:0 1px 5px #23332e;letter-spacing:.08em;font-family:serif;font-size:17px}#status{display:block;font-family:system-ui;font-size:11px;letter-spacing:0;margin-top:3px}#topButtons{display:flex;gap:5px;pointer-events:auto}#topButtons button{background:#fbf9eeeb;border:none;box-shadow:0 1px 6px #1b2c2628;font-size:12px;padding:9px 11px}#walkControls{position:absolute;inset:0;pointer-events:none}.walkButton{position:absolute;bottom:max(22px,var(--safe-bottom));left:50%;transform:translateX(-50%);pointer-events:auto;touch-action:none;min-width:116px;min-height:54px;border-radius:30px;background:#243a31d9;color:white;border:1px solid #f8f1d9b3;font-weight:600;box-shadow:0 2px 12px #0003}.walkButton.active{background:#a96648}.walkButton[data-eye="1"]{display:none}.stereo .walkButton[data-eye="0"]{left:25%}.stereo .walkButton[data-eye="1"]{display:block;left:75%}.stereo .walkButton{min-width:90px;min-height:45px;font-size:12px}.stereo #brand{display:none}.stereo #top{justify-content:flex-end}.stereo #avatarOpen,.stereo #viewBtn{display:none}#cross{position:absolute;top:50%;left:50%;width:6px;height:6px;border:1px solid #fff;box-shadow:0 0 3px #22352f;border-radius:50%;transform:translate(-50%,-50%);display:none}.first #cross{display:block}.stereo #cross{left:25%}.stereo #cross:after{content:"";position:fixed;left:75cqw;top:50cqh;width:6px;height:6px;border:1px solid #fff;border-radius:50%;transform:translate(-50%,-50%)}#hint{position:absolute;bottom:86px;left:0;right:0;text-align:center;color:white;font-size:12px;text-shadow:0 1px 4px #283a30}.stereo #hint{display:none}#transition{position:absolute;top:16%;left:0;right:0;color:white;text-align:center;font-family:serif;font-size:19px;text-shadow:0 2px 7px #162a25}.modal{position:fixed;inset:0;background:#20382f77;display:grid;place-items:center;padding:12px;overflow:auto;z-index:5}.card{width:min(100%,480px);max-height:94cqh;overflow:auto;background:#f6f4e9;border:1px solid #b9c4b2;border-radius:10px;padding:18px;box-shadow:0 12px 35px #182c2538}h1,h2{font-family:serif;font-weight:600;margin:0 0 8px}h1{font-size:23px}h2{font-size:16px}p{font-size:13px;line-height:1.6;margin:8px 0;color:#516052}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1;min-width:0}.line{display:grid;grid-template-columns:96px 1fr;gap:9px;align-items:center;margin:10px 0;font-size:13px}input[type=range]{width:100%;accent-color:#4e6d54}input[type=text],select{width:100%;min-width:0;background:#fff;border:1px solid #bdc7b5;border-radius:6px;padding:9px;color:#26382d}input[type=color]{width:100%;height:37px;border:1px solid #bdc7b5;border-radius:5px;background:#fff;padding:2px}.message{color:#53644c;font-size:12px;overflow-wrap:anywhere;min-height:18px}#editor{position:fixed;inset:0;z-index:6;display:grid;grid-template-columns:1fr minmax(280px,390px);background:transparent}#previewSlot{position:relative;touch-action:none;min-width:0;min-height:0;cursor:grab}#previewNote{position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#405646;font-size:12px;pointer-events:none}#editPanel{background:#f5f3e9;overflow:auto;padding:max(14px,var(--safe-top)) 16px max(16px,var(--safe-bottom));border-left:1px solid #c3cbb9}#editHeader{display:flex;align-items:center;justify-content:space-between;gap:8px}#editHeader button{font-size:12px}#editPanel h2{border-top:1px solid #d6d8ca;padding-top:12px;margin-top:15px}#editPanel select{font-size:13px}.colorrow{display:grid;grid-template-columns:60px 1fr 62px;gap:7px;align-items:center;font-size:13px;margin:9px 0}.colorrow button{padding:7px;font-size:11px}#slots{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}#slots button{padding:8px 4px;font-size:11px}.apply{position:sticky;bottom:0;background:#f5f3e9;padding:10px 0 2px;display:grid;grid-template-columns:1fr 1fr;gap:8px;border-top:1px solid #d6d8ca}.credits{font-size:11px;color:#6b7867}a{color:#48664d}#loading{position:fixed;inset:0;display:grid;place-items:center;text-align:center;background:#e3e9dd;z-index:10;padding:20px}#loading div{max-width:360px}#loading p{overflow-wrap:anywhere}#loading h1{font-size:26px;letter-spacing:.12em}#loading button{margin-top:10px}#toast{position:fixed;z-index:9;top:62px;left:50%;transform:translateX(-50%);max-width:90%;background:#273c30e6;color:white;border-radius:5px;padding:8px 12px;font-size:12px;pointer-events:none}.editing #hud{display:none}@container game (max-width:700px) and (orientation:portrait){#editor{grid-template-columns:1fr;grid-template-rows:42% 58%}#editPanel{border-left:0;border-top:1px solid #c3cbb9;padding:10px 14px max(14px,var(--safe-bottom))}#previewNote{bottom:5px;font-size:11px}#brand{font-size:15px}#topButtons button{padding:8px;font-size:11px}#top{gap:4px}}@container game (max-height:440px) and (orientation:landscape){#editor{grid-template-columns:1fr minmax(275px,42%)}.card{padding:12px;max-height:96cqh}#editPanel{padding:9px 12px}#editPanel h2{margin-top:8px;padding-top:8px}.line{margin:7px 0}}
 
@@ -289,12 +289,27 @@ body.stereo.questWorld .questBattleHud{width:min(29cqw,170px)}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/","@pixiv/three-vrm":"https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.5.5/lib/three-vrm.module.min.js"}}</script></head>
 <body><div id="gameStage"><canvas id="scene" aria-label="神社の3D世界"></canvas><div id="floorFallShade" aria-hidden="true"></div><div id="warpFlash" aria-hidden="true"></div><div id="timeWave" hidden aria-hidden="true"></div><div id="timeShield" hidden aria-hidden="true"></div>
-<div id="hud"><div id="top"><div id="brand">VR試験<small id="status">準備中</small></div><div id="topButtons"><button id="avatarOpen">アバター</button><button id="viewBtn">視点</button><button id="settingsOpen">設定</button></div></div><button id="miniMapLeft" class="miniMap" data-eye="0" type="button" hidden aria-label="ミニマップ：タップで拡大・全体切替"><span class="miniMapName"></span><canvas width="320" height="320" aria-hidden="true"></canvas><span class="miniMapMode">全体 / タップで拡大</span></button><button id="miniMapRight" class="miniMap" data-eye="1" type="button" hidden aria-label="ミニマップ：タップで拡大・全体切替"><span class="miniMapName"></span><canvas width="320" height="320" aria-hidden="true"></canvas><span class="miniMapMode">全体 / タップで拡大</span></button><div id="voiceHud"><span id="voiceHudStatus" hidden></span></div><div id="cross"></div><div id="transition" hidden></div><div id="portalHint" hidden></div><div id="hint">スマホを動かして見回す / 長押しで歩く</div><div id="permissionPrompts"><div id="sensorPrompt"><button id="sensorStart">センサーを有効化</button><small id="sensorNote">スマホの向きで視点を操作します</small></div><div id="voicePrompt" hidden><button id="voicePromptAction" type="button">ボイスチャットを有効化</button><small id="voicePromptNote" aria-live="polite"></small><button id="voicePromptDismiss" type="button" hidden>聞くだけにする</button></div></div><div id="walkControls"><button class="walkButton" data-eye="0">歩く</button><button class="walkButton" data-eye="1">歩く</button></div><div id="shrineActions"><button class="shrineInteract" data-eye="0" hidden></button><button class="shrineInteract" data-eye="1" hidden></button></div><div id="roomActions"><button class="roomAction runAction" data-eye="0">走る</button><button class="roomAction fireAction" data-eye="0">花火</button><button class="roomAction rocketAction" data-eye="0" hidden>ロケ花</button><button class="roomAction runAction" data-eye="1">走る</button><button class="roomAction fireAction" data-eye="1">花火</button><button class="roomAction rocketAction" data-eye="1" hidden>ロケ花</button></div></div><div id="deathScreen" hidden><div><strong id="deathTitle">DEAD</strong><small id="deathCountdown">リスポーン準備中</small></div></div>
-<div id="accountEditModal" class="modal" hidden><div class="card accountCard"><h1>アカウント変更</h1><p>名前を変更してもアイテム、能力、実績はそのまま残ります。</p><form id="accountEditForm"><label class="line">名前<input id="editAccountName" type="text" lang="ja" maxlength="24" autocomplete="username" required></label><label class="line">現在のパスワード<input id="editCurrentPassword" type="password" maxlength="128" minlength="8" autocomplete="current-password" required></label><label class="line">新しいパスワード（変更する場合のみ）<input id="editNewPassword" type="password" maxlength="128" minlength="8" autocomplete="new-password" placeholder="変更しないなら空欄"></label><label class="line">新しいパスワード（確認）<input id="editConfirmPassword" type="password" maxlength="128" autocomplete="new-password"></label><p id="accountEditNotice" role="status"></p><div class="row"><button class="primary" type="submit">変更を保存</button><button id="accountEditClose" type="button">閉じる</button></div></form></div></div><div id="accountModal" class="modal" hidden><div class="card accountCard"><h1>プレイヤー登録・ログイン</h1><p id="accountNotice" role="status">保存接続を確認しています…</p><form id="accountForm"><label class="line">名前<input id="accountName" type="text" lang="ja" maxlength="24" autocomplete="username" required placeholder="日本語も使用可能"></label><label class="line">パスワード<input id="accountPassword" type="password" maxlength="128" minlength="8" autocomplete="current-password" required placeholder="8文字以上"></label><div class="row"><button class="primary" type="submit" value="login">ログイン</button><button type="submit" value="register">新規登録</button></div></form><div class="row"><button id="accountRetry" type="button">接続を再確認</button><button id="accountGuest" type="button" hidden>保存なしで遊ぶ</button></div><p class="credits">同じ名前とパスワードで別の端末からも続きができます。パスワードを忘れると復元できないため、保管してください。</p></div></div><div id="settings" class="modal" hidden><div class="card"><h1>設定</h1><div class="row"><button id="accountManage" type="button">保存ログイン</button><button id="accountEditOpen" type="button" hidden>名前・パスワード変更</button><small id="accountInfo">未接続</small></div><div class="row"><button id="third">三人称</button><button id="first">一人称</button><button id="vr" type="button" aria-pressed="false">VR OFF</button></div><p>スマホの向きで360°見回せます。画面ドラッグで基準の向きを調整でき、センサーなしでも操作できます。VRは座って短時間でお試しください。</p><div class="row"><button id="sensor">センサーを有効化</button><button id="resetPos">入口に戻る</button></div><label class="line">画面の向き<select id="screenLayout"><option value="auto">端末に合わせる（通常）</option><option value="landscape">横画面固定</option></select></label><p class="credits">スマホは初期状態で横画面固定です。端末の回転ロックが縦でもゲームだけ横向きになります。必要なら端末に合わせる設定に変更できます。</p><label class="line">視野角<input id="fov" type="range" min="55" max="95" value="70"></label><label class="line">目の間隔<input id="ipd" type="range" min="50" max="75" value="64"></label><label class="line">描画品質<select id="quality"><option value="low">軽量（30m・3人）</option><option value="medium" selected>標準（60m・5人）</option><option value="high">高品質（100m・9人）</option></select></label><p>距離が離れても髪型・服装・体格を残した軽量表示になります。近距離では元のモデルを表示します。端末が重い場合は軽量を選んでください。</p><p id="mapGuide">マップの入口を歩いて通ると、自分だけ移動します。</p><form id="codeForm"><label for="code" style="font-size:13px">コード入力</label><div class="row" style="margin:6px 0"><input id="code" type="text" inputmode="text" lang="ja" maxlength="80" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="コード"><button type="submit">入力</button></div></form><section id="secretMenu" hidden><h2>追加操作</h2><label class="line">操作対象<select id="moveScope"><option value="self">自分だけ</option><option value="one">指定の参加者</option><option value="all">オンライン全員</option></select></label><label id="moveTargetRow" class="line" hidden>参加者<select id="moveTarget"><option value="">参加者を選択</option></select></label><div class="row"><button type="button" data-menu-action="garden">神社</button><button type="button" data-menu-action="backrooms">バックルーム</button></div><div class="row"><button type="button" data-menu-action="fun">Level Fun</button><button type="button" data-menu-action="twilight">通路</button></div><div class="row"><button type="button" data-menu-action="map" id="mapMenu">マップ OFF</button><button type="button" data-menu-action="fly" id="flyMenu">自由移動 OFF</button></div><div class="row"><button type="button" data-menu-action="invincible" id="invincibleMenu">無敵 OFF</button></div><div class="row"><button type="button" data-menu-action="speed2" id="speed2Menu">移動速度2倍 OFF</button><button type="button" data-menu-action="speed3" id="speed3Menu">移動速度3倍 OFF</button></div><div class="row"><button type="button" data-menu-action="rocket" id="rocketMenu">ロケ花 OFF</button><button type="button" data-menu-action="rocketAutoDisplay" id="rocketAutoMenu">フルオート表示 OFF</button></div><div class="row"><button type="button" data-menu-action="superGuard" id="superGuardMenu">超ガード OFF</button></div><div class="row"><button type="button" data-menu-action="attackRapid" id="attackRapidMenu">超攻撃・連射 OFF</button><button type="button" data-menu-action="attackVolley" id="attackVolleyMenu">超攻撃・一斉 OFF</button><button type="button" data-menu-action="attackSurround" id="attackSurroundMenu">超攻撃・包囲 OFF</button></div><div id="rocketConfigBox" style="border:1px solid #c1cbb8;border-radius:8px;padding:10px;margin:8px 0"><strong style="font-size:13px">ロケ花の個別設定</strong><p id="rocketConfigSummary" class="credits">浮遊30 / 発射7〜9</p><label class="line" for="rocketOrbitInput">浮遊数（0〜100）<input id="rocketOrbitInput" type="number" min="0" max="100" step="1" inputmode="numeric" value="30"></label><label class="line" for="rocketVolleyInput">同時発射（0〜100）<input id="rocketVolleyInput" type="number" min="0" max="100" step="1" inputmode="numeric" value="8"></label><label class="line" for="rocketRefillInput">満タンまでの補充時間<select id="rocketRefillInput"><option value="fast">速い（2秒）</option><option value="normal" selected>普通（5秒）</option><option value="slow">遅い（10秒）</option></select></label><button type="button" id="rocketConfigApply">選択した対象に適用</button><p class="credits">浮遊数0で展開解除、発射数0で発射停止。残数と部屋の処理上限に応じて発射します。</p></div><div class="row"><button type="button" data-menu-action="avatar" id="avatarMenu">専用アバター OFF</button><button type="button" data-menu-action="timeStop" id="timeStopMenu">時止め OFF</button></div><div class="row"><button type="button" data-menu-action="timeScale" id="timeScaleMenu">時間操作 OFF</button><button type="button" data-menu-action="timeIndividual" id="timeIndividualMenu">個別時間操作 OFF</button></div><div class="row"><button type="button" data-menu-action="fusuma" id="fusumaMenu">襖を閉じる</button><button type="button" data-menu-action="teleport" id="teleportMenu">テレポート OFF</button></div><p class="credits">選択した対象に操作を適用します。襖は全員共通・専用アバターは1人限定です。</p><div class="row"><button type="button" data-menu-action="questAdminDisplay" id="questAdminMenu" aria-pressed="false">討伐依頼操作 OFF</button></div><p class="credits">キャンプ地・戦場に専用操作ボタンを表示します。</p><button id="secretClose" type="button">追加操作を隠す</button></section><p id="settingsStatus" class="message"></p><section id="voiceSettings"><h2>ボイスチャット</h2><div class="row"><button id="voiceMic" type="button" aria-pressed="false">マイク OFF</button></div><p id="voiceStatus" class="message" aria-live="polite">自動参加の準備中</p><p class="credits">オンライン時は自動で聞くだけの状態で参加します。マイクは初期OFFで、ONにしたときだけ近く（約40m以内）の参加者に声が届きます。音声が止まっているときは画面をタップしてください。画面を離れるとマイクは停止し、戻ると聞くだけで再接続します。音声はゲーム側で録音・保存しません。ブラウザ間で直接通信するため、接続相手に通信先IPが伝わる場合があります。</p></section><p id="mazeStatus" class="message" hidden></p><div class="row"><button id="fortuneResults">おみくじ結果</button></div><div class="row"><button id="settingsClose" class="primary">戻る</button><a href="./" style="font-size:12px;text-align:center">旧版へ</a></div><p class="credits">Prototype 67 / 作成者：鈾</p></div></div>
+<div id="hud"><div id="top"><div id="brand">神社参拝<small id="status">準備中</small></div><div id="topButtons"><button id="avatarOpen">アバター</button><button id="viewBtn">視点</button><button id="settingsOpen">設定</button></div></div><button id="miniMapLeft" class="miniMap" data-eye="0" type="button" hidden aria-label="ミニマップ：タップで拡大・全体切替"><span class="miniMapName"></span><canvas width="320" height="320" aria-hidden="true"></canvas><span class="miniMapMode">全体 / タップで拡大</span></button><button id="miniMapRight" class="miniMap" data-eye="1" type="button" hidden aria-label="ミニマップ：タップで拡大・全体切替"><span class="miniMapName"></span><canvas width="320" height="320" aria-hidden="true"></canvas><span class="miniMapMode">全体 / タップで拡大</span></button><div id="voiceHud"><span id="voiceHudStatus" hidden></span></div><div id="cross"></div><div id="transition" hidden></div><div id="portalHint" hidden></div><div id="hint">スマホを動かして見回す / 長押しで歩く</div><div id="permissionPrompts"><div id="sensorPrompt"><button id="sensorStart">センサーを有効化</button><small id="sensorNote">スマホの向きで視点を操作します</small></div><div id="voicePrompt" hidden><button id="voicePromptAction" type="button">ボイスチャットを有効化</button><small id="voicePromptNote" aria-live="polite"></small><button id="voicePromptDismiss" type="button" hidden>聞くだけにする</button></div></div><div id="walkControls"><button class="walkButton" data-eye="0">歩く</button><button class="walkButton" data-eye="1">歩く</button></div><div id="shrineActions"><button class="shrineInteract" data-eye="0" hidden></button><button class="shrineInteract" data-eye="1" hidden></button></div><div id="roomActions"><button class="roomAction runAction" data-eye="0">走る</button><button class="roomAction fireAction" data-eye="0">花火</button><button class="roomAction rocketAction" data-eye="0" hidden>ロケ花</button><button class="roomAction runAction" data-eye="1">走る</button><button class="roomAction fireAction" data-eye="1">花火</button><button class="roomAction rocketAction" data-eye="1" hidden>ロケ花</button></div></div><div id="deathScreen" hidden><div><strong id="deathTitle">DEAD</strong><small id="deathCountdown">リスポーン準備中</small></div></div>
+<div id="accountEditModal" class="modal" hidden><div class="card accountCard"><h1>アカウント変更</h1><p>名前を変更してもアイテム、能力、実績はそのまま残ります。</p><form id="accountEditForm"><label class="line">名前<input id="editAccountName" type="text" lang="ja" maxlength="24" autocomplete="username" required></label><label class="line">現在のパスワード<input id="editCurrentPassword" type="password" maxlength="128" minlength="8" autocomplete="current-password" required></label><label class="line">新しいパスワード（変更する場合のみ）<input id="editNewPassword" type="password" maxlength="128" minlength="8" autocomplete="new-password" placeholder="変更しないなら空欄"></label><label class="line">新しいパスワード（確認）<input id="editConfirmPassword" type="password" maxlength="128" autocomplete="new-password"></label><p id="accountEditNotice" role="status"></p><div class="row"><button class="primary" type="submit">変更を保存</button><button id="accountEditClose" type="button">閉じる</button></div></form></div></div><div id="accountModal" class="modal" hidden><div class="card accountCard"><h1>プレイヤー登録・ログイン</h1><p id="accountNotice" role="status">保存接続を確認しています…</p><form id="accountForm"><label class="line">名前<input id="accountName" type="text" lang="ja" maxlength="24" autocomplete="username" required placeholder="日本語も使用可能"></label><label class="line">パスワード<input id="accountPassword" type="password" maxlength="128" minlength="8" autocomplete="current-password" required placeholder="8文字以上"></label><div class="row"><button class="primary" type="submit" value="login">ログイン</button><button type="submit" value="register">新規登録</button></div></form><div class="row"><button id="accountRetry" type="button">接続を再確認</button><button id="accountGuest" type="button" hidden>保存なしで遊ぶ</button></div><p class="credits">同じ名前とパスワードで別の端末からも続きができます。パスワードを忘れると復元できないため、保管してください。</p></div></div><div id="settings" class="modal" hidden><div class="card"><h1>設定</h1><div class="row"><button id="accountManage" type="button">保存ログイン</button><button id="accountEditOpen" type="button" hidden>名前・パスワード変更</button><small id="accountInfo">未接続</small></div><div class="row"><button id="third">三人称</button><button id="first">一人称</button><button id="vr" type="button" aria-pressed="false">VR OFF</button></div><p>スマホの向きで360°見回せます。画面ドラッグで基準の向きを調整でき、センサーなしでも操作できます。VRは座って短時間でお試しください。</p><div class="row"><button id="sensor">センサーを有効化</button><button id="resetPos">入口に戻る</button></div><label class="line">画面の向き<select id="screenLayout"><option value="auto">端末に合わせる（通常）</option><option value="landscape">横画面固定</option></select></label><p class="credits">スマホは初期状態で横画面固定です。端末の回転ロックが縦でもゲームだけ横向きになります。必要なら端末に合わせる設定に変更できます。</p><label class="line">視野角<input id="fov" type="range" min="55" max="95" value="70"></label><label class="line">目の間隔<input id="ipd" type="range" min="50" max="75" value="64"></label><label class="line">描画品質<select id="quality"><option value="low">軽量（30m・3人）</option><option value="medium" selected>標準（60m・5人）</option><option value="high">高品質（100m・9人）</option></select></label><p>距離が離れても髪型・服装・体格を残した軽量表示になります。近距離では元のモデルを表示します。端末が重い場合は軽量を選んでください。</p><p id="mapGuide">マップの入口を歩いて通ると、自分だけ移動します。</p><form id="codeForm"><label for="code" style="font-size:13px">コード入力</label><div class="row" style="margin:6px 0"><input id="code" type="text" inputmode="text" lang="ja" maxlength="80" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="コード"><button type="submit">入力</button></div></form><section id="secretMenu" hidden><h2>追加操作</h2><label class="line">操作対象<select id="moveScope"><option value="self">自分だけ</option><option value="one">指定の参加者</option><option value="all">オンライン全員</option></select></label><label id="moveTargetRow" class="line" hidden>参加者<select id="moveTarget"><option value="">参加者を選択</option></select></label><div class="row"><button type="button" data-menu-action="garden">神社</button><button type="button" data-menu-action="backrooms">バックルーム</button></div><div class="row"><button type="button" data-menu-action="fun">Level Fun</button><button type="button" data-menu-action="twilight">通路</button></div><div class="row"><button type="button" data-menu-action="map" id="mapMenu">マップ OFF</button><button type="button" data-menu-action="fly" id="flyMenu">自由移動 OFF</button></div><div class="row"><button type="button" data-menu-action="invincible" id="invincibleMenu">無敵 OFF</button></div><div class="row"><button type="button" data-menu-action="speed2" id="speed2Menu">移動速度2倍 OFF</button><button type="button" data-menu-action="speed3" id="speed3Menu">移動速度3倍 OFF</button></div><div class="row"><button type="button" data-menu-action="rocket" id="rocketMenu">ロケ花 OFF</button><button type="button" data-menu-action="rocketAutoDisplay" id="rocketAutoMenu">フルオート表示 OFF</button></div><div class="row"><button type="button" data-menu-action="superGuard" id="superGuardMenu">超ガード OFF</button></div><div class="row"><button type="button" data-menu-action="attackRapid" id="attackRapidMenu">超攻撃・連射 OFF</button><button type="button" data-menu-action="attackVolley" id="attackVolleyMenu">超攻撃・一斉 OFF</button><button type="button" data-menu-action="attackSurround" id="attackSurroundMenu">超攻撃・包囲 OFF</button></div><div id="rocketConfigBox" style="border:1px solid #c1cbb8;border-radius:8px;padding:10px;margin:8px 0"><strong style="font-size:13px">ロケ花の個別設定</strong><p id="rocketConfigSummary" class="credits">浮遊30 / 発射7〜9</p><label class="line" for="rocketOrbitInput">浮遊数（0〜100）<input id="rocketOrbitInput" type="number" min="0" max="100" step="1" inputmode="numeric" value="30"></label><label class="line" for="rocketVolleyInput">同時発射（0〜100）<input id="rocketVolleyInput" type="number" min="0" max="100" step="1" inputmode="numeric" value="8"></label><label class="line" for="rocketRefillInput">満タンまでの補充時間<select id="rocketRefillInput"><option value="fast">速い（2秒）</option><option value="normal" selected>普通（5秒）</option><option value="slow">遅い（10秒）</option></select></label><button type="button" id="rocketConfigApply">選択した対象に適用</button><p class="credits">浮遊数0で展開解除、発射数0で発射停止。残数と部屋の処理上限に応じて発射します。</p></div><div class="row"><button type="button" data-menu-action="avatar" id="avatarMenu">専用アバター OFF</button><button type="button" data-menu-action="timeStop" id="timeStopMenu">時止め OFF</button></div><div class="row"><button type="button" data-menu-action="timeScale" id="timeScaleMenu">時間操作 OFF</button><button type="button" data-menu-action="timeIndividual" id="timeIndividualMenu">個別時間操作 OFF</button></div><div class="row"><button type="button" data-menu-action="fusuma" id="fusumaMenu">襖を閉じる</button><button type="button" data-menu-action="teleport" id="teleportMenu">テレポート OFF</button></div><p class="credits">選択した対象に操作を適用します。襖は全員共通・専用アバターは1人限定です。</p><div class="row"><button type="button" data-menu-action="questAdminDisplay" id="questAdminMenu" aria-pressed="false">討伐依頼操作 OFF</button></div><p class="credits">キャンプ地・戦場に専用操作ボタンを表示します。</p><button id="secretClose" type="button">追加操作を隠す</button></section><p id="settingsStatus" class="message"></p><section id="voiceSettings"><h2>ボイスチャット</h2><div class="row"><button id="voiceMic" type="button" aria-pressed="false">マイク OFF</button></div><p id="voiceStatus" class="message" aria-live="polite">自動参加の準備中</p><p class="credits">オンライン時は自動で聞くだけの状態で参加します。マイクは初期OFFで、ONにしたときだけ近く（約40m以内）の参加者に声が届きます。音声が止まっているときは画面をタップしてください。画面を離れるとマイクは停止し、戻ると聞くだけで再接続します。音声はゲーム側で録音・保存しません。ブラウザ間で直接通信するため、接続相手に通信先IPが伝わる場合があります。</p></section><p id="mazeStatus" class="message" hidden></p><div class="row"><button type="button" id="modeAgain">起動モードを変更</button><button id="fortuneResults">おみくじ結果</button></div><div class="row"><button id="settingsClose" class="primary">戻る</button><a href="./" style="font-size:12px;text-align:center">旧版へ</a></div><p class="credits">Prototype 67 / 作成者：鈾</p></div></div>
 <div id="fortuneModal" class="modal" hidden><div class="card"><h1 id="fortuneTitle">おみくじ</h1><div id="fortuneLatest" class="fortuneSlip" hidden><div class="fortuneRank" id="fortuneRank"></div><p id="fortuneText" style="white-space:pre-line"></p></div><div id="fortuneHistory" hidden></div><p id="fortuneNotice" class="credits"></p><div class="row"><button class="primary" id="fortuneClose">閉じる</button></div></div></div><div id="editor" hidden><div id="previewSlot"><div id="previewNote">ドラッグで回転・顔アップ切替</div><div id="previewWaiting" style="position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;font-size:14px;color:#53645c;text-align:center" hidden>モデルを読み込み中…</div></div><div id="editPanel"><div id="editHeader"><h1>アバター編集</h1><button id="random">おまかせ</button></div><p>完成した顔・髪型・衣装から素体を選び、色と身長を調整できます。</p><label class="line">素体<select id="preset"><option value="0">千駄ヶ谷 渋</option><option value="1">千駄ヶ谷 篠</option><option value="2">桜田 史利矢</option><option value="3">Vivi</option><option value="4">Vita</option><option value="5">Victoria Rubin</option><option value="6">女性・髪型サンプル</option><option value="7">男性・髪型サンプル</option></select></label><p id="modelStatus" class="message">モデル準備中</p><p id="specialStatus" class="message" hidden></p><div class="row"><button id="front">正面</button><button id="closeup">顔アップ</button><button id="fullbody">全身</button></div>
 <h2>見た目</h2><div class="colorrow"><label for="hair">髪</label><input id="hair" type="color" value="#ffffff"><button data-default="hair">元の色</button></div><div class="colorrow"><label for="eyes">瞳</label><input id="eyes" type="color" value="#ffffff"><button data-default="eyes">元の色</button></div><div class="colorrow"><label for="outfit">衣装</label><input id="outfit" type="color" value="#ffffff"><button data-default="outfit">元の色</button></div><div class="colorrow"><label for="skin">肌</label><input id="skin" type="color" value="#ffffff"><button data-default="skin">元の色</button></div><p id="colorStatus" class="credits">素材に対応した項目だけ反映されます。色は元のテクスチャに重ねます。</p><label class="line">身長 <output id="heightLabel">100%</output><input id="height" type="range" min="85" max="115" value="100" style="grid-column:1/-1"></label><label class="line">表情<select id="expression"><option value="neutral">通常</option><option value="happy">笑顔</option><option value="surprised">驚き</option><option value="sad">悲しい</option><option value="angry">怒り</option></select></label><label class="line">手の形<select id="handPose"><option value="relaxed">自然な手</option><option value="open">パー</option><option value="fist">軽く握る</option><option value="peace">ピース（右手）</option></select></label>
 <h2>保存枠</h2><div id="slots"><button data-save="1">保存 1</button><button data-save="2">保存 2</button><button data-save="3">保存 3</button><button data-load="1">読込 1</button><button data-load="2">読込 2</button><button data-load="3">読込 3</button></div><p class="credits">端末内に保存。適用すると同じ設定がオンラインの参加者にも共有されます。</p><p class="credits">VRoid 旧ベータCC0モデル（pixiv Inc.） / <a href="https://vroid.pixiv.help/hc/ja/articles/4402614652569" target="_blank" rel="noopener">利用条件</a> / <a href="https://github.com/madjin/vrm-samples" target="_blank" rel="noopener">配布元</a>。Three.js / @pixiv/three-vrm（MIT）。衣装・顔パーツの自由な交換は次段階です。</p><div class="apply"><button id="cancel">取消</button><button id="apply" class="primary">適用して戻る</button></div></div></div>
-<div id="toast" hidden></div><div id="loading"><div><h1>VR試験</h1><p id="loadingText">3D空間を準備しています…</p><button id="reload" hidden>再読み込み</button></div></div></div>
+<style>
+body:has(#modeChoice:not([hidden])) :is(#hud,#permissionPrompts,#accountModal,#voiceHud,#roomActions,#walkControls,#hint,#toast,.modal){visibility:hidden!important}
+#modeChoice:not([hidden]){visibility:visible!important;position:fixed;inset:0;z-index:2147483600;background:linear-gradient(90deg,#0d2528d6,#13293355);display:flex;align-items:center;overflow:auto;padding:5vw;pointer-events:auto}
+#modeChoice section{margin:auto 0;width:min(91vw,390px);background:#112d2ce8;border:1px solid #d2c5a165;border-radius:14px;color:#fff7e9;padding:clamp(14px,4vw,32px);text-align:left}
+#modeChoice h1{font:normal 34px serif;letter-spacing:.18em;margin:10px 0 22px}
+#modeChoice small{color:#ead1a5;letter-spacing:.25em}
+#modeChoice button{display:block;position:static;margin:8px 0;padding:12px 16px;text-align:left;width:100%;color:#fff9ef;background:#ffffff0d;border:1px solid #ffffff35;font-size:16px;border-radius:8px}
+#modeChoice #flatMode{background:#b4422c}
+#modeNote{font:13px/1.6 system-ui;color:#cfdbd6}
+#snowThrow{position:fixed;bottom:23%;right:12px;background:#edf6ff;color:#23405a;border-radius:24px;z-index:27;pointer-events:auto}
+</style>
+<div id="modeChoice" hidden><section><small>起動モードの選択</small><h1 id="modeTitle">参道</h1>
+<button id="flatMode">通常　 ·　PC / スマホ</button><button id="headMode">VR　 ·　ヘッドセット</button><button id="phoneMode">左右分割　 ·　スマホ用 VR</button>
+<p id="modeNote">設定から切り替えられます。初回は通常モードでログインしてから VR を開始してください。</p></section></div>
+<button id="snowThrow" hidden>雪玉を投げる</button>
+<div id="toast" hidden></div><div id="loading"><div><h1>神社参拝</h1><p id="loadingText">3D空間を準備しています…</p><button id="reload" hidden>再読み込み</button></div></div></div>
 <script>
 (function(){
  const stage=document.getElementById('gameStage'),select=document.getElementById('screenLayout');
@@ -337,6 +352,127 @@ window.addEventListener('unhandledrejection',e=>{if(!document.getElementById('lo
 <script type="module">
 const $=id=>document.getElementById(id),canvas=$('scene');
 const PRESETS=[{"label":"千駄ヶ谷 渋","url":"https://raw.githubusercontent.com/madjin/vrm-samples/master/vroid/beta/Sendagaya_Shibu.vrm","bytes":17049284},{"label":"千駄ヶ谷 篠","url":"https://raw.githubusercontent.com/madjin/vrm-samples/master/vroid/beta/Sendagaya_Shino.vrm","bytes":15074328},{"label":"桜田 史利矢","url":"https://raw.githubusercontent.com/madjin/vrm-samples/master/vroid/beta/Sakurada_Fumiriya.vrm","bytes":19342280},{"label":"Vivi","url":"https://raw.githubusercontent.com/madjin/vrm-samples/master/vroid/beta/Vivi.vrm","bytes":18089136},{"label":"Vita","url":"https://raw.githubusercontent.com/madjin/vrm-samples/master/vroid/beta/Vita.vrm","bytes":14359044},{"label":"Victoria Rubin","url":"https://raw.githubusercontent.com/madjin/vrm-samples/master/vroid/beta/Victoria_Rubin.vrm","bytes":15479480},{"label":"女性・髪型サンプル","url":"https://raw.githubusercontent.com/madjin/vrm-samples/master/vroid/beta/HairSample_Female.vrm","bytes":17518216},{"label":"男性・髪型サンプル","url":"https://raw.githubusercontent.com/madjin/vrm-samples/master/vroid/beta/HairSample_Male.vrm","bytes":18481892}];
+const worldEntry=location.pathname.startsWith('/subjugation')?'quest':'shrine';
+const ice={value:0};
+let winterWorld={},afterEvent=0,nextBall=null,skyDrops,weatherRoot,baseLights,headQ,xrRig,xrHands=[],xrStick=[0,0],lastThrow=0;
+const snowFX=[],readyMode=()=>accountReady&&!editing&&!settingsOpen&&!fortuneOpen&&!transitioning;
+function throwSnow(dir){
+ if(!winterWorld.fight||winterWorld.depth<.1||currentVariant!==0||!readyMode()||Date.now()-lastThrow<800)return;
+ lastThrow=Date.now();nextBall=dir||heading().f;say('雪玉を投げた');
+}
+function setupWinter(){
+ $('modeChoice').addEventListener('click',e=>e.stopPropagation());
+ document.body.append($('modeChoice'));
+ const T=THREE;
+ weatherRoot=new T.Group();scene.add(weatherRoot);
+ baseLights=scene.children.filter(x=>x.isLight).map(x=>[x,x.intensity,x.color.clone()]);
+ const geo=new T.BufferGeometry(),a=new Float32Array(1500*3);
+ for(const x of [-3.7,3.7])for(const z of [22,35,51,62]){
+ const flame=new T.Sprite(new T.SpriteMaterial({color:0xffc578,transparent:true,opacity:.84,depthWrite:false}));flame.scale.set(.24,.28,1);flame.position.set(x,1.72,z+.31);weatherRoot.add(flame);
+ }
+ for(let i=0;i<a.length;i++)a[i]=Math.random()*26-13;
+ geo.setAttribute('position',new T.BufferAttribute(a,3));
+ skyDrops=new T.Points(geo,new T.PointsMaterial({size:.048,color:0xffffff,transparent:true,opacity:.86,depthWrite:false}));
+ skyDrops.frustumCulled=false;weatherRoot.add(skyDrops);
+ $('snowThrow').onclick=()=>throwSnow();
+ addEventListener('keydown',e=>{if(e.code==='KeyB'&&!e.repeat)throwSnow()});
+ $('flatMode').onclick=()=>{$('modeChoice').hidden=true;cameraMode('first')};
+ $('phoneMode').onclick=()=>{$('modeChoice').hidden=true;cameraMode('vr');enableSensor()};
+ $('headMode').onclick=beginXR;
+ $('modeTitle').textContent=worldEntry==='quest'?'討伐依頼':'神社参拝';document.title=$('modeTitle').textContent;$('brand').firstChild.nodeValue=document.title;
+ $('modeChoice').hidden=false;
+ $('modeAgain').onclick=()=>{closeSettings();$('modeChoice').hidden=false};
+}
+function receiveWinter(d){
+ if(!d){winterWorld={};nextBall=null;return}
+ winterWorld=d.world;afterEvent=d.seq;
+ const T=THREE,now=Date.now()+clockOffset;
+ for(const e of d.events){
+  const age=Math.max(0,(now-e.at)/1000);
+  if(age>(e.ball?4:65))continue;
+  const obj=new T.Mesh(e.ball?new T.SphereGeometry(.105,10,8):new T.BoxGeometry(.106,.009,.265),new T.MeshBasicMaterial({color:e.ball?0xffffff:0x536677,transparent:true,opacity:.68}));
+  obj.position.set(e.x,e.y,e.z);
+  if(!e.ball){
+   obj.rotation.y=e.angle+e.side*.08;obj.translateX(.105*e.side);
+   obj.position.y=floorHeight(obj.position.x,obj.position.z)+.084;
+  }
+  weatherRoot.add(obj);snowFX.push({obj,e,age:0,vel:e.ball?.map((x,i)=>x*13+(i===1?2:0)),lag:e.ball?Math.min(age,.35):age});
+ }
+}
+function snowTick(dt){
+ const w=winterWorld,active=currentVariant===0&&!!w.weather&&!transitioning;
+ weatherRoot.visible=active;ice.value=active?Math.min(.94,w.depth*.155):0;
+ $('snowThrow').hidden=!(active&&w.depth>.1&&w.fight&&readyMode()&&$('modeChoice').hidden);
+ if(!active){
+  if(weatherRoot.userData.lit){for(const [l,v,c] of baseLights){l.intensity=v;l.color.copy(c)}weatherRoot.userData.lit=false}
+  return;
+ }
+ weatherRoot.userData.lit=true;
+ const hour=w.hour<0?(new Date().getUTCHours()+9)%24:w.hour,day=Math.max(0,Math.cos((hour-12)*Math.PI/13));
+ const tone={spring:0xffeadf,summer:0xfff9df,fall:0xffc893,winter:0xe2eeff}[w.season];
+ for(const [l,v,c] of baseLights){l.intensity=v*(.24+.76*day)*(w.weather==='clear'?1:.83);l.color.copy(c).multiply(new THREE.Color(tone)).lerp(new THREE.Color(0x90abef),.48*(1-day))}
+ scene.background.set(0x152743).lerp(new THREE.Color(w.weather==='clear'?0xafd5ee:0xc5d1da),day);scene.fog.color.copy(scene.background);
+ const rain=w.weather==='rain',a=skyDrops.geometry.attributes.position;
+ skyDrops.visible=rain||w.weather==='snow';skyDrops.geometry.setDrawRange(0,w.power*(quality==='low'?6:15));
+ skyDrops.material.size=rain?.024:.047;skyDrops.position.set(...pos);
+ if(skyDrops.visible)for(let i=0;i<skyDrops.geometry.drawRange.count;i++){
+  let y=a.getY(i)-dt*(rain?11:1.1+(i%9)*.12),x=a.getX(i)+dt*.36,z=a.getZ(i);
+  if(y< -pos[1]||y+pos[1]<6&&Math.abs(pos[0]+x)<11&&pos[2]+z< -4&&pos[2]+z> -21)y=12;
+  a.setXYZ(i,x>13?-13:x,y,z);
+ }
+ a.needsUpdate=true;
+ for(let i=snowFX.length-1;i>=0;i--){
+  const f=snowFX[i],o=f.obj,p=o.position;
+  let t=dt+f.lag;f.lag=0;f.age+=t;
+  if(f.vel){
+   while(t>0&&!f.hit){
+    const h=Math.min(.022,t);t-=h;f.vel[1]-=9.81*h;p.x+=h*f.vel[0];p.y+=h*f.vel[1];p.z+=h*f.vel[2];
+    if(p.y<floorHeight(p.x,p.z)+.13||solids.some(b=>p.y<b.top&&Math.abs(p.x-b.x)<b.hx+.08&&Math.abs(p.z-b.z)<b.hz+.08)||f.age>.14&&[...peers.values(),local].some(q=>q.pos&&Math.hypot(p.x-q.pos[0],p.z-q.pos[2])<.4&&p.y>q.pos[1]-1.65&&p.y<q.pos[1]+.22))f.hit=f.age;
+   }
+   if(f.hit){o.scale.setScalar(1+(f.age-f.hit)*11);o.material.opacity=1-(f.age-f.hit)*4}
+  }else o.material.opacity=w.depth<.1?0:.58-f.age*(w.weather==='snow'?.009+w.power*.00018:.009);
+  if(f.age>(f.vel?4:65)||o.material.opacity<=0||i>130){o.removeFromParent();o.geometry.dispose();o.material.dispose();snowFX.splice(i,1)}
+ }
+}
+async function beginXR(){
+ if(!accountReady||!$("accountModal").hidden){$("modeChoice").hidden=true;say('ログイン後、設定から起動方式を選択してください');return}
+ let session;
+ try{
+  session=await navigator.xr.requestSession('immersive-vr',{requiredFeatures:['local-floor'],optionalFeatures:['hand-tracking']});
+  const T=THREE;
+  renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType('local-floor');
+  xrRig=new T.Group();scene.add(xrRig);xrRig.add(camera);
+  camera.position.set(0,0,0);camera.quaternion.identity();cameraMode('first');
+  for(let i=0;i<2;i++){
+   const c=renderer.xr.getController(i),g=renderer.xr.getControllerGrip(i),hand=renderer.xr.getHand(i);
+   const model=new T.Mesh(new T.CapsuleGeometry(.036,.095,4,8),new T.MeshStandardMaterial({color:0x985138}));g.add(model);
+   const dots=new T.InstancedMesh(new T.SphereGeometry(.012,6,4),new T.MeshStandardMaterial({color:0xf7d6bb}),25);
+   dots.frustumCulled=false;hand.add(dots);xrRig.add(c,g,hand);
+   const fire=()=>{if(fortuneOpen)closeFortune();else if(shrineAction)useShrineAction();else throwSnow(c.getWorldDirection(new T.Vector3()).negate().toArray())};
+   c.addEventListener('select',fire);xrHands.push({c,g,hand,dots,fire,model});
+  }
+  session.addEventListener('end',()=>{
+   for(const x of xrHands){x.c.removeEventListener('select',x.fire);for(const o of [x.model,x.dots]){o.removeFromParent();o.geometry.dispose();o.material.dispose()}}
+   xrHands=[];xrRig.remove(camera);xrRig.removeFromParent();xrRig=null;headQ=null;xrStick=[0,0];renderer.xr.enabled=false;stop();
+  },{once:true});
+  await renderer.xr.setSession(session);$('modeChoice').hidden=true;
+ }catch(e){if(session)await session.end().catch(()=>{});$('modeNote').textContent='WebXR を開始できません。対応機器のブラウザから開くか、通常モードを選んでください。'}
+}
+function pollXR(xf){
+ if(!xf||!xrRig)return;
+ const pose=xf.getViewerPose(renderer.xr.getReferenceSpace());
+ if(pose){const q=pose.transform.orientation;headQ=[q.x,q.y,q.z,q.w]}
+ xrStick=[0,0];
+ for(const src of xf.session.inputSources){
+  const a=src.gamepad?.axes;if(a?.length>=2&&Math.hypot(...a.slice(-2))>.2)xrStick=a.slice(-2);
+ }
+ for(const {hand,dots,model} of xrHands){
+  let n=0;
+  for(const j of Object.values(hand.joints||{}))if(j.visible&&n<25){j.updateMatrix();dots.setMatrixAt(n++,j.matrix)}
+  dots.count=n;dots.instanceMatrix.needsUpdate=true;model.visible=!n;
+ }
+}
+
 const API=location.hostname.endsWith('.github.io')?'https://shrine-vr.onrender.com':'';
 const COLORS=['hair','eyes','outfit','skin'];
 const EXPRESSIONS=['neutral','happy','sad','angry','surprised'];
@@ -363,12 +499,10 @@ function extraRoom(v){return quietRoom(v)||v===8;}
 function extraRoomSpec(v){return EXTRA_ROOM_SPECS[v]||null;}
 
 const MAP_PORTALS=[
- {id:'quest-garden',from:7,to:0,x:0,z:56,arrival:[-16,1.65,36],label:'神社帰還門',style:'torii'},
  {id:'quest-entry',from:7,to:8,x:4.1,z:12.8,arrival:[0,1.65,25],label:'討伐地への裂け目',style:'rift',selection:true},
  {id:'quest-victory',from:8,to:7,x:0,z:0,arrival:[0,1.65,48],label:'帰還の裂け目',style:'rift',victory:true},
- {id:'garden-quest',from:0,to:7,x:-16,z:39,arrival:[0,1.65,48],label:'討伐依頼',style:'torii'},
- {id:'garden-twilight',from:0,to:4,x:16,z:39,arrival:[0,1.65,82.5],label:'通路',style:'torii'},
- {id:'twilight-garden',from:4,to:0,x:0,z:-180,arrival:[16,1.65,36.5],label:'神社へ',style:'torii'},
+ {id:'garden-twilight',from:0,to:4,x:24,z:42,arrival:[0,1.65,82.5],label:'通路',style:'torii'},
+ {id:'twilight-garden',from:4,to:0,x:0,z:-180,arrival:[24,1.65,38],label:'神社へ',style:'torii'},
  {id:'backrooms-garden',from:2,to:0,x:45.5,z:-52.5,arrival:[0,1.65,64],label:'神社へ',style:'torii'},
  {id:'backrooms-fun',from:2,to:3,x:45.5,z:42,arrival:[-3.5,1.65,-2],label:'Fun!',style:'party'},
  {id:'fun-backrooms',from:3,to:2,x:-42,z:56,arrival:[45.5,1.65,39.4],label:'Level 0',style:'party'}
@@ -554,19 +688,19 @@ function shrineInteractionAt(p,variant,blocked=false){
  if(variant===0&&pondTarget(p))return 'feed';
  return '';
 }
-function showFortuneHistory(){
+async function showFortuneHistory(){
  fortuneOpen=true;stop();$('fortuneTitle').textContent='おみくじ結果';$('fortuneLatest').hidden=true;$('fortuneHistory').hidden=false;
- const h=$('fortuneHistory');h.replaceChildren();const rows=fortuneHistory();
+ const h=$('fortuneHistory');h.replaceChildren();const rows=fortuneHistory();if(accountConfigured)try{const r=await post('/api/winter',{token,op:'history'});rows.unshift(...r.history.map(f=>({...f,rank:'新春　'+f.rank})))}catch{}
  if(!rows.length){const p=document.createElement('p');p.textContent='まだおみくじを引いていません。境内のおみくじ台で引けます。';h.append(p);}
  for(const f of rows){const row=document.createElement('div');row.className='fortuneEntry';const rank=document.createElement('strong');rank.textContent=f.rank;const date=document.createElement('time');date.textContent=new Date(f.at).toLocaleString('ja-JP');const content=document.createElement('p');content.textContent=fortuneText(f);row.append(rank,date,content);h.append(row);}
- $('fortuneNotice').textContent='新しい順・この端末に最大100件保存';$('fortuneModal').hidden=false;
+ $('fortuneNotice').textContent='新春はアカウントに、通常は端末に保存';$('fortuneModal').hidden=false;
 }
 function showFortune(f,saved){
  fortuneOpen=true;stop();$('fortuneTitle').textContent='おみくじ';$('fortuneHistory').hidden=true;$('fortuneLatest').hidden=false;
  $('fortuneRank').textContent=f.rank;$('fortuneText').textContent=fortuneText(f);$('fortuneNotice').textContent=saved?'設定 → おみくじ結果 からいつでも確認できます。':'端末の保存領域が利用できませんでした。';$('fortuneModal').hidden=false;
 }
 function closeFortune(){if(questOpenMode){closeQuestMenu();return;}fortuneOpen=false;$('fortuneModal').hidden=true;stop();}
-function useShrineAction(){
+async function useShrineAction(){
  if(timeState)return;
  if(fortuneOpen||transitioning||editing||settingsOpen||fortuneDrawBusy)return;
  const kind=shrineInteractionAt(pos,currentVariant,noclip);
@@ -575,7 +709,15 @@ function useShrineAction(){
  if(kind==='feed'){feedKoi();return;}
  if(kind==='bell'){ringShrineBell();return;}
  if(kind==='fortune'){
-  fortuneDrawBusy=true;fortuneAt=performance.now();stop();const f=drawFortune(),saved=appendFortune(f);
+  fortuneDrawBusy=true;fortuneAt=performance.now();stop();
+  if(winterWorld.open){
+   try{
+    const r=await post('/api/winter',{token,op:'draw'});
+    if(currentVariant===0&&!transitioning){showFortune(r.fortune,true);$('fortuneTitle').textContent=r.year+'年　新春御神籤';$('fortuneNotice').textContent='一人につき、年に一度。アカウントに保存しました。'}
+   }catch{say('授与所で再度お試しください')}finally{fortuneDrawBusy=false}
+   return;
+  }
+  const f=drawFortune(),saved=appendFortune(f);
   setTimeout(()=>{fortuneDrawBusy=false;if(currentVariant<=1&&!transitioning)showFortune(f,saved);},820);
  }
 }
@@ -652,7 +794,7 @@ function makeFortuneStand(){
 function updateShrineObjects(){
  const info=$('mazeStatus');if(info){info.hidden=currentVariant!==2;const label='地形変化 '+roomShifts+'回（通路壁 '+passageShifts+'回）';if(info.textContent!==label)info.textContent=label;}
  shrineAction=shrineInteractionAt(pos,currentVariant,transitioning||editing||settingsOpen||fortuneOpen||noclip);
- for(const b of document.querySelectorAll('.shrineInteract')){b.hidden=!shrineAction;b.disabled=shrineAction==='bell'?bellPending||Date.now()-bellLastLocal<1100:shrineAction==='feed'?Date.now()-feedLast<1800:fortuneDrawBusy;const label=({bell:'鈴を鳴らす',fortune:'おみくじを引く',sit:'座る',stand:'立つ',feed:'鯉に餌をあげる'})[shrineAction]||'';if(b.textContent!==label)b.textContent=label;}
+ for(const b of document.querySelectorAll('.shrineInteract')){b.hidden=!shrineAction;b.disabled=shrineAction==='bell'?bellPending||Date.now()-bellLastLocal<1100:shrineAction==='feed'?Date.now()-feedLast<1800:fortuneDrawBusy;const label=({bell:'鈴を鳴らす',fortune:winterWorld.open?'新春御神籤（年１回）':'おみくじを引く',sit:'座る',stand:'立つ',feed:'鯉に餌をあげる'})[shrineAction]||'';if(b.textContent!==label)b.textContent=label;}
  if(bellPivot){const a=(worldPerformanceNow()-bellAt)/1000,k=bellAt>0&&a>=0&&a<2.5?Math.sin(a*14)*Math.exp(-a*1.7):0;bellPivot.rotation.z=k*.22;bellPivot.rotation.x=k*.075;}
  if(fortuneStick){const age=(performance.now()-fortuneAt)/1000;fortuneStick.position.y=fortuneDrawBusy&&age<.82?1.50+.25*Math.sin(Math.PI*Math.max(0,age)/.82):1.50;}
 }
@@ -670,6 +812,9 @@ const fractureUniform={value:0};
 function fracturable(mat){
  mat.onBeforeCompile=shader=>{
   shader.uniforms.worldFracture=fractureUniform;
+  shader.uniforms.iceCover=ice;
+  shader.vertexShader='varying float upFace;\n'+shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n upFace=normal.y;');
+  shader.fragmentShader='varying float upFace; uniform float iceCover;\n'+shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.79,.87,.94),iceCover*smoothstep(.48,.99,upFace));');
   shader.vertexShader='attribute vec3 shardCenter; uniform float worldFracture;\n'+shader.vertexShader;
   shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
     float k=worldFracture;
@@ -777,7 +922,7 @@ function pondTarget(p,yaw=0){
 function pondRadius(x,z){return Math.hypot((x-POND.x)/POND.rx,(z-POND.z)/POND.rz);}
 function onBridge(x,z){return Math.abs(x-25)<=10.35&&Math.abs(z-19)<=1.30;}
 function bridgeHeight(x){const t=clamp((x-14.65)/20.7,0,1);return .12+.91*Math.sin(Math.PI*t);}
-function shrineFloor(x,z){
+function shrineFloor(x,z){if(approachY(x,z))return approachY(x,z);
  const a=x/SHRINE_SCALE_X,b=SHRINE_ORIGIN_Z+(z-SHRINE_ORIGIN_Z)/SHRINE_SCALE_Z;
  let h=0;
  if(Math.abs(a)<2.225)for(let j=0;j<5;j++){
@@ -999,10 +1144,10 @@ function roof(x,z,w,depth,base,rise,col){roofSurfaces.push({x,z,w,depth,base,ris
  }
  for(const side of [-1,1]){let xx=side*w/2;for(const s of [-1,1])for(let i=0;i<12;i++){let a=pt(s,i/12,xx),b=pt(s,(i+1)/12,xx);quad(a,b,[b[0],base-.10,b[2]],[a[0],base-.10,a[2]],'684c37',[side,0,0]);tube(a,b,.095,.095,'333b36',6);}}
  tube([x-w/2-.12,base+rise+.13,z],[x+w/2+.12,base+rise+.13,z],.15,.15,'333e39',9);box(x,base+rise+.08,z,w+.35,.13,.36,'555d55');}
-roof(0,-12.25,11.55,8.8,4.12,2.25,'4b5651');
+roof(0,-12.25,12.95,9.54,4.12,2.91,'4b5651');
 // Deep eaves, exposed rafters, small gabled entrance canopy.
 for(let x=-5.3;x<5.4;x+=.40)box(x,4.00,-8.2,.11,.16,1.19,'614633');
-roof(0,-8.99,6.2,3.45,3.88,1.05,'4c5650');
+roof(0,-8.99,7.2,3.95,3.88,1.26,'4c5650');
 // Donation box with wooden slats, sacred rope and paper streamers.
 box(0,1.48,-9.15,1.75,.72,.93,'795037');box(0,1.84,-9.15,1.89,.16,1.04,'a07a4c');for(let x=-.78;x<.85;x+=.20)box(x,1.94,-9.15,.11,.10,.86,'4f392a');box(0,1.49,-8.67,1.12,.37,.04,'9f7951');for(const x of [-.58,.58])box(x,1.48,-8.64,.09,.40,.035,'6a4934');block(0,-9.15,.95,.55,1.99);
 let rope=[];for(let i=0;i<=24;i++){let x=-2.88+i*5.76/24;rope.push([x,3.48-.36*(1-Math.pow(x/2.88,2)),-8.94]);}for(let i=0;i<24;i++)tube(rope[i],rope[i+1],.10,.10,'b8a06a',7);for(const x of [-1.85,-.62,.62,1.85]){let y=3.48-.36*(1-Math.pow(x/2.88,2)),z=-8.83;const p=[[x-.07,y-.05,z],[x+.08,y-.05,z],[x+.22,y-.25,z],[x+.08,y-.25,z],[x+.23,y-.47,z],[x+.09,y-.47,z],[x+.13,y-.64,z],[x-.02,y-.59,z],[x-.17,y-.36,z],[x-.03,y-.36,z],[x-.18,y-.16,z]];for(let i=1;i<p.length-1;i++)tri(p[0],p[i],p[i+1],'f4efd9',[0,0,1]);}
@@ -1178,14 +1323,57 @@ emitShrinePaving();
 
 // The old bamboo map's unique features now live in the western woodland.
 // No second shrine, pond-filling floor, or duplicate common geometry.
+// Raised stone approach with an accessible bypass on both sides.
+function approachY(x,z){
+ if(Math.abs(x)>2.18||z<41||z>=54)return 0;
+ return .155*Math.min(10,1+Math.floor(Math.min(z-41,54-z)/.5));
+}
+function winterApproach(){
+ for(let i=0;i<26;i++){
+  const z=41.25+i*.5,h=approachY(0,z);
+  for(let j=0;j<4;j++)box((j-1.5)*1.09,h/2,z,1.083,h,.495,['979892','a2a096','8c908b','93948e'][(i*3+j)%4]);
+  for(const s of [-1,1]){
+   const x=s*2.23;
+   box(x,(h+.14)/2,z,.21,h+.14,.51,'747b74');block(x,z,.1,.25,h+.14);
+   if(i%3===0){box(x,h+.5,z,.14,1,.14,'9c3724');box(x,h+1.04,z,.21,.12,.21,'4c5146')}
+   if(i<25)tube([x,h+.88,z],[x,approachY(0,z+.5)+.88,z+.5],.068,.068,'ad432e',8);
+  }
+ }
+ for(const s of [-1,1]){
+  const x=s*2.92;
+  for(let i=0;i<14;i++)box(x,.029,41.5+i,1.01,.055,.985,'aca798');
+  for(const z of [9.6,29,56]){
+   const a=s*1.75;
+   tube([a,0,z],[a,.52,z],.29,.24,'ac8955',10);
+   for(let j=-1;j<=1;j++)tube([a+j*.12,.38,z],[a+j*.16,1.45-Math.abs(j)*.37,z],.078,.066,'69834c',8);
+   for(let j=0;j<9;j++){const t=j*.7;tube([a,.45,z],[a+.42*Math.cos(t),.78+.12*(j%3),z+.42*Math.sin(t)],.105,.015,'355d45',6)}
+   block(a,z,.26,.26,1.2);
+  }
+  lantern(24+s*2.5,41.8);
+ }
+ for(let i=0;i<7;i++)box(24,.041,39+i*.68,3.3,.069,.66,'a5a6a1');
+ // Two eaves, cedar posts and a counter frame the existing fortune box.
+ for(const x of [4.7,7.9])for(const z of [-3.9,-2.2]){
+  box(x,1.49,z,.155,2.98,.155,'853e2a');block(x,z,.08,.08,2.98);
+  box(x,.18,z,.31,.36,.31,'716f65');box(x,2.76,z,.43,.19,.41,'b74d30');
+ }
+ roof(6.3,-3,4.42,2.98,2.89,.93,'4a5554');box(6.3,2.7,-2.18,3.85,.23,.19,'884028');
+ for(const x of [5,7.6]){tube([x,2.11,-2.1],[x,2.55,-2.1],.16,.16,'dc6040',10);for(const y of [2.1,2.56])box(x,y,-2.1,.25,.06,.25,'453830')}
+ for(const s of [-1,1])for(let i=0;i<23;i++){
+  const x=s*(.44+i*.46);
+  box(x,4.05,-8.1,.18,.22,.86,'8b4c33');
+  box(x,4.05,-7.65,.14,.15,.045,'dfbd7b');
+ }
+}
+
 function bambooGarden(){
  const bx=-44,bz=-19.5;
  // A real grove on both sides of the path, kept apart from the stone garden.
- for(const side of [-1,1])for(let row=0;row<5;row++)for(let col=0;col<7;col++){
-  const x=bx-5.1+col*1.60+pp(-.28,.28);
-  const z=bz+side*(5.65+row*1.43+pp(-.27,.27));
+ for(const side of [-1,1])for(let row=0;row<6;row++)for(let col=0;col<9;col++){
+  const x=bx-5.5+col*1.39+pp(-.28,.28);
+  const z=bz+side*(4.9+row*1.37+pp(-.27,.27));
   if(shrinePathAt(x,z,.46)||Math.abs(x-bx)<1.45&&Math.abs(z-bz)<8.3)continue;
-  const h=pp(5.0,9.0),r=pp(.077,.135),lean=pp(-.16,.16),leanZ=pp(-.14,.14);
+  const h=pp(6.1,12.2),r=pp(.057,.151),lean=pp(-.44,.44),leanZ=pp(-.14,.14);
   const pal=['557e47','66884e','79965b','91a773'];
   tube([x,0,z],[x+lean,h,z+leanZ],r,r*.67,pc(pal),7);
   for(let y=.6;y<h-.15;y+=pp(.87,1.23)){
@@ -1741,7 +1929,7 @@ function returnToSolid(){
  if(foot<=support+.04){pos[1]=support+EYE_HEIGHT;grounded=true;lastSafe=pos.slice();}
 }
 function walkAxis(dx,dz){
- const x=pos[0]+dx,z=pos[2]+dz,foot=pos[1]-EYE_HEIGHT;
+ const x=pos[0]+dx,z=pos[2]+dz,foot=pos[1]-EYE_HEIGHT;if(currentVariant===0&&approachY(x,z)>foot+.32)return;
  const support=surfaceHeight(x,z,foot+(grounded?.32:.02)),nextFoot=grounded&&support>foot&&support-foot<=.32?support:foot;
  if(!free(x,z,nextFoot))return;
  pos[0]=x;pos[2]=z;
@@ -2575,7 +2763,7 @@ function buildExtraRoom(v){
 
 function buildWorld(){
  block(6.3,-2.75,.92,.50,1.07);commonSolids=solids.slice();commonRoofs=roofSurfaces.slice();commonChunks=makeChunks(data,0).concat(makeFortuneStand(),makeShrineBell(),makeNoclipPanels());data=[];solids=[];roofSurfaces=[];
- gardenVariant();bambooGarden();extraSolids[0]=solids.slice();extraRoofs[0]=roofSurfaces.slice();variantChunks[0]=makeChunks(data,1).concat(makeKoiPond(),makeMapPortals(0));data=[];solids=[];roofSurfaces=[];
+ gardenVariant();bambooGarden();winterApproach();extraSolids[0]=solids.slice();extraRoofs[0]=roofSurfaces.slice();variantChunks[0]=makeChunks(data,1).concat(makeKoiPond(),makeMapPortals(0));data=[];solids=[];roofSurfaces=[];
  // Slot 1 is retired; retain remaining map IDs for network compatibility.
  const room=backroomVariant();extraSolids[2]=solids.slice();extraRoofs[2]=[];variantChunks[2]=Object.entries(room.parts).flatMap(([type,raw])=>makeChunks(raw,3,type)).concat(makeRoomFeatures(),makeMapPortals(2));
  data=[];solids=[];roofSurfaces=[];const fun=funVariant();extraSolids[3]=solids.slice();extraRoofs[3]=[];variantChunks[3]=Object.entries(fun).flatMap(([type,raw])=>makeChunks(raw,4,type==='furniture'?'':type)).concat(makeMapPortals(3));
@@ -2647,7 +2835,7 @@ function sensorAngles(base=sensorBase()){
  const relative=qm(qi(level),base);
  return {yaw:y,pitch:p,roll:Math.atan2(2*relative[2]*relative[3],relative[3]*relative[3]-relative[2]*relative[2])};
 }
-function rawOrientation(){
+function rawOrientation(){if(headQ)return headQ;
  const base=sensorBase();
  if(viewMode==='vr'&&manualYaw===0&&manualPitch===0)return base;
  const a=sensorAngles(base),p=clamp(a.pitch+manualPitch,-PI/2+.001,PI/2-.001);
@@ -2669,7 +2857,7 @@ function heading(){const q=orientation(),f=rot(q,[0,0,-1]),a=sensorAngles(q);ret
 function screenAngle(){return window.shrineLayout.angle()*D;}
 window.addEventListener('deviceorientation',e=>{if(!sensor||![e.alpha,e.beta,e.gamma].every(Number.isFinite))return;raw=qm(qm(qm(qm(qaxis(Y,e.alpha*D),qaxis(X,e.beta*D)),qaxis(Z,-e.gamma*D)),qaxis(X,-PI/2)),qaxis(Z,-screenAngle()));if(needsCal){const f=rot(raw,[0,0,-1]);offset=qaxis(Y,Math.atan2(f[0],-f[2]));needsCal=false;}$('sensorPrompt').hidden=true;$('sensor').textContent='センサー有効';$('sensor').disabled=true;});
 function refreshSensorPrompt(message){
- $('sensorPrompt').hidden=!!(sensor&&raw);$('sensorStart').disabled=sensorPending;$('sensor').disabled=sensorPending||!!(sensor&&raw);
+ $('sensorPrompt').hidden=(!navigator.maxTouchPoints&&viewMode!=='vr')||!!(sensor&&raw);$('sensorStart').disabled=sensorPending;$('sensor').disabled=sensorPending||!!(sensor&&raw);
  if(message)$('sensorNote').textContent=message;
  $('sensorStart').textContent=sensorPending?'許可を確認中…':sensor?'センサーを再試行':'センサーを有効化';
 }
@@ -5219,7 +5407,7 @@ function animateEntity(e,dt,preview=false){
  }
  try{v.update(dt);}catch(err){if(!e.animError){e.animError=true;console.warn('animation',err);}}
 }
-function move(dt){if(timeLocked()){stop();return;}if(!accountReady||!$('accountModal').hidden){stop();return;}if(updateFloorFall())return;if(floorRequest()!==null){stop();return;}if(portalRequest()){stop();return;}if(localSeat!==null){walking=false;running=false;if(!editing&&!settingsOpen&&!transitioning&&(keys.w||keys.a||keys.s||keys.d||keys[' ']))leaveSeat();return;}if(deadUntil>Date.now()+clockOffset||transitioning){walking=false;running=false;return;}if(editing||settingsOpen||fortuneOpen||questBagOpen||fortuneDrawBusy){walking=false;running=false;stepBlastMotion(dt);if(!noclip&&blastAirborne)applyGravity(dt);return;}stepBlastMotion(dt);const h=heading(),f=h.f,flat=[-Math.sin(h.yaw),0,-Math.cos(h.yaw)],r=[-flat[2],0,flat[0]];running=combatRoom(currentVariant)&&!noclip&&(runPointer!==null||!!keys.shift);walking=walkPointer!==null||runPointer!==null||!!keys.w||!!keys.a||!!keys.s||!!keys.d;const v=add(scale(noclip?f:flat,Number(walkPointer!==null||runPointer!==null||!!keys.w)-Number(!!keys.s)),scale(r,Number(!!keys.d)-Number(!!keys.a)));if(Math.hypot(...v)>.01){const d=scale(norm(v),dt*(noclip?4.3:running?5.05:2.45)*speedMultiplier*(noclip||![7,8].includes(currentVariant)?1:1+.03*(questRpg?.stats?.agility||0)));if(noclip){const oldZ=pos[2];pos=add(pos,d);if(testPartitionClosed())pos[2]=testPartitionZ(oldZ,pos[2]);}else{
+function move(dt){if(xrRig){keys.w=xrStick[1]<-.2;keys.s=xrStick[1]>.2;keys.a=xrStick[0]<-.2;keys.d=xrStick[0]>.2}if(!$("modeChoice").hidden){stop();return}if(timeLocked()){stop();return;}if(!accountReady||!$('accountModal').hidden){stop();return;}if(updateFloorFall())return;if(floorRequest()!==null){stop();return;}if(portalRequest()){stop();return;}if(localSeat!==null){walking=false;running=false;if(!editing&&!settingsOpen&&!transitioning&&(keys.w||keys.a||keys.s||keys.d||keys[' ']))leaveSeat();return;}if(deadUntil>Date.now()+clockOffset||transitioning){walking=false;running=false;return;}if(editing||settingsOpen||fortuneOpen||questBagOpen||fortuneDrawBusy){walking=false;running=false;stepBlastMotion(dt);if(!noclip&&blastAirborne)applyGravity(dt);return;}stepBlastMotion(dt);const h=heading(),f=h.f,flat=[-Math.sin(h.yaw),0,-Math.cos(h.yaw)],r=[-flat[2],0,flat[0]];running=combatRoom(currentVariant)&&!noclip&&(runPointer!==null||!!keys.shift);walking=walkPointer!==null||runPointer!==null||!!keys.w||!!keys.a||!!keys.s||!!keys.d;const v=add(scale(noclip?f:flat,Number(walkPointer!==null||runPointer!==null||!!keys.w)-Number(!!keys.s)),scale(r,Number(!!keys.d)-Number(!!keys.a)));if(Math.hypot(...v)>.01){const d=scale(norm(v),dt*(noclip?4.3:running?5.05:2.45)*speedMultiplier*(noclip||![7,8].includes(currentVariant)?1:1+.03*(questRpg?.stats?.agility||0)));if(noclip){const oldZ=pos[2];pos=add(pos,d);if(testPartitionClosed())pos[2]=testPartitionZ(oldZ,pos[2]);}else{
  const n=Math.max(1,Math.ceil(Math.hypot(d[0],d[2])/.14));
  for(let i=0;i<n;i++){walkAxis(d[0]/n,0);walkAxis(0,d[2]/n);if(floorRequest()!==null||portalRequest()){stop();return;}}
  }}if(!noclip){if((currentVariant<=1||currentVariant===5||quietRoom(currentVariant))&&keys[' ']&&grounded){verticalVelocity=4.2;grounded=false;}applyGravity(dt);}if(extraRoom(currentVariant)&&pos.every(Number.isFinite)){const r=extraRoomSpec(currentVariant),lim=r.half-.30;pos[0]=clamp(pos[0],-lim,lim);pos[1]=clamp(pos[1],EYE_HEIGHT,r.ceiling-.23);pos[2]=clamp(pos[2],-lim,lim);}if(currentVariant===5&&pos.every(Number.isFinite)){pos[0]=clamp(pos[0],-149.7,149.7);pos[1]=clamp(pos[1],EYE_HEIGHT,TEST_CEILING-.23);pos[2]=clamp(pos[2],-149.7,149.7);}if(!pos.every(Number.isFinite)||Math.abs(pos[0])+Math.abs(pos[2])>1e5)resetPosition();}
@@ -6041,12 +6229,12 @@ async function networkLoop(){
  let delay=260;const authEpoch=accountEpoch;
  try{
   const h=heading(),sent=Date.now(),epoch=codeEpoch,seatRequest=localSeat,seatVersion=seatEpoch,feedRequest=feedNonce,sentToken=token,rev=worldState.revision;
-  const r=await post('/api/presence-v2',{token,pos:pos.slice(),yaw:h.yaw,pitch:h.pitch,walking:walking&&!editing&&!settingsOpen,fly:noclip,avatar:config,variant:currentVariant,travelRevision:rev,portal:portalRequest(),floorNoclip:floorRequest(),running,life,viewMode,seat:seatRequest,feed:feedRequest,feedYaw,rocketAutoPaused:editing||fortuneOpen||questBagOpen||transitioning||!!floorFallState,rapidPaused:document.hidden||editing||settingsOpen||fortuneOpen||questBagOpen||transitioning||timeAffected()||deadUntil>Date.now()+clockOffset});
+  const r=await post('/api/presence-v2',{entry:worldEntry,after:afterEvent,ball:nextBall,token,pos:pos.slice(),yaw:h.yaw,pitch:h.pitch,walking:walking&&!editing&&!settingsOpen,fly:noclip,avatar:config,variant:currentVariant,travelRevision:rev,portal:portalRequest(),floorNoclip:floorRequest(),running,life,viewMode,seat:seatRequest,feed:feedRequest,feedYaw,rocketAutoPaused:editing||fortuneOpen||questBagOpen||transitioning||!!floorFallState,rapidPaused:document.hidden||editing||settingsOpen||fortuneOpen||questBagOpen||transitioning||timeAffected()||deadUntil>Date.now()+clockOffset});
   if(authEpoch!==accountEpoch)return;
    if(typeof r.token!=='string'||!Array.isArray(r.players)||!validWorld(r.world))throw Error('invalid response');
   if(r.token!==sentToken){resetCombatState();resetTimeState();lastArrivalKey='';lastWorldKey='';latestServerTime=0;voiceClearLinks();life=0;rocketStamp=0;superGuardLocal=false;rocketNormalLocal=false;superAttackLocal=null;rapidOn=false;rapidPending=false;rapidStamp=0;rocketSlotsLocal=[];rocketStartsLocal=[];rocketAutoLocal=false;rocketAutoVisible=false;rocketOrbitLocal=30;rocketVolleyLocal=8;rocketVolleyConfiguredLocal=false;rocketRefillLocal='normal';abilityStamp=0;invincibleLocal=false;speedMultiplier=1;setMiniMap(false);setTeleport(false);setFly(false);setSecretMenu(false);}
   token=r.token;online=true;updateAccountInfo(r.account);
-   clockOffset=r.serverTime-Date.now()+Math.min(1000,(Date.now()-sent)/2);
+   clockOffset=r.serverTime-Date.now()+Math.min(1000,(Date.now()-sent)/2);nextBall=null;receiveWinter(r.winter);
    if(r.timeStop&&currentVariant!==r.world.variant&&r.world.duration===0)receiveWorld(r.world,r.serverTime,sent);
    receiveTimeStop(r.timeStop,r.serverTime);receiveScale(r.timeScale,r.serverTime);
    if(timeLocked()){receiveCombatState(r.self);if(goodPoint(r.self?.pos))pos=r.self.pos.slice();if(Number.isInteger(r.self?.life))life=r.self.life;if(Number.isFinite(r.self?.deadUntil))deadUntil=r.self.deadUntil;if(Number.isFinite(r.self?.throwAt))throwAt=r.self.throwAt;if(Number.isFinite(r.self?.cooldown))fireCooldown=r.self.cooldown;if(Array.isArray(r.self?.rocketSlots))setRocketSlots(r.self.rocketSlots,r.serverTime,r.self.rocketAuto,r.self.rocketAutoVisible,r.self.rocketStarts);latestServerTime=Math.max(latestServerTime,r.serverTime);delay=120;return;}
@@ -6364,13 +6552,13 @@ function questFallView(cam){
 function renderWorld(w,h){const q=orientation(),f=rot(q,[0,0,-1]),right=rot(q,X),stereo=viewMode==='vr',eyes=stereo?2:1;renderer.setScissorTest(false);renderer.setViewport(0,0,w,h);renderer.clear();renderer.setScissorTest(true);for(let i=0;i<eyes;i++){const x=Math.floor(w*i/eyes),ew=Math.floor(w*(i+1)/eyes)-x,off=stereo?(i===0?-1:1)*Number($('ipd').value)/2000:0;renderer.setViewport(x,0,ew,h);renderer.setScissor(x,0,ew,h);setViewCamera(camera,q,f,right,off);
  camera.fov=Number($('fov').value);camera.aspect=ew/h;camera.updateProjectionMatrix();if(stereo){camera.projectionMatrix.elements[8]=-camera.projectionMatrix.elements[0]*off/5;camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();}questFallView(camera);drawRiftPreview(camera,x,ew,h);renderer.render(scene,camera);}renderer.setScissorTest(false);}
 function renderPreview(w,h){const ready=!!local?.vrm&&local.model===modelKey(local.wanted),waiting=$('previewWaiting');if(waiting){waiting.hidden=ready;waiting.textContent=local?.failedModel===modelKey(local?.wanted||draft)?'モデルの読み込みに失敗しました':'モデルを読み込み中…';}if(local?.fallback)local.fallback.visible=false;const r=window.shrineLayout.rect($('previewSlot')),left=Math.max(0,r.left),bottom=Math.max(0,h-r.bottom),ww=Math.max(2,r.width),hh=Math.max(2,r.height);renderer.setScissorTest(false);renderer.setViewport(0,0,w,h);renderer.clear();renderer.setScissorTest(true);renderer.setViewport(left,bottom,ww,hh);renderer.setScissor(left,bottom,ww,hh);const height=1.72*draft.height/100;previewCamera.position.set(0,previewClose?height*.88:height*.51,previewClose?.72:Math.max(2.45,height*1.62));previewCamera.lookAt(0,previewClose?height*.88:height*.50,0);previewCamera.aspect=ww/hh;previewCamera.updateProjectionMatrix();renderer.render(previewScene,previewCamera);renderer.setScissorTest(false);}
-function frame(now){requestAnimationFrame(frame);if(document.hidden||graphicsLost){lastFrame=now;return;}const interval=quality==='low'?45:31;if(now-lastPaint<interval)return;const elapsed=now-lastFrame,frameStart=performance.now(),dt=Math.min(.08,Math.max(0,elapsed/1000));lastFrame=now;lastPaint=now;try{updateTimeHud();if(timeLocked())return;const rate=scaledWorldRate(),worldDt=dt*rate,actorDt=dt*scaledSelfRate();if(!timeState)updateWorld();if(worldDt>0){updateFloorPanels(now);updateFusuma(worldDt);updateFunEntrance(worldDt,worldPerformanceNow());updateKoiPond(worldDt);updatePartygoers(worldDt);updateShrineObjects();}if(currentVariant===4)updateTwilightLighting();const moveSteps=Math.max(1,Math.ceil(actorDt/.045));for(let i=0;i<moveSteps;i++)move(actorDt/moveSteps);updatePeople(actorDt,worldDt,dt);if(voiceEnabled&&!timeState){try{updateVoiceAudio();}catch{}}updateRoomEffects(dt);updatePortalHud();if(miniEnabled){try{updateMiniMap(now);}catch(e){console.warn('minimap',e);miniEnabled=false;$('miniMapLeft').hidden=$('miniMapRight').hidden=true;say('マップを表示できませんでした');}}updateLOD(now);const {w,h}=resize();if(editing)renderPreview(w,h);else renderWorld(w,h);tuneQuestRendering(performance.now()-frameStart,elapsed,w,h);$('hint').textContent=!sensor||!raw?'ドラッグで見回す / センサーも利用可能':noclip?'自由移動 / 視線方向へ飛行':combatRoom(currentVariant)?'走る：長押し / 花火：タップ':'スマホを動かして見回す / 長押しで歩く';}catch(e){console.error('render loop',e);if(currentVariant===8&&!questVisualFault){questVisualFault=true;clearQuestEnemies();clearQuestShots();clearQuestHeld();questMessage='描画を簡易化しました。拠点へ戻って再入場できます。';return;}window.shrineFatal(e);}}
+function frame(now,xf){pollXR(xf);if(document.hidden||graphicsLost){lastFrame=now;return;}const interval=quality==='low'?45:31;if(!xf&&now-lastPaint<interval)return;const elapsed=now-lastFrame,frameStart=performance.now(),dt=Math.min(.08,Math.max(0,elapsed/1000));lastFrame=now;lastPaint=now;try{updateTimeHud();if(timeLocked()){if(xf&&xrRig)renderer.render(scene,camera);return;}const rate=scaledWorldRate(),worldDt=dt*rate,actorDt=dt*scaledSelfRate();if(!timeState)updateWorld();if(worldDt>0){updateFloorPanels(now);updateFusuma(worldDt);updateFunEntrance(worldDt,worldPerformanceNow());updateKoiPond(worldDt);updatePartygoers(worldDt);updateShrineObjects();}if(currentVariant===4)updateTwilightLighting();const moveSteps=Math.max(1,Math.ceil(actorDt/.045));for(let i=0;i<moveSteps;i++)move(actorDt/moveSteps);updatePeople(actorDt,worldDt,dt);if(voiceEnabled&&!timeState){try{updateVoiceAudio();}catch{}}updateRoomEffects(dt);updatePortalHud();snowTick(dt);if(xf&&xrRig){xrRig.position.set(pos[0],pos[1]-1.65,pos[2]);xrRig.updateMatrixWorld();renderer.setScissorTest(false);renderer.render(scene,camera);return;}if(miniEnabled){try{updateMiniMap(now);}catch(e){console.warn('minimap',e);miniEnabled=false;$('miniMapLeft').hidden=$('miniMapRight').hidden=true;say('マップを表示できませんでした');}}updateLOD(now);const {w,h}=resize();if(editing)renderPreview(w,h);else renderWorld(w,h);tuneQuestRendering(performance.now()-frameStart,elapsed,w,h);$('hint').textContent=!sensor||!raw?'ドラッグで見回す / センサーも利用可能':noclip?'自由移動 / 視線方向へ飛行':combatRoom(currentVariant)?'走る：長押し / 花火：タップ':'スマホを動かして見回す / 長押しで歩く';}catch(e){console.error('render loop',e);if(currentVariant===8&&!questVisualFault){questVisualFault=true;clearQuestEnemies();clearQuestShots();clearQuestHeld();questMessage='描画を簡易化しました。拠点へ戻って再入場できます。';return;}window.shrineFatal(e);}}
 async function init(){try{const t=await import('three');THREE=t;const [gltf,vrm]=await Promise.all([import('three/addons/loaders/GLTFLoader.js'),import('@pixiv/three-vrm')]);VRMUtils=vrm.VRMUtils;loader=new gltf.GLTFLoader();loader.register(p=>new vrm.VRMLoaderPlugin(p));renderer=new THREE.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'low-power'});renderer.localClippingEnabled=true;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.autoClear=true;renderer.setClearColor(0xd4dfd9,1);scene=new THREE.Scene();scene.background=new THREE.Color(0xb8d1d5);scene.fog=new THREE.Fog(0xb8d1d5,45,125);previewScene=new THREE.Scene();previewScene.background=new THREE.Color(0xe0e7dd);lights(scene);lights(previewScene);camera=new THREE.PerspectiveCamera(70,1,.045,205);previewCamera=new THREE.PerspectiveCamera(36,1,.025,30);worldRoot=new THREE.Group();scene.add(worldRoot);initRoomEffects();$('loadingText').textContent='境内を組み立てています…';buildWorld();local=newEntity(config);local.full=true;bindUI();cameraMode('first');refreshSensorPrompt();if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission!=='function')enableSensor();canvas.addEventListener('webglcontextlost',e=>{
  e.preventDefault();graphicsLost=true;graphicsRecovery=true;questRenderKey='';stop();
  window.shrineFatal('描画が中断されました。復旧を試みています。再読み込みも可能です。');
  });canvas.addEventListener('webglcontextrestored',()=>{
  graphicsLost=false;graphicsRecovery=true;questRenderKey='';lastFrame=lastPaint=performance.now();
  $('loading').hidden=true;say('描画を復旧しました。負荷に応じて画質を調整します。');
- });$('loading').hidden=true;$('status').textContent='通信準備中';lastFrame=performance.now();requestAnimationFrame(frame);networkLoop();void checkAccount();}catch(e){window.shrineFatal(e);console.error(e);}}
+ });$('loading').hidden=true;$('status').textContent='通信準備中';lastFrame=performance.now();setupWinter();renderer.setAnimationLoop(frame);networkLoop();void checkAccount();}catch(e){window.shrineFatal(e);console.error(e);}}
 init();
 </script></body></html>
