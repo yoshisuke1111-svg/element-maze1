@@ -9,6 +9,19 @@ dialog h2,dialog output,dialog strong{overflow-wrap:anywhere}
 dialog output{display:block;background:#e7eee9;padding:12px;font:18px monospace;user-select:all}
 dialog [hidden]{display:none}
 #resetError{color:#973925}
+
+.profile,.tools,.group,.actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.profile{justify-content:space-between}.profile strong{font-size:19px;overflow-wrap:anywhere}
+.profile span{border-radius:20px;background:#eeeae1;padding:2px 12px;font-size:13px}.profile .online{background:#deeee3;color:#185638}.blocked,.notice{color:#983f28}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(148px,100%),1fr));gap:10px}
+#users button{margin:2px 0;font-size:14px;padding:8px 12px}#users label{max-width:100%}
+#users input,#users select,#search{display:block;font:inherit;width:100%;min-width:0;border:1px solid #c7cfc6;border-radius:6px;padding:8px;background:white;color:inherit}
+#search{flex:1;min-width:110px}.tools{margin:13px 0}
+details{border-top:1px solid #e1dbcc;padding:8px 0}summary{cursor:pointer;font-weight:600;padding:5px 0}.group{margin:8px 0}.group b{font-size:13px;flex-basis:100%;color:#51675d}
+#users .compact{margin:12px 0;padding:12px;background:#f4f2ea}
+#users small{font-size:13px;display:block;margin:6px 0}.actions{margin-top:8px}.grants{font-size:14px;margin:6px 0;color:#315d50}
+#users article{padding:18px 0}#users article+article{border-top:3px double #ccc5b6}
+@media(max-width:520px){main,header div{padding:12px}section,form{padding:14px}#users button{padding:8px 10px}}
 </style><header><div><a href="/shrine/">境内へ戻る</a>神社　／　運営専用<h1>社務所</h1></div></header><main>
 <div role="status" id="status">権限を確認しています…</div>
 <form id="login" hidden><h2>管理者ログイン</h2><label for="pass">管理用パスワード</label><input type="password" id="pass" autocomplete="current-password" required><button type="submit">ログイン</button><p><small>ゲームへのログインは不要です。管理画面は1時間利用できます。</small></p></form>
@@ -21,7 +34,8 @@ dialog [hidden]{display:none}
 <label><input type="checkbox" id="fight"> 雪合戦を全員に開放</label></div>
 <label><input type="checkbox" id="event"> 新春御神籤を開催（日本時間 1/1〜1/7）</label>
 <button type="submit">全員の世界に反映</button></form>
-<section><button style="float:right" id="reload">更新</button><h2>参拝者</h2><small>緑の機能は許可中。接続している人の権限を切り替えられます。</small><div id="users"></div></section></div></main>
+<section><button style="float:right" id="reload">更新</button><h2>参拝者</h2><div id="counts"></div><small>緑は許可中。離席中に変更した権限は次のログインで反映されます。</small>
+<div class="tools"><input type="search" id="search" placeholder="名前で検索" aria-label="名前で検索"><select id="filter" aria-label="表示対象"><option value="all">全員</option><option value="online">接続中</option><option value="offline">離席</option><option value="blocked">利用停止中</option><option value="drawn">新春くじ済</option></select><small id="matches"></small></div><div id="users"></div></section></div></main>
 <dialog id="resetDialog" aria-labelledby="resetTitle">
 <form id="resetForm" autocomplete="off">
 <h2 id="resetTitle">パスワード変更</h2>
@@ -57,16 +71,120 @@ async function run(op='list',extra={}){
  msg(d.name+'　／　'+(op==='save'?'設定を保存しました':'管理者')+'　・　'+(d.world.open?'新春御神籤 開催中':'新春御神籤 期間外・休止中'));
  if(op!=='ability'&&op!=='abilityList')for(const k of ['power','depth','hour','season','weather','fight','event']){
  const a=el(k);if(a.type==='checkbox')a.checked=d.world[k];else if(a.type==='range'){a.value=Math.round(d.world[k]);a.oninput=()=>a.previousElementSibling.value=a.value==='-1'?'日本の現在時刻':a.value;a.oninput()}else a.value=d.world[k]}
- el('users').replaceChildren();
- for(const u of d.users){
- const row=document.createElement('article'),name=document.createElement('strong');name.textContent=u.name+(u.online?'　● 接続中':'　離席')+(u.year?'　新春くじ済':'');row.append(name);
- for(const [k,t] of Object.entries({fly:'飛行',map:'地図',rocket:'ロケ花',teleport:'転移',invincible:'無敵',kick:'退出',reset:'パスワード変更',[u.blocked?'allow':'suspend']:u.blocked?'停止解除':'利用停止'})){
- const action=['kick','reset','allow','suspend'].includes(k);if(action&&d.id===u.id||!u.online&&(!action||k==='kick'))continue;
- const b=document.createElement('button');b.textContent=t;b.className=action?'danger':u[k]?'on':'';
- b.onclick=()=>{if(k==="reset")return openReset(u);if(action&&!confirm(u.name+' の'+t+'を実行しますか？ 現在のログインは解除されます。'))return;b.disabled=true;run(action?k:'ability',{uid:u.id,ability:k});if(action)scrollTo(0,0)};row.append(b)}
- el('users').append(row)}
+ display(d.users);
  }catch{msg('接続を確認してください。再読み込みしてお試しください。')}
 }
+const labels={fly:'飛行',map:'地図',teleport:'転移',speed2:'移動速度 2倍',speed3:'移動速度 3倍',avatar:'専用アバター',invincible:'無敵',timeStop:'時止め',timeScale:'全体時間操作',timeIndividual:'個別時間操作',rocket:'ロケ花',rocketAutoDisplay:'フルオート表示',superGuard:'超ガード',attackRapid:'超攻撃・連射',attackVolley:'超攻撃・一斉',attackSurround:'超攻撃・包囲'};
+const places=['神社','旧境内','バックルーム','Fun!','通路','テスト部屋','モデル確認部屋','討伐拠点','討伐地'];
+function tag(parent,t,text,cls){
+ const a=document.createElement(t);if(text!=null)a.textContent=text;if(cls)a.className=cls;parent.append(a);return a;
+}
+function button(parent,text,fn,cls){
+ const b=tag(parent,'button',text,cls);b.type='button';b.onclick=fn;return b;
+}
+function choose(parent,title,options,value){
+ const l=tag(parent,'label',title),a=tag(l,'select');
+ for(const [v,t] of Object.entries(options))a.add(new Option(t,v));
+ if(value!==undefined)a.value=value;return a;
+}
+function number(parent,title,value,max){
+ const l=tag(parent,'label',title),a=tag(l,'input');a.type='number';a.min=0;a.max=max;a.value=value;a.required=true;return a;
+}
+const openRows=new Set();
+function fold(row,title,key,initial=false){
+ const d=tag(row,'details');d.dataset.key=key;d.open=openRows.has(key)||initial;
+ tag(d,'summary',title);d.ontoggle=()=>{if(!d.isConnected)return;if(d.open)openRows.add(key);else openRows.delete(key)};return d;
+}
+function filterPlayers(){
+ const term=el('search').value.trim().toLowerCase(),mode=el('filter').value;
+ let n=0;
+ for(const row of el('users').children){
+  row.hidden=!row.dataset.name.includes(term)||(mode!=='all'&&!row.dataset.flags.split(' ').includes(mode));if(!row.hidden)n++;
+ }
+ el('matches').textContent=n+' 人を表示';
+}
+el('search').oninput=el('filter').onchange=filterPlayers;
+let working=false;
+function display(users){
+ const list=el('users'),oldY=scrollY,first=!list.childElementCount;
+ const anchor=[...list.children].find(row=>!row.hidden&&row.getBoundingClientRect().bottom>0);
+ const y=anchor?.getBoundingClientRect().top;
+ list.replaceChildren();
+ el('counts').textContent='接続中 '+users.filter(u=>u.online).length+' 人　／　登録 '+users.length+' 人　／　新春くじ済 '+users.filter(u=>u.year).length+' 人';
+ for(const u of users){
+  const row=tag(list,'article');row.dataset.id=u.id;row.dataset.name=u.name.toLowerCase();
+  row.dataset.flags=(u.online?'online':'offline')+(u.blocked?' blocked':'')+(u.year?' drawn':'');
+  const header=tag(row,'div',null,'profile');
+  tag(header,'strong',u.name);tag(header,'span',u.blocked?'利用停止中':u.online?'● 接続中':'離席',u.blocked?'blocked':u.online?'online':'');
+  const where=places[u.variant]||'未記録',minutes=Math.floor((u.playMs||0)/60000);
+  const info=u.online?[where,'HP '+u.hp+' / '+u.maxHP,'座標 '+(u.pos||[]).join(', ')]:['保存先 '+where,'最終ログイン '+new Date(u.lastLogin).toLocaleString('ja-JP')];
+  tag(row,'small',[...info,'累計 '+Math.floor(minutes/60)+'時間'+minutes%60+'分',u.year?'新春くじ済':''].join('　'));
+  const active=Object.keys(labels).filter(k=>u[k]);
+  tag(row,'p',active.length?'許可中　'+active.map(k=>labels[k]).join('・'):'追加権限なし','grants');
+  const note=tag(row,'div','','notice');note.role='status';
+  async function act(op,data={},prompt=''){
+   if(working||prompt&&!confirm(u.name+'　'+prompt))return;
+   working=true;note.textContent='反映中…';list.inert=true;
+   try{
+    const response=await fetch('/api/winter',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,uid:u.id,...data})}),d=await response.json();
+    if(response.status===401){await run();return}
+    if(!response.ok){note.textContent=d.error;return}
+    display(d.users);
+    const next=[...list.children].find(a=>a.dataset.id===u.id);
+    if(next)next.querySelector('.notice').textContent='✓ 反映しました';
+   }catch{note.textContent='通信に失敗しました。更新して確認してください。'}
+   finally{working=false;list.inert=false}
+  }
+  const abilities=fold(row,'個別権限　'+active.length+' / 16',u.id+'-a',first&&u.online&&users.length<=4);
+  const groups=[['移動・外見','fly','map','teleport','speed2','speed3','avatar'],['時間','timeStop','timeScale','timeIndividual'],['戦闘・ロケ花','invincible','rocket','rocketAutoDisplay','superGuard','attackRapid','attackVolley','attackSurround']];
+  for(const [title,...keys] of groups){
+   const group=tag(abilities,'div',null,'group');tag(group,'b',title);
+   for(const k of keys){
+    const b=button(group,labels[k],()=>act('ability',{ability:k,enabled:!u[k]}),u[k]?'on':'');
+    b.setAttribute('aria-pressed',String(!!u[k]));b.disabled=k==='avatar'&&!u.online&&!u.avatar;
+   }
+  }
+  tag(abilities,'small','移動速度は1種類、超攻撃と超ガードはどれか1つ。専用アバターは接続中の1人に付与できます。');
+  if(u.online){
+   const controls=fold(row,'移動・回復・ロケ花設定',u.id+'-b');
+   button(controls,'HP全回復',()=>act('heal'));
+   if(u.variant<7){
+    const dest=choose(controls,'移動先　',{0:'神社',2:'バックルーム',3:'Fun!',4:'通路',5:'テスト部屋',6:'モデル確認部屋'},u.variant);
+    button(controls,'入口へ移動',()=>act('move',{map:+dest.value},places[+dest.value]+'の入口に移動しますか？'));
+   }
+   const form=tag(controls,'form',null,'compact');
+   tag(form,'b','ロケ花の設定');const grid=tag(form,'div',null,'grid');
+   const orbit=number(grid,'浮遊数',u.rocketOrbitCount,100),volley=number(grid,'一度の発射数',u.rocketVolleyCount,100);
+   const refill=choose(grid,'補充速度',{fast:'速い',normal:'普通',slow:'遅い'},u.rocketRefill),surround=choose(grid,'包囲対象',{enemies:'敵のみ',players:'人のみ',both:'両方'},u.surroundMode);
+   tag(form,'small','各0〜100発。浮遊数を1以上で保存すると通常ロケ花を許可し、0で解除します。');
+   tag(form,'button','ロケ花の設定を保存').type='submit';
+   form.onsubmit=e=>{e.preventDefault();act('fireworks',{orbit:+orbit.value,volley:+volley.value,refill:refill.value,surround:surround.value})};
+   if(u.quest){
+    const q=u.quest,r=fold(row,'討伐ステータス・武器',u.id+'-q');
+    const opts={gold:'所持金',exp:'経験値',potions:'回復薬',attack:'攻撃',defense:'防御',speed:'速度',health:'体力',agility:'敏捷',recovery:'回復',stability:'安定',sword:'剣',bow:'弓',magic:'魔法',rocket:'ロケ花武器'};
+    if(u.variant===8)opts.lives='残りライフ';
+    const field=choose(r,'項目　',opts),value=number(r,'設定値',q.gold,1e9);
+    const hint=tag(r,'small');let operation;
+    field.onchange=()=>{
+     const k=field.value;operation=k==='lives'?'lives':Object.hasOwn(q.stats,k)?'stat':['gold','potions','exp'].includes(k)?'resource':'weapon';
+     value.min=k==='lives'?1:0;value.max=k==='rocket'?0:k==='lives'?3:k==='potions'?100000:operation==='resource'?1e9:20;
+     const v=operation==='weapon'?q.owned[k]:operation==='stat'?q.stats[k]:q[k];value.value=v??0;
+     hint.textContent='現在 '+(v??'未所持')+'　設定範囲 '+value.min+'〜'+value.max;
+    };field.onchange();
+    button(r,'値を変更',()=>{if(value.reportValidity())act('questEdit',{operation,key:field.value,value:+value.value},opts[field.value]+'を '+value.value+' に設定しますか？')});
+    button(r,'全武器を付与',()=>act('questEdit',{operation:'allWeapons'},'未所持の武器をすべて付与しますか？'));
+   }
+  }
+  const actions=tag(row,'div',null,'actions');
+  button(actions,'パスワード変更',()=>openReset(u));
+  if(u.online)button(actions,'退出',()=>act('kick',{},'退出させますか？'),'danger');
+  button(actions,u.blocked?'停止解除':'利用停止',()=>act(u.blocked?'allow':'suspend',{},u.blocked?'利用停止を解除しますか？':'ログアウトさせ、利用を停止しますか？'),'danger');
+ }
+ filterPlayers();
+ const next=anchor&&[...list.children].find(a=>a.dataset.id===anchor.dataset.id);
+ if(next)scrollBy(0,next.getBoundingClientRect().top-y);else if(!first)scrollTo(0,oldY);
+}
+
 const dialog=el('resetDialog'),form=el('resetForm');
 let target=null,pending=false;
 function openReset(user){
@@ -110,5 +228,5 @@ el('settings').onsubmit=e=>{e.preventDefault();run('save',Object.fromEntries(['p
 if(location.pathname.startsWith('/subjugation')){document.querySelector('header a').href='/subjugation/';document.querySelector('header a').textContent='拠点へ戻る';el('settings').hidden=true;document.querySelector('h1').textContent='討伐依頼　利用者管理'}
 el('login').onsubmit=e=>{e.preventDefault();run('signin',{password:el('pass').value});el('pass').value=''};
 el('endSession').onclick=()=>run('signout');
-el('reload').onclick=()=>run();run();
+el('reload').onclick=()=>run('abilityList');run();
 </script></html>

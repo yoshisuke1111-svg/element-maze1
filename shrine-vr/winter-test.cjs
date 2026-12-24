@@ -50,12 +50,31 @@ async function test(){
  const lottery=await Promise.all(Array.from({length:6},()=>send('winter',{op:'draw',token:a.token})));assert(lottery.every(l=>JSON.stringify(l)===JSON.stringify(lottery[0])));
  const uid=result.users.find(u=>u.name==='beta').id;
  assert((await adm('ability',{uid,ability:'fly'})).users.find(u=>u.id===uid).fly);
+ const target=async(op,data={})=>(await adm(op,{uid,...data})).users.find(u=>u.id===uid);
+ const grant=async(ability,enabled=true)=>target('ability',{ability,enabled});
+ for(const key of ['map','teleport','speed2','speed3','timeStop','timeScale','timeIndividual','invincible','rocket','rocketAutoDisplay','superGuard','attackRapid','attackVolley','attackSurround','avatar']){
+  const u=await grant(key);assert.equal(u[key],true,key);
+  if(key==='speed3')assert.equal(u.speed2,false);
+  if(key==='attackSurround')assert(!u.superGuard&&!u.attackRapid&&!u.attackVolley);
+ }
+ const settingsRocket=await target('fireworks',{orbit:53,volley:14,refill:'slow',surround:'both'});
+ assert.equal(settingsRocket.rocketOrbitCount,53);assert.equal(settingsRocket.surroundMode,'both');
+ const full=await target('heal');assert.equal(full.hp,full.maxHP);
+ await send('rebuild-v2',{token:a.token,menuAction:'timeScaleControl',mode:'all',enabled:true,includeSelf:true,rate:2},403);
+ await send('rebuild-v2',{token:b.token,menuAction:'timeScaleControl',mode:'all',enabled:true,includeSelf:true,rate:2});
+ await send('rebuild-v2',{token:b.token,menuAction:'timeScaleControl',enabled:false});
+ assert.equal((await target('move',{map:4})).variant,4);
  const quest=await presence(b.token,'quest',br);assert.equal(quest.world.variant,7);
- assert.equal((await presence(b.token,'shrine',quest)).world.variant,0);
+ await presence(b.token,'quest',quest);
+ assert.equal((await target('questEdit',{operation:'resource',key:'gold',value:123})).quest.gold,123);
+ assert.equal((await presence(b.token,'shrine',quest)).world.variant,4);
  await adm('suspend',{uid});
  await send('account-v2',{action:'login',name:'beta',password:'local-test-secret'},403);
  await adm('allow',{uid});
+ assert.equal((await grant('speed2')).speed3,false);
+ assert.equal((await grant('rocket',false)).rocket,false);
  const second=await send('account-v2',{action:'login',name:'beta',password:'local-test-secret'});
+ const restored=await target("list");assert(restored.speed2&&!restored.rocket&&restored.attackSurround);
  const settings=await adm('save',{weather:'clear',depth:5,power:20,season:'winter',hour:10,event:false,fight:true});
  assert.equal(settings.world.open,false);
  await send('winter',{op:'draw',token:a.token},409);

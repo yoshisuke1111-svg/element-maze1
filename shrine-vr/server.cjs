@@ -629,8 +629,8 @@ function questTick(now,dt,people){
  }
 }
 
-function questAdminCommand(p,s,now){
- if(!p.secretMenu||!p.questAdminEnabled)return {status:403,error:'quest admin locked'};
+function questAdminCommand(p,s,now,panel=false){
+ if(!panel&&(!p.secretMenu||!p.questAdminEnabled))return {status:403,error:'quest admin locked'};
  if(![7,8].includes(p.variant)||!travelReady(p,now)||p.deadUntil||stopFor(p.variant))return {status:409,error:'quest admin unavailable'};
  const players=[...sessionsV2.values()].filter(q=>[7,8].includes(q.variant)&&!q.bot),scope=s.scope;
  const selected=scope==='self'?[p]:scope==='all'?players:scope==='one'?players.filter(q=>q.id===s.target):[];
@@ -2038,8 +2038,8 @@ function surroundConfigCommand(p,s,now){
  }
  return {status:200,body:{action:'surroundConfig',mode,affected,skipped,scope:selection.scope,self:abilitySnapshot(p),roster:rosterFor(p,now),serverTime:now}};
 }
-function rocketConfigCommand(p,s,now){
- if(!p.secretMenu)return {status:403,error:'menu locked'};
+function rocketConfigCommand(p,s,now,panel=false){
+ if(!panel&&!p.secretMenu)return {status:403,error:'menu locked'};
  let command=s;
  if(typeof s.code==='string'&&s.code.normalize('NFKC').trim().startsWith('ロケ花設定')){
   const input=s.code.normalize('NFKC').trim();
@@ -2229,7 +2229,7 @@ function handleV2(s,res,route,isAdmin){
  }
  if(route==='/api/rebuild-v2'){
   const p=sessionsV2.get(token);if(!p){reply(res,403,{error:'join first'});return;}
-  if(!isAdmin&&s.menuAction!=='warp'){reply(res,403,{error:'owner required'});return;}
+  if(!isAdmin&&!['warp','stopTime','timeScaleControl'].includes(s.menuAction)){reply(res,403,{error:'owner required'});return;}
   if(s.menuAction==='questAdminControl'){const r=questAdminCommand(p,s,now);reply(res,r.status,r.body||{error:r.error});return;}
    if(s.menuAction==='testBotControl'){if(p.variant!==5){reply(res,403,{error:'test room only'});return;}const r=withRoom(5,()=>testBotCommand(p,s,now));reply(res,r.status,r.body||{error:r.error});return;}
   if(s.menuAction==='timeScaleControl'){const r=scaleCommand(p,s,now);reply(res,r.status,r.body||{error:r.error});return;}
@@ -2315,7 +2315,39 @@ function handleV2(s,res,route,isAdmin){
  const roster=rosterFor(p,now);
  reply(res,200,{winter:winter.sync(p,s,now),token:id,timeStop:stopState(p),timeScale:scaleSnapshot(p),account:p.accountId?accountInfo(p):null,miko:p.miko===true,players:[...(p.variant===5&&travelReady(p,now)?getTestBots(now,p).map(publicV2):[]),...visible.map(publicV2)],count:all.length,roomCount:visible.length+1,roster,world:p.travel,fusuma:{closed:fusumaClosed},noclipFloor:p.variant===0?{day:floorDay(now),id:dailyFloor(now).id}:null,bell:travelReady(p,now)&&p.variant===0?shrineBell:null,pondFeed:travelReady(p,now)&&p.variant===0?pondFeed:null,party:false,serverTime:now,self:{...abilitySnapshot(p),yaw:p.yaw,pitch:p.pitch,seat:p.seat,floorFall:p.floorFall||null,life:p.life||0,deadUntil:p.deadUntil||0,pos:p.pos,throwAt:p.throwAt||0,cooldown:p.cooldown||0,immuneUntil:p.immuneUntil||0},room:travelReady(p,now)&&[0,2,3,4,5,6,7,8].includes(p.variant)?withRoom(p.variant,()=>roomSnapshot(now)):null});
 }
-const winter=require('./winter.cjs').festival(accountStore,sessionsV2,reply,applyAdminAbility,queueProfile);
+// Only called by the authenticated control panel. Game sessions never inherit panel credentials.
+function inspectPlayer(q){
+ const data={...playerAbilities(q),...combatSnapshot(q),variant:q.variant,pos:q.pos?.map(x=>Math.round(x*10)/10),surroundMode:surroundTargetMode(q.surroundMode),playMs:q.playMs,deaths:q.deaths};
+ if(q.variant>=7){
+  const r=questProfile(q);
+  data.quest={gold:r.gold,exp:r.exp,potions:r.potions,stats:{...r.stats},owned:{...r.owned},lives:q.questAttempt?.remaining};
+ }
+ return data;
+}
+function panelControl(q,s,now){
+ if(q.authChanging||stopFor(q.variant))return '時間停止やアカウント変更が終わってから操作してください';
+ if(s.op==='heal'){
+  if(q.deadUntil)return '復活後に操作してください';
+  q.hp=maxHP(q);q.healAfter=0;
+ }else if(s.op==='move'){
+  if(q.variant>=7||![0,2,3,4,5,6].includes(s.map)||!travelReady(q,now)||q.deadUntil||q.floorFall)return '現在は移動できません';
+  if(s.map!==q.variant){
+   if(!beginTravel(q,s.map,now))return '移動中です';
+  }else{
+   q.pos=mapSpawn(q.variant);q.lastStable={variant:q.variant,pos:q.pos.slice()};q.seat=null;q.fly=false;q.walking=false;q.ready=false;resetBlast(q);
+   q.travel={variant:q.variant,fromVariant:q.variant,revision:++travelSeq,startsAt:0,duration:0,arrival:q.pos.slice(),reason:'join'};
+  }
+ }else if(s.op==='fireworks'){
+  if(![s.orbit,s.volley].every(n=>Number.isInteger(n)&&n>=0&&n<=ROCKET_LIMIT)||!['fast','normal','slow'].includes(s.refill)||!['players','both','enemies'].includes(s.surround))return 'ロケ花の設定値を確認してください';
+  const r=rocketConfigCommand(q,{scope:'self',orbit:s.orbit,volley:s.volley,refill:s.refill},now,true);
+  if(!r.body?.affected)return 'ロケ花の設定を反映できません';
+  q.surroundMode=s.surround;
+ }else if(s.op==='questEdit'){
+  const r=questAdminCommand(q,{scope:'self',operation:s.operation,key:s.key,value:s.value},now,true);
+  if(!r.body?.affected)return '討伐中の状態・数値・対象を確認してください';
+ }else return '未対応の操作です';
+}
+const winter=require('./winter.cjs').festival(accountStore,sessionsV2,reply,applyAdminAbility,queueProfile,inspectPlayer,panelControl);
 const server=http.createServer((req,res)=>{
  const route=(req.url||'/').split('?')[0];
  if(req.method==='GET'&&(route==='/'||route==='/index.html')){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});const stream=fs.createReadStream(PAGE);stream.on('error',()=>res.destroy());stream.pipe(res);return;}

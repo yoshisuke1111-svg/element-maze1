@@ -4,7 +4,7 @@ function season(now){
  const d=new Date(now+32400000);
  return {year:d.getUTCFullYear(),open:d.getUTCMonth()===0&&d.getUTCDate()<=7};
 }
-function festival(db,online,reply,ability,save){
+function festival(db,online,reply,ability,save,inspect,control){
  const sql=(...a)=>db.query(...a);
  let ready,cfg={weather:'snow',power:45,depth:5,hour:-1,season:'winter',event:true,fight:true,since:Date.now()},seq=0,events=[];
  async function init(){
@@ -30,6 +30,33 @@ function festival(db,online,reply,ability,save){
  function state(now){
   const s=season(now),hours=Math.max(0,now-cfg.since)/3600000;
   return {...cfg,depth:Math.max(0,Math.min(40,cfg.depth+hours*(cfg.weather==='snow'?cfg.power/60:cfg.weather==='clear'?-2:0))),year:s.year,open:cfg.event&&s.open};
+ }
+ const basic=['fly','map','teleport','rocket','invincible','timeStop','timeScale','timeIndividual','superGuard'];
+ const attacks={attackRapid:'rapid',attackVolley:'volley',attackSurround:'surround'};
+ const allowed=new Set([...basic,...Object.keys(attacks),'speed2','speed3','rocketAutoDisplay','avatar']);
+ function stored(profile){
+  const p=profile.permissions||{},a={};
+  for(const key of basic)a[key]=p[key]===true;
+  for(const [k,v] of Object.entries(attacks))a[k]=p.superAttack===v;
+  return {...a,speed2:p.speed===2,speed3:p.speed===3,rocketAutoDisplay:p.autoDisplay===true,avatar:p.miko===true,variant:profile.variant,playMs:profile.stats?.playMs,deaths:profile.stats?.deaths};
+ }
+ async function editOffline(s,now){
+  if(s.ability==='avatar'&&s.enabled!==false)return '専用アバターの付与は接続中のみです';
+  const row=(await sql('SELECT profile_json, login_hash FROM shrine_accounts WHERE id=?',[s.uid])).rows[0];
+  if(!row||active(s.uid))return '接続状況が変わりました。更新してください';
+  const profile=JSON.parse(row.profile_json),p=profile.permissions??={},k=s.ability;
+  const enable=s.enabled??!stored(profile)[k];
+  if(k==='speed2'||k==='speed3'){if(enable)p.speed=k==='speed2'?2:3;else if(stored(profile)[k])p.speed=1}
+  else if(Object.hasOwn(attacks,k)){if(enable){p.superAttack=attacks[k];p.superGuard=false}else if(p.superAttack===attacks[k])p.superAttack=null}
+  else if(k==='avatar')p.miko=false;
+  else if(k==='rocketAutoDisplay')p.autoDisplay=enable;
+  else{
+   p[k]=enable;
+   if(k==='superGuard'&&enable)p.superAttack=null;
+   if(k==='rocket'&&enable&&profile.rocketConfig?.orbit===0)profile.rocketConfig.orbit=30;
+  }
+  const r=await sql('UPDATE shrine_accounts SET profile_json=?,updated_at=? WHERE id=? AND profile_json=? AND login_hash IS ?',[JSON.stringify(profile),now,s.uid,row.profile_json,row.login_hash]);
+  if(!r.affected||active(s.uid))return '接続状況が変わりました。更新して確認してください';
  }
  const panels=new Map(),blocked=new Set();
  let attempts=[];
@@ -89,9 +116,21 @@ function festival(db,online,reply,ability,save){
    }
   }
   if(s.op==='ability'){
-   if(!q||!['map','fly','rocket','teleport','invincible'].includes(s.ability))return fail(409,'接続中に操作してください');
-   const r=ability(q,{scope:'self'},s.ability,now);if(r.status!==200)return fail(409,'操作できません');
-   await save(q,true);
+   const k=s.ability;
+   if(!allowed.has(k)||typeof s.uid!=='string'||(s.enabled!==undefined&&typeof s.enabled!=='boolean'))return fail(400,'権限が不正です');
+   if(!q){
+    const error=await editOffline(s,now);if(error)return fail(409,error);
+   }else if(s.enabled!==inspect(q)[k]){
+    if(q.authChanging)return fail(409,'アカウント変更中です');
+    const r=ability(q,{scope:'self'},k,now);
+    if(!r.body?.affected)return fail(409,k==='avatar'?'専用アバターは同時に1人までです':'時間停止中は変更できません');
+    if(!await save(q,true))return fail(503,'保存に失敗しました。更新して確認してください');
+   }
+  }
+  if(['move','heal','fireworks','questEdit'].includes(s.op)){
+   if(!q)return fail(409,'接続中のみ操作できます');
+   const error=control(q,s,now);if(error)return fail(409,error);
+   if(!await save(q,true))return fail(503,'保存できませんでした');
   }
   if(['reset','kick'].includes(s.op)){
    if(s.uid===id||typeof s.uid!=='string')return fail(400,'対象外です');
@@ -109,8 +148,12 @@ function festival(db,online,reply,ability,save){
    for(const [k,v] of online)if(v.accountId===s.uid)online.delete(k);
    return ok(temp?{temp}:{ok:true});
   }
-  const users=(await sql('SELECT a.id,a.name,n.year FROM shrine_accounts a LEFT JOIN shrine_newyear n ON a.id=n.uid AND n.year=? ORDER BY a.last_login DESC',[year])).rows;
-  return ok({id,name:user.name,world:state(now),users:users.map(u=>{const q=active(u.id);return {...u,blocked:blocked.has(u.id),online:!!q,fly:q?.flyEnabled,map:q?.mapEnabled,rocket:q?.rocketNormalEnabled,teleport:q?.teleportEnabled,invincible:q?.invincible}})});
+  const users=(await sql('SELECT a.id,a.name,a.profile_json,a.last_login,a.created_at,n.year FROM shrine_accounts a LEFT JOIN shrine_newyear n ON a.id=n.uid AND n.year=? ORDER BY a.last_login DESC',[year])).rows;
+  return ok({id,name:user.name,world:state(now),users:users.map(({id,name,year,profile_json,last_login,created_at})=>{
+   const q=active(id);let data={};
+   if(q)data=inspect(q);else try{data=stored(JSON.parse(profile_json))}catch{}
+   return {id,name,year,lastLogin:Number(last_login),created:Number(created_at),blocked:blocked.has(id),online:!!q,...data};
+  })});
  }
  function sync(p,s,now){
   if(p.variant!==0)return;
