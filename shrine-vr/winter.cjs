@@ -4,7 +4,15 @@ function season(now){
  const d=new Date(now+32400000);
  return {year:d.getUTCFullYear(),open:d.getUTCMonth()===0&&d.getUTCDate()<=7};
 }
-function festival(db,online,reply,ability,save,inspect,control){
+function festival(db,online,reply,ability,save,inspect,control,ground=()=>0,rects=[]){
+ const physics=require('./snowplay.cjs')(ground,rects,online);
+ let saving=false,lastStore=0;
+ function persist(now){
+  if(!db.configured||saving||!physics.changed()||now-lastStore<1800)return;
+  lastStore=now;saving=true;
+  sql("INSERT OR REPLACE INTO shrine_control(key,value) VALUES('snowballs',?)",[physics.snapshot()])
+   .catch(()=>physics.retry()).finally(()=>{saving=false});
+ }
  const sql=(...a)=>db.query(...a);
  let ready,cfg={weather:'snow',power:45,depth:5,hour:-1,season:'winter',event:true,fight:true,since:Date.now()},seq=0,events=[];
  async function init(){
@@ -15,6 +23,7 @@ function festival(db,online,reply,ability,save,inspect,control){
    await sql('CREATE TABLE IF NOT EXISTS shrine_newyear (uid TEXT,year INTEGER,result TEXT NOT NULL,PRIMARY KEY(uid,year))');
    for(const row of (await sql('SELECT key,value FROM shrine_control')).rows){
     if(row.key.startsWith('block:'))blocked.add(row.key.slice(6));
+    if(row.key==='snowballs')physics.load(row.value);
     if(row.key==='world')cfg={...cfg,...JSON.parse(row.value)};
    }
   })().catch(e=>{ready=null;throw e});
@@ -158,8 +167,10 @@ function festival(db,online,reply,ability,save,inspect,control){
  function sync(p,s,now){
   if(p.variant!==0)return;
   const world=state(now);
-  p.wrists={};
+  p.curls={};p.wrists={};
   for(const side of ['left','right']){
+   const digits=s.curls?.[side];
+   if(Array.isArray(digits)&&digits.length===5&&digits.every(v=>Number.isInteger(v)&&v>=0&&v<=10))p.curls[side]=digits;
    const w=s.wrists?.[side];
    if(Array.isArray(w)&&w.length===3&&w.every(Number.isFinite)&&Math.hypot(...w)<3)p.wrists[side]=w;
   }
@@ -174,13 +185,10 @@ function festival(db,online,reply,ability,save,inspect,control){
    if(s.walking&&!p.fly&&now-(p.lastPrint||0)>290&&(!p.track||Math.hypot(x-p.track[0],z-p.track[1])>.34)){
     p.track=[x,z];p.lastPrint=now;p.side=-(p.side||1);add({x,z,y:y-1.65,angle:s.yaw,side:p.side});
    }
-   if(world.fight&&s.ball&&now-(p.lastBall||0)>750&&Array.isArray(s.ball)&&s.ball.length===3&&s.ball.every(Number.isFinite)&&Math.abs(Math.hypot(...s.ball)-1)<.05){
-    p.lastBall=now;
-    const off=Array.isArray(s.launch)&&s.launch.length===3&&s.launch.every(Number.isFinite)&&Math.hypot(...s.launch)<1.65?s.launch:[0,0,0];
-    add({x:x+off[0],y:y+off[1],z:z+off[2],ball:s.ball,owner:p.id});
-   }
   }
-  return {world,events:events.filter(e=>e.n>(s.after||0)||s.after>seq),seq};
+  const play=physics.sync(p,s,now,world);p.ballRadius=play.radius;
+  persist(now);
+  return {play,world,events:events.filter(e=>e.n>(s.after||0)||s.after>seq),seq};
  }
  return {api,sync,init,admin,blocked};
 }
