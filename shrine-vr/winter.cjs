@@ -163,10 +163,14 @@ function festival(db,online,reply,ability,save,inspect,control){
    const w=s.wrists?.[side];
    if(Array.isArray(w)&&w.length===3&&w.every(Number.isFinite)&&Math.hypot(...w)<3)p.wrists[side]=w;
   }
+  p.snowHand=world.fight&&world.depth>.1&&['left','right'].includes(s.snowHand)&&p.wrists[s.snowHand]?s.snowHand:null;
   events=events.filter(e=>now-e.at<(e.ball?4500:65000));
   const add=e=>{events.push({...e,at:now,n:++seq});if(events.length>100)events.shift()};
   if(p.ready&&p.pos&&!p.deadUntil&&world.depth>.1){
    const [x,y,z]=p.pos;
+   if(world.fight&&!p.fly&&Array.isArray(s.scoop)&&s.scoop.length===2&&s.scoop.every(Number.isFinite)&&Math.hypot(...s.scoop)<1.1&&now-(p.lastScoop||0)>650){
+    p.lastScoop=now;add({scoop:true,x:x+s.scoop[0],z:z+s.scoop[1],y:y-1.65,angle:0,side:0});
+   }
    if(s.walking&&!p.fly&&now-(p.lastPrint||0)>290&&(!p.track||Math.hypot(x-p.track[0],z-p.track[1])>.34)){
     p.track=[x,z];p.lastPrint=now;p.side=-(p.side||1);add({x,z,y:y-1.65,angle:s.yaw,side:p.side});
    }
