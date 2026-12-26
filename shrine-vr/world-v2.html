@@ -529,37 +529,56 @@ function svSensor(){
  else enableSensor().then(()=>{if(!sensor)say($('sensorNote').textContent);svRefresh()})
 }
 async function svEnter(){
- const b=$('svEnter'),note=$('svNote');if(b.disabled)return;b.disabled=true;
- let video,audio,step;
- const checks=['checkDir','checkCam','checkMic'];
- function mark(id,msg){const el=$(id);el.textContent=msg;el.dataset.ok=String(msg==='確認済み')}
- function begin(id){step=id;mark(id,'確認中')}
- checks.forEach(id=>mark(id,'未確認'));
+ const b=$('svEnter'),note=$('svNote');if(b.disabled||sv.entered)return;
+ b.disabled=true;
+ const mark=(id,msg)=>{const el=$(id);el.textContent=msg;el.dataset.ok=String(msg==='確認済み')};
+ const media=msg=>{mark('checkCam',msg);mark('checkMic',msg)};
+ let stream,step='向きセンサー';
  try{
- note.textContent='3つの許可を確認しています…';
- begin('checkDir');
- const permission=enableSensor(),audioStart=voiceStart();void voiceResume();
- await permission;
- if(!sensor)throw Error($('sensorNote').textContent||'向きセンサーを許可してください。');
- mark(step,'確認済み');begin('checkCam');
- if(!navigator.mediaDevices?.getUserMedia)throw Error('カメラとマイクを使えるブラウザで開いてください。');
- video=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:640},height:{ideal:480}},audio:false});
- if(!video.getVideoTracks().length||document.hidden)throw Error('カメラを起動できませんでした。');
- mark(step,'確認済み');begin('checkMic');
- audio=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,channelCount:1},video:false});
- await audioStart;
- if(!voiceEnabled||document.hidden||!audio.getAudioTracks().length)throw Error('マイクを開始できませんでした。');
- if(video.getVideoTracks()[0].readyState!=='live'){begin('checkCam');throw Error('カメラが停止しました。')}
- voiceLastOk=Date.now();sv.joinUntil=voiceLastOk+4500;await voiceToggleMic(audio);
- if(!voiceMicTrack)throw Error('マイクを開始できませんでした。');
- mark(step,'確認済み');
- sv.entered=true;$('entryGate').hidden=true;document.body.classList.remove('svPending');stop();requestAnimationFrame(svLayout);void svCamera(video);svRefresh();
+  if(!sensor){
+   mark('checkDir','確認中');note.textContent='向きセンサーの使用を許可してください。';
+   const prompt=typeof window.DeviceOrientationEvent?.requestPermission==='function';
+   await enableSensor();
+   if(!sensor){
+    mark('checkDir','要確認');
+    note.textContent=prompt?'向きセンサーが未許可です。Safariでこのページを開き直し、向きと動きへのアクセスを許可してください。':'向きセンサーを利用できません。スマホのSafariかChromeで開いてください。';
+    b.textContent='向きセンサーを確認';return;
+   }
+   mark('checkDir','確認済み');
+   if(prompt){
+    note.textContent='続けてカメラとマイクの使用を許可してください。';
+    b.textContent='カメラとマイクを許可して入る';return;
+   }
+  }
+  mark('checkDir','確認済み');
+  step='カメラとマイク';media('確認中');note.textContent='カメラとマイクを起動しています…';
+  if(!navigator.mediaDevices?.getUserMedia)throw Error('スマホのSafariかChromeで開いてください。');
+  void voiceStart();void voiceResume();
+  // One capture request on a fresh tap. Separate track ownership for independent off switches.
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:true});
+  if(document.hidden)throw Error('画面を開いたまま入室してください。');
+  const cam=stream.getVideoTracks()[0],mic=stream.getAudioTracks()[0];
+  if(cam?.readyState!=='live')throw Error('カメラが停止しています。他のカメラアプリを閉じてください。');
+  if(mic?.readyState!=='live')throw Error('マイクが停止しています。通話を終了してからお試しください。');
+  if(!voiceEnabled)void voiceStart();
+  if(!voiceEnabled)throw Error(voiceError||'音声を開始できません。SafariかChromeで開いてください。');
+  const video=new MediaStream([cam]),audio=new MediaStream([mic]);
+  voiceLastOk=Date.now();sv.joinUntil=voiceLastOk+4500;
+  if(voiceMicTrack||voiceMicBusy)voiceStopMic();
+  await voiceToggleMic(audio);
+  if(voiceMicTrack!==mic||mic.readyState!=='live'||cam.readyState!=='live'||document.hidden)throw Error('録音または撮影が中断されました。他の通話やカメラを閉じてください。');
+  media('確認済み');sv.entered=true;$('entryGate').hidden=true;document.body.classList.remove('svPending');
+  stop();requestAnimationFrame(svLayout);void svCamera(video);svRefresh();
  }catch(e){
- for(const stream of [video,audio])stream?.getTracks().forEach(t=>t.stop());
- voiceStopMic();sensor=false;raw=null;mark(step,'要確認');
- const name={checkCam:'カメラ',checkMic:'マイク',checkDir:'向きセンサー'}[step];
- note.textContent=e.name==='NotAllowedError'?'サイト設定で'+name+'を許可してください。':e.name==='Error'?e.message:name+'の接続と設定を確認してください。';b.textContent='再試行'}
- finally{b.disabled=false}
+  stream?.getTracks().forEach(t=>t.stop());voiceStopMic();
+  if(sensor)media('要確認');else mark('checkDir','要確認');
+  const denied=e.name==='NotAllowedError'||e.name==='SecurityError';
+  note.textContent=denied?'Safariのページメニューから「Webサイトの設定」を開き、カメラとマイクを両方「許可」にしてください。':
+   e.name==='NotReadableError'||e.name==='AbortError'?'通話やカメラを使っているアプリを閉じ、もう一度入室してください。':
+   e.name==='NotFoundError'?'カメラかマイクが見つかりません。端末の設定を確認してください。':
+   e.name==='Error'?e.message:step+'を開始できません（'+e.name+'）。';
+  b.textContent=sensor?'カメラとマイクを確認して入る':'向きセンサーを確認';
+ }finally{b.disabled=false}
 }
 function svGate(){
  if(sv.entered||!accountReady||!$('accountModal').hidden)return;
@@ -571,7 +590,7 @@ function svAccount(){
  if(!menu)return;
  if(sv.action)form.querySelectorAll('button').forEach(b=>b.type=b.value===sv.action?'submit':'button');
  menu.hidden=accountConfigured!==true||!!sv.action;form.hidden=accountConfigured!==true||!sv.action;
- $('accountBack').hidden=form.hidden;$('accountRetry').hidden=accountConfigured===true;
+ $('accountBack').hidden=form.hidden;$('accountRetry').hidden=accountConfigured===true&&!sv.accountRetry;
  title.textContent=sv.action==='register'?'新規登録':sv.action==='login'?'ログイン':'神社VR';
  for(const b of form.querySelectorAll('button')){b.hidden=b.value!==sv.action;b.disabled=b.hidden||accountBusy;b.classList.toggle('primary',!b.hidden)}
  $('accountPassword').autocomplete=sv.action==='register'?'new-password':'current-password';
@@ -3886,7 +3905,7 @@ async function voiceToggleMic(provided){
   const track=stream.getAudioTracks()[0];if(!track){for(const t of stream.getTracks())t.stop();throw Error('no audio track');}
   voiceMicStream=stream;voiceMicTrack=track;track.enabled=true;track.onended=()=>{if(voiceMicTrack===track){voiceStopMic();voiceMicError='マイクが停止しました。';voiceUI();say(voiceMicError);}};
   for(const l of voiceLinks.values())if(l.sender)l.sender.replaceTrack(track).catch(()=>{if(voiceAlive(l))voiceCloseLink(l.id,true,1000);});
-  await resume;voiceAudio?.resume().catch(()=>{});
+  if(!provided)await resume;voiceAudio?.resume().catch(()=>{});
  }catch(e){if(voiceGeneration===gen&&voiceMicEpoch===epoch){voiceMicError=e.name==='NotAllowedError'?'マイクの使用を許可してください。':'マイクを利用できませんでした。';say(voiceMicError);}}
  finally{if(voiceGeneration===gen&&voiceMicEpoch===epoch){voiceMicBusy=false;voiceUI();}}
 }
@@ -7128,7 +7147,7 @@ async function accountRequest(action,payload={}){
  try{const r=await fetch(API+'/api/account-v2',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...payload}),signal:ctl.signal,cache:'no-store'});if(!r.ok){const e=Error('HTTP '+r.status);e.status=r.status;throw e;}return await r.json();}finally{clearTimeout(timer);}
 }
 async function checkAccount(open=false){
- if(accountBusy)return;accountBusy=true;$('accountModal').hidden=false;stop();accountUI('保存サーバーに接続しています…');
+ if(accountBusy)return;accountBusy=true;sv.accountRetry=false;$('accountModal').hidden=false;stop();accountUI('保存サーバーに接続しています…');
  try{
   const status=await accountRequest('status');accountConfigured=status.configured===true;
   if(!accountConfigured){accountReady=true;accountUI('データベース未接続です。現在はゲストで遊べます（能力や位置は保存されません）。');updateAccountInfo(null);if(!open)$('accountModal').hidden=true;return;}
@@ -7138,7 +7157,7 @@ async function checkAccount(open=false){
   accountReady=false;accountUI('');
  }catch(e){
   if(e.status===404){accountConfigured=false;accountReady=true;accountUI('サーバーが旧バージョンです。保存なしで遊べます。');updateAccountInfo(null);if(!open)$('accountModal').hidden=true;}
-  else {accountReady=false;accountUI('接続できません。再確認してください。');}
+  else {accountReady=false;sv.accountRetry=true;accountUI('保存サーバーに接続できません（'+(e.status||'通信エラー')+'）。接続を再確認してください。');}
  }finally{accountBusy=false;accountUI($('accountNotice').textContent);svGate();}
 }
 function bindAccountUI(){
