@@ -1081,7 +1081,7 @@ let fusumaClosed=false;
 
 function rocketGround(x,z,v){
  if(v!==0)return 0;
- if(Math.abs(x)<=2.18&&z>=41&&z<54)return .155*Math.min(10,1+Math.floor(Math.min(z-41,54-z)/.5));
+
  if(Math.abs(x-25)<=10.35&&Math.abs(z-19)<=1.30)return .12+.91*Math.sin(Math.PI*Math.max(0,Math.min(1,(x-14.65)/20.7)));
  if(Math.hypot((x-25)/9.4,(z-19)/6.5)<1)return -.13;
  const a=x/1.85,b=-8.69+(z+8.69)/1.55;let h=0;
