@@ -2068,7 +2068,7 @@ function rocketConfigCommand(p,s,now,panel=false){
  }
  return {status:200,body:{action:'rocketConfig',orbit,volley,refill:command.refill,affected,skipped,scope:selection.scope,self:abilitySnapshot(p),roster:rosterFor(p,now),serverTime:now}};
 }
-function publicV2(p){return {id:p.id,wrists:p.variant===0?p.wrists:null,questPose:questPose(p),name:p.name||'',bot:p.bot===true,pos:p.pos,yaw:p.yaw,pitch:p.pitch,walking:p.walking,fly:p.fly,avatar:{...p.avatar,miko:p.miko===true},variant:p.variant,seat:Number.isInteger(p.seat)?p.seat:null,hp:Math.ceil(playerHP(p)),maxHP:maxHP(p),dead:!!p.deadUntil,running:p.running===true,speedMultiplier:p.speedMultiplier===3?3:p.speedMultiplier===2?2:1,throwAt:p.throwAt||0,scaleOffset:p.scaleOffset||0,scaleRate:actorScale(p),fireworkParty:false,superGuard:p.superGuard===true,superAttack:attackMode(p.superAttack),rocketSlots:rocketSlots(p),rocketStarts:rocketStarts(p),rocketRefill:rocketRefillMode(p.rocketRefill)};}
+function publicV2(p){return {id:p.id,svLip:p.svLip||0,svPose:p.svPose||'',svGrip:p.svGrip,wrists:p.variant===0?p.wrists:null,questPose:questPose(p),name:p.name||'',bot:p.bot===true,pos:p.pos,yaw:p.yaw,pitch:p.pitch,walking:p.walking,fly:p.fly,avatar:{...p.avatar,miko:p.miko===true},variant:p.variant,seat:Number.isInteger(p.seat)?p.seat:null,hp:Math.ceil(playerHP(p)),maxHP:maxHP(p),dead:!!p.deadUntil,running:p.running===true,speedMultiplier:p.speedMultiplier===3?3:p.speedMultiplier===2?2:1,throwAt:p.throwAt||0,scaleOffset:p.scaleOffset||0,scaleRate:actorScale(p),fireworkParty:false,superGuard:p.superGuard===true,superAttack:attackMode(p.superAttack),rocketSlots:rocketSlots(p),rocketStarts:rocketStarts(p),rocketRefill:rocketRefillMode(p.rocketRefill)};}
 
 
 function shiftTimer(o,key,delta){if(Number.isFinite(o[key])&&o[key]>0)o[key]+=delta;}
@@ -2300,7 +2300,7 @@ function handleV2(s,res,route,isAdmin){
   if(p.seat!==null){const q=shrineSeat(p.seat,variant);p.pos=[q.x,q.eye,q.z];}
   if(acceptPos&&!ts)acceptPondFeed(p,s,variant,variant,now);
  }else if(!frozen)p.seat=null;
- if(frozen){p.seen=now;p.last=now;if(!p.avatar)p.avatar=cleanAvatar(s.avatar);}else Object.assign(p,{walking:ready&&!p.deadUntil&&s.walking,fly:ready&&!p.deadUntil&&p.flyEnabled===true&&s.fly,running:ready&&combatRoom(variant)&&!p.deadUntil&&s.running===true,viewMode:s.viewMode==='third'?'third':s.viewMode==='first'||s.viewMode==='vr'?s.viewMode:'third',avatar:cleanAvatar(s.avatar),rocketAutoPaused:s.rocketAutoPaused===true,rapidPaused:!ready||!!p.deadUntil||!!ts||s.rapidPaused===true,seen:now,last:now});
+ if(frozen){p.seen=now;p.last=now;if(!p.avatar)p.avatar=cleanAvatar(s.avatar);}else Object.assign(p,{svLip:ready&&Number.isFinite(s.svLip)?Math.min(1,Math.max(0,s.svLip)):0,svGrip:{left:s.svGrip?.left===true,right:s.svGrip?.right===true},svPose:ready&&([0,1,5].includes(variant)||quietRoom(variant))&&['wave','bow','sit','lie','crouch'].includes(s.svPose)?s.svPose:'',walking:ready&&!p.deadUntil&&s.walking,fly:ready&&!p.deadUntil&&p.flyEnabled===true&&s.fly,running:ready&&!p.deadUntil&&s.running===true,viewMode:s.viewMode==='third'?'third':s.viewMode==='first'||s.viewMode==='vr'?s.viewMode:'third',avatar:cleanAvatar(s.avatar),rocketAutoPaused:s.rocketAutoPaused===true,rapidPaused:!ready||!!p.deadUntil||!!ts||s.rapidPaused===true,seen:now,last:now});
  if(!ts&&!processFloorFall(p,s,now,acceptPos)&&acceptPos){
  const portal=portalFor(p,s,now);
  if(portal){
