@@ -389,11 +389,10 @@ body:has(#modeChoice:not([hidden])) :is(#hud,#permissionPrompts,#accountModal,#v
 <button id="flatMode">通常　 ·　PC / スマホ</button><button id="headMode">VR　 ·　ヘッドセット</button><button id="phoneMode">左右分割　 ·　スマホ用 VR</button>
 <p id="modeNote">初回は通常モードでログイン。設定からいつでも切り替えられます。</p></section></div>
 <style>
-.snowBuild{position:absolute;bottom:185px;z-index:27;right:calc(max(3cqw,var(--safe-right)) + 92px);color:#e9f6ff;background:#203739e6;border-radius:16px;border:1px solid #ffffff54;font-size:11px;padding:9px;pointer-events:auto}
-#ballPush{right:calc(max(3cqw,var(--safe-right)) + 195px)}
-body.svPending .snowBuild,body.stereo .snowBuild,body:has(#settings:not([hidden])) .snowBuild{display:none}
-</style><button class="snowBuild" id="ballPlace" hidden>置く</button><button class="snowBuild" id="ballPush" hidden>押す</button>
-<button id="snowThrow" hidden>雪玉を投げる</button>
+body:not(.stereo) #snowThrow{position:absolute;width:54px;height:43px;border-radius:13px;color:white;background:var(--glass);border:var(--edge);padding:2px;touch-action:manipulation}
+#snowThrow:before{content:"❄";display:block;font-size:18px;line-height:20px}
+#snowThrow[data-held="true"]{background:var(--jade);color:#143330}
+</style><button id="snowThrow" hidden>雪玉を投げる</button>
 <div id="toast" hidden></div><div id="loading"><div><h1>神社VR</h1><p id="loadingText">3D空間を準備しています…</p><button id="reload" hidden>再読み込み</button></div></div></div>
 <script>
 (function(){
@@ -443,7 +442,7 @@ const svOpt={quality:'high',size:100,opacity:88,voice:80,effect:80,range:40,sens
 const sv={entered:false,register:false,setup:false,auto:false,x:0,y:0,up:0,pose:'',mic:0,hold:{},poseTime:0,edit:false,video:document.createElement('video'),cam:null,seq:0,camStatus:'',last:0,detect:0};
 function svSave(){store('shrine.mobile.1',svOpt)}
 function svReset(){sv.auto=false;sv.x=sv.y=sv.up=0;sv.pointer=null;if($('svPad'))$('svPad').firstChild.style.transform=''}
-function svCut(){releaseAt=0;grabbing=null;sv.seq++;sv.cam?.getTracks().forEach(t=>t.stop());sv.cam=null;sv.video.srcObject=null;sv.camStatus='';sv.hold={};if(!xrRig)wrists={};svRefresh()}
+function svCut(){releaseAt=0;grabbing=null;sv.seq++;sv.cam?.getTracks().forEach(t=>t.stop());sv.cam=null;sv.video.srcObject=null;sv.camStatus='';sv.hold={};for(const side of ['left','right']){delete handTracks[side];openSince[side]=lastContact[side]=closing[side]=0}if(!xrRig)wrists={};svRefresh()}
 async function svCamera(stream){
  const id=++sv.seq;
  try{
@@ -462,23 +461,58 @@ async function svCamera(stream){
  if(id===sv.seq){sv.camStatus='認識中';svRefresh()}
  }catch(e){if(id===sv.seq){svCut();say('手の認識を開始できません。カメラと通信を確認してください。')}}
 }
+const handTracks={};
+function readHands(result,now,front,sideways,aspect){
+ const hands={},hold={};
+ const found=result.landmarks.slice(0,2).map((raw,i)=>{
+  const lm=raw.map(p=>{
+   const x=front?1-p.x:p.x;
+   return sideways?{x:p.y,y:1-x}:{x,y:p.y};
+  });
+  const x=(lm[0].x+lm[9].x)/2,y=(lm[0].y+lm[9].y)/2;
+  const label=result.handedness?.[i]?.[0]?.categoryName;
+  const cost=side=>{
+   const t=handTracks[side],r=side==='right';
+   const spatial=r?1-x:x;
+   if(t&&now-t.at<350)return Math.hypot(t.x-x,t.y-y)*1.8+spatial*.22+(label&&label===t.label?-.18:0);
+   return spatial+(label&&label.toLowerCase()!==side?.09:0);
+  };
+  return {lm,x,y,label,delta:cost('left')-cost('right')};
+ }).sort((a,b)=>a.delta-b.delta);
+ found.forEach(({lm,x,y,label,delta},i)=>{
+  const side=(found.length===2?i===1:delta>0)?'right':'left';
+  const t=handTracks[side],recent=t&&now-t.at<350;
+  const a=lm[0],b=lm[9],dist=(i,j)=>Math.hypot((lm[i].x-lm[j].x)*aspect,lm[i].y-lm[j].y);
+  const span=Math.max(.035,dist(0,9),dist(5,17)*1.13);
+  const curls=[4,8,12,16,20].map(k=>{
+   const j=k===4?2:k-3;
+   let length=0;for(let n=j;n<k;n++)length+=dist(n,n+1);
+   const bend=1-dist(j,k)/Math.max(.001,length);
+   const fold=(dist(0,j)+.48*length-dist(0,k))/Math.max(.01,.53*length);
+   return Math.round(10*clamp(Math.max(2.4*bend,fold),0,1));
+  });
+  fingerData[side]=curls;
+  hold[side]=curls.slice(1).filter(c=>c>=(recent&&t.closed?4:6)).length>=3;
+  const size=recent?t.size*.57+span*.43:span;
+  handTracks[side]={x,y,label,at:now,size,closed:hold[side]};
+  const v=linkWrist(x,.76*a.y+.24*b.y,size,side);
+  hands[side]=v.map((n,j)=>Math.round((recent&&wrists[side]?wrists[side][j]*.25+n*.75:n)*1000)/1000);
+ });
+ wrists=hands;sv.hold=hold;
+ sv.camStatus=hands.left&&hands.right?'両手':hands.left?'左手':hands.right?'右手':'手 ON';
+}
 function svHands(now){
- if(!sv.cam||!sv.model||xrRig||sv.video.readyState<2||now-sv.detect<75)return;
+ if(!sv.cam||!sv.model||xrRig||now-sv.detect<60)return;
  sv.detect=now;
- if(sv.video.currentTime===sv.time){if(now-sv.last>300){wrists={};sv.hold={}}return}
+ if(sv.video.readyState<2||sv.video.currentTime===sv.time){
+  if(now-sv.last>300){wrists={};sv.hold={};sv.camStatus='手 ON'}return;
+ }
  sv.time=sv.video.currentTime;sv.last=now;
  try{
- const result=sv.model.detectForVideo(sv.video,now),hands={},hold={};
- const front=sv.cam.getVideoTracks()[0].getSettings().facingMode==='user';
- result.landmarks.forEach((lm,i)=>{
- const a=lm[0],b=lm[9],span=Math.hypot(a.x-b.x,a.y-b.y),x=front?1-a.x:a.x;
- const label=result.handedness[i]?.[0]?.categoryName;
- let side=label==='Left'?'right':'left';if(hands[side])side=side==='left'?'right':'left';
- const v=linkWrist(a,b,front,side,lm);
- hands[side]=v.map((n,j)=>Math.round((wrists[side]?.[j]*.35+n*.65||n)*100)/100);
- hold[side]=[8,12,16,20].filter(k=>Math.hypot(lm[k].x-a.x,lm[k].y-a.y)<span*1.3).length>=3;
- });
- wrists=hands;sv.hold=hold;sv.camStatus=Object.keys(hands).length+' 手';
+  const front=sv.cam.getVideoTracks()[0].getSettings().facingMode==='user';
+  const ratio=sv.video.videoWidth/sv.video.videoHeight||1;
+  const rotated=document.body.classList.contains('gameSideways')&&ratio<1;
+  readHands(sv.model.detectForVideo(sv.video,now),now,front,rotated,rotated?1/ratio:ratio);
  }catch{svCut();say('手の認識が停止しました')}
 }
 function svLip(){
@@ -571,8 +605,13 @@ function svPopup(bag){
  const title=document.createElement('strong');title.textContent=bag?'持ち物':'エモート・姿勢';p.append(title);
  const add=(label,fn)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>{p.hidden=true;fn()};p.append(b)};
  if(bag){
+ if(currentVariant===0&&winterWorld.fight&&winterWorld.depth>.1){
+  const near=closestBall();
+  if(packed){add(near?'重ねる':'置く',()=>putBall());add('投げる',()=>snowAction())}
+  else{add('雪を丸める',()=>snowAction(null,null,true));if(near)add('雪玉を拾う',()=>getBall(near))}
+ }
  const a=questBagEntries().filter(x=>x.key!=='empty').map(x=>x.key==='potion'?'回復薬 × '+questRpg.potions:x.label);
- title.textContent='持ち物　'+Math.floor(goldLocal)+' G';const list=document.createElement('strong');list.textContent=a.join('　')||'道具はありません';p.append(list);
+ title.textContent='持ち物　'+Math.floor(goldLocal)+' G';const list=document.createElement('strong');list.textContent=a.join('　')||(currentVariant===0&&winterWorld.fight&&winterWorld.depth>.1?'':'道具はありません');p.append(list);
  }else for(const [label,id] of [['手を振る','wave'],['お辞儀','bow'],['座る','sit'],['寝転ぶ','lie'],['立つ','']])add(label,()=>{if(localSeat!==null)leaveSeat();svPose(id)});
  add('閉じる',()=>{});
 }
@@ -639,7 +678,7 @@ function svInit(){
  for(const p of card.querySelectorAll(':scope > p:not([id])'))p.hidden=true;
  sound.append($('voiceSettings'));$('voiceMic').onclick=()=>voiceToggleMic().finally(svRefresh);
  const quick=document.createElement('div');quick.id='svQuick';device.prepend(quick);
- const help=document.createElement('p');help.textContent='しゃがんで手を画面の下に出し、雪に触れて握ります。雪面や雪玉の上で手を開くと置けます。手を上げて開くと投げます。自動視点移動ではスマホの向きに合わせて視点が動きます。手動視点移動では画面をスワイプします。';quick.after(help);
+ const help=document.createElement('p');help.textContent='↓でしゃがみ、手を下げて雪が舞ったら握ります。雪面や雪玉の上で手を開くと置けます。手を上げて開くと投げます。手が映らないときは雪のボタンで操作できます。自動視点移動ではスマホの向きに合わせて視点が動きます。手動視点移動では画面をスワイプします。';quick.after(help);
  for(const id of ['svCam','svDir']){const b=document.createElement('button');b.id=id+'Set';b.onclick=()=>$(id).click();quick.append(b)}
  const rec=document.createElement('button');rec.textContent='正面に戻す';rec.onclick=()=>{manualPitch=manualYaw=0;needsCal=true;closeSettings()};quick.append(rec);
  function slider(root,label,key,min,max,unit,change){
@@ -666,7 +705,7 @@ function svInit(){
  }
  $('svDefault').onclick=()=>{svOpt.layout={};svLayout()};$('svDone').onclick=()=>{svArrange(false);svSave()};
  window.addEventListener('resize',()=>requestAnimationFrame(svLayout));
- document.addEventListener('visibilitychange',()=>{if(document.hidden)svCut()});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){sv.restoreCam=!!sv.cam;svCut()}else if(sv.restoreCam&&sv.entered&&!sv.cam){sv.restoreCam=false;void svCamera()}});
  window.addEventListener('pagehide',svCut);
  svRefresh();svLayout();
 }
@@ -732,14 +771,17 @@ function receiveSnow(d){
   cutDirty=true;
  }
 }
+function aimPlace(){return sv.pose==='crouch'||heading().pitch<-.48}
 function snowControls(dt){
  const on=!$('snowThrow').hidden&&!xrRig;
  const b=on?closestBall():null;
- const place=$('ballPlace'),push=$('ballPush');
- place.hidden=!on||(!packed&&!b);push.hidden=!on||packed||!b;
- place.textContent=packed?(b?'重ねる':'置く'):'雪を丸める';
- $('snowThrow').textContent=packed?'投げる':b?'雪玉を拾う':'雪を拾う';
- for(const el of [place,push,$('snowThrow')])el.disabled=!!snowOp;
+ const btn=$('snowThrow');
+ if(on){
+  btn.hidden=!!(sv.cam&&(wrists.left||wrists.right)&&(!packed||grabbing));
+  const text=packed?(aimPlace()?(b?'重ねる':'置く'):'投げる'):b?'拾う':'丸める';
+  if(btn.textContent!==text)btn.textContent=text;
+  btn.disabled=!!snowOp;btn.dataset.held=String(packed);
+ }
  for(const obj of snowObjects.values()){
   const m=obj.mesh,p=m.position,old=p.clone();
   const advance=Math.min(dt,.18-obj.ahead);obj.ahead+=advance;obj.target.addScaledVector(obj.speed,advance);
@@ -890,22 +932,20 @@ function powderFlight(T,dt){
  spray.visible=!!spray.count;if(spray.count)spray.instanceMatrix.needsUpdate=true;
 }
 let carried,scoopRequest=null,grabbing=null,releaseAt=0,wasVisible=0;
-const openSince={},fingerData={},peerBalls=new Map();
-function linkWrist(a,b,front,side,lm){
- const span=Math.max(.035,Math.hypot(a.x-b.x,a.y-b.y)),x=front?1-a.x:a.x;
- const reach=clamp(.062/span,.29,.72);
- const q=orientation(),low=sv.pose==='crouch';
- const v=rot(q,[(x-.5)*reach*1.4,(.45-a.y)*reach-.07,-reach]);
- if(low){
-  v[1]-=.46+.70*snowEdge((a.y-.42)/.46);
-  const floor=snowTop(pos[0]+v[0],pos[2]+v[2]);
-  v[1]=Math.max(v[1],floor-pos[1]+.036);
- }
- fingerData[side]=[4,8,12,16,20].map(k=>{
- const distance=Math.hypot(lm[k].x-a.x,lm[k].y-a.y);
- return Math.round(10*clamp(((k===4?1.32:2.03)-distance/span)/(k===4?.65:1.03),0,1));
- });
- return v;
+const lastContact={},lastBrush={},closing={},openSince={},fingerData={},peerBalls=new Map();
+function linkWrist(x,y,size,side){
+ const d=clamp(.087/size,.29,.79),low=sv.pose==='crouch';
+ const {yaw,pitch}=heading(),sn=Math.sin(yaw),cs=Math.cos(yaw);
+ const lateral=clamp((x-.5)*1.32,-.54,.54);
+ const v=rot(orientation(),[lateral,(.48-y)*d-.07,-d]);
+ if(!low)return v;
+ // Keep the palm in front when tilting down. Interpolate onto the nearby snow plane.
+ const down=clamp(-pitch,0,1.52);
+ const weight=snowEdge((y+.31*down-.30)/.35);
+ const reach=clamp(.18+.75*d+(.62-y)*.38-.12*down,.31,.82);
+ const dx=cs*lateral-sn*reach,dz=-sn*lateral-cs*reach;
+ const target=snowTop(pos[0]+dx,pos[2]+dz)-pos[1]+.042;
+ return [v[0]*(1-weight)+dx*weight,Math.max(target,(v[1]-.46)*(1-weight)+weight*target),v[2]*(1-weight)+dz*weight];
 }
 // Use the original skinned meshes and skeleton. Swap only the triangle index for first person.
 function armView(e,enabled){
@@ -966,8 +1006,7 @@ function palm(e,side){
 function setupHands(T){
  ballGeo=new T.IcosahedronGeometry(1,2);ballMat=new T.MeshLambertMaterial({color:0xeaf7ff});
  carried=new T.Mesh(ballGeo,ballMat);carried.visible=false;weatherRoot.add(carried);
- $('ballPlace').onclick=()=>packed?putBall():snowAction(null,null,true);
- $('ballPush').onclick=()=>{const b=closestBall();if(b)issueSnow('push',b.id)};
+
 }
 function handTick(now){
  carried.visible=false;
@@ -980,33 +1019,38 @@ function handTick(now){
  if(!packed)grabbing=null;
  if(!sv.entered||!readyMode()||xrRig||noclip||localSeat!==null||timeLocked()||document.hidden||deadUntil>Date.now()+clockOffset){releaseAt=0;return}
  for(const side of ['left','right']){
-  if(!sv.cam||!wrists[side]){previousPalm[side]=null;openSince[side]=0;if(grabbing===side)releaseAt=0;continue}
+  if(!sv.cam||!wrists[side]){previousPalm[side]=null;lastContact[side]=closing[side]=openSince[side]=0;if(grabbing===side)releaseAt=0;continue}
   const point=palm(local,side),{x,y,z}=point,closed=!!sv.hold[side],touch=closestBall(point);
   const contact=grounded&&powderAt(x,z)>.001&&!dryFloor(x,z)&&Math.abs(y-snowTop(x,z))<.17;
-  if(!closed&&!openSince[side])openSince[side]=now;
+  if(!closed){openSince[side]=now;closing[side]=0}
+  else if(openSince[side]&&!closing[side])closing[side]=now;
+  if(contact)lastContact[side]=now;
+  if(contact&&!packed&&!closed&&now-(lastBrush[side]||0)>140&&(!previousPalm[side]||previousPalm[side].distanceTo(point)>.012)){
+   displaceSnow(x,snowTop(x,z),z,4,.24);lastBrush[side]=now;
+  }
   const prev=previousPalm[side];previousPalm[side]=point;
-  if(!packed&&touch&&!closed&&prev&&now-pushTime>650&&prev.distanceTo(touch.mesh.position)-point.distanceTo(touch.mesh.position)>.035&&issueSnow('push',touch.id))pushTime=now;
-  if(!snowOp&&!packed&&closed&&openSince[side]&&winterWorld.fight&&Date.now()-lastThrow>800){
+  if(!packed&&touch&&!closed&&prev&&now-pushTime>650&&point.distanceTo(touch.mesh.position)<touch.r+.045&&prev.distanceTo(touch.mesh.position)-point.distanceTo(touch.mesh.position)>.055&&issueSnow('push',touch.id))pushTime=now;
+  if(!snowOp&&!packed&&closed&&closing[side]&&now-closing[side]<480&&winterWorld.fight&&Date.now()-lastThrow>800){
    if(touch)getBall(touch,side);
-   else if(contact){
+   else if(contact||lastContact[side]&&now-lastContact[side]<160&&Math.abs(y-snowTop(x,z))<.24&&!dryFloor(x,z)&&powderAt(x,z)>.001&&grounded){
     packed=true;heldBall=null;grabbing=side;releaseAt=0;heldId=0;ballSize=.105;
     scoopRequest=[x-pos[0],z-pos[2]];stamp({x,z,side:0,angle:0,scoop:true});
    }
   }
-  if(closed)openSince[side]=0;
+  if(closed){openSince[side]=0;if(packed)closing[side]=0}
   if(grabbing===side&&packed){
    carried.position.copy(point);carried.position.y+=ballSize*.55;carried.scale.setScalar(ballSize);carried.visible=true;
    if(now-wasVisible>300)releaseAt=0;
    wasVisible=now;
    if(closed)releaseAt=now;
    else if(releaseAt&&!snowOp&&now-releaseAt>170&&now-releaseAt<600&&!nextBall&&Date.now()-lastThrow>800){
-    if(touch&&point.y>touch.mesh.position.y||contact)putBall(touch);
+    if(touch&&point.y>touch.mesh.position.y||contact||sv.pose==='crouch'&&point.y-snowTop(x,z)<.31)putBall(touch);
     else{launch=sub(carried.position.toArray(),pos);throwSnow(heading().f)}
     releaseAt=0;carried.visible=false;
    }
   }
  }
- if(grabbing&&now-wasVisible>250){releaseAt=0;grabbing=null;say('手を見失いました。雪玉はボタンで投げられます')}
+ if(grabbing&&now-wasVisible>500){releaseAt=0;grabbing=null;say('手を見失いました。雪玉はボタンで投げられます')}
 }
 function reachSnow(e){
  const w=e.wrists;
@@ -1014,9 +1058,16 @@ function reachSnow(e){
  const side=(w.left?.[1]??0)<(w.right?.[1]??0)?'left':'right';
  if(!w[side]||w[side][1]>=-1)return;
  const p=palm(e,side),[x,y,z]=add(e.pos,w[side]),k=clamp((-w[side][1]-1)*2,0,1);
- e.root.position.y-=k*clamp(p.y-Math.max(y,snowTop(x,z)+.045),0,.36);
- const f=k*Math.min(1,.28/Math.max(.001,Math.hypot(x-p.x,z-p.z)));
- e.root.position.x+=(x-p.x)*f;e.root.position.z+=(z-p.z)*f;
+ e.root.position.y-=k*clamp(p.y-Math.max(y,snowTop(x,z)+.045),0,.49);
+ let dx=x-p.x,dz=z-p.z;
+ const other=side==='left'?'right':'left',u=w[other];
+ if(u&&u[1]<-1){
+  const q=palm(e,other),mix=.5*snowEdge(1-Math.abs(u[1]-w[side][1])/.35);
+  dx+=(e.pos[0]+u[0]-q.x-dx)*mix;
+  dz+=(e.pos[2]+u[2]-q.z-dz)*mix;
+ }
+ const f=k*Math.min(1,.46/Math.max(.001,Math.hypot(dx,dz)));
+ e.root.position.x+=dx*f;e.root.position.z+=dz*f;
 }
 
 function setupLamps(T){
@@ -1242,7 +1293,7 @@ function setupWinter(){
  skyDrops=new T.Points(geo,snowMaterial(T,geo));
  skyDrops.frustumCulled=false;weatherRoot.add(skyDrops);
  $('snowThrow').textContent='雪を拾う';
- $('snowThrow').onclick=()=>snowAction();
+ $('snowThrow').onclick=()=>packed&&aimPlace()?putBall():snowAction();
  addEventListener('keydown',e=>{if(e.code==='KeyB'&&!e.repeat&&currentVariant===0)snowAction()});
  $('flatMode').onclick=()=>{$('modeChoice').hidden=true;cameraMode('first')};
  $('phoneMode').onclick=()=>{$('modeChoice').hidden=true;cameraMode('vr');enableSensor()};
@@ -1268,7 +1319,7 @@ function snowTick(dt){
  updateCover(active,w.depth,dt);weatherRoot.visible=active;ice.value=active?Math.min(.98,1-Math.exp(-w.depth*.31)):0;
  $('snowThrow').hidden=!(active&&w.depth>.1&&w.fight&&(packed||!dryFloor(pos[0],pos[2]))&&readyMode()&&$('modeChoice').hidden);
  if(!active){
-  $('ballPlace').hidden=$('ballPush').hidden=true;
+
   flyingPowder.length=0;tracks.length=0;cutDirty=true;releaseAt=0;grabbing=null;
   nightPower.value=0;for(const l of lightPool)l.intensity=0;lastWeatherPos=null;
   if(weatherRoot.userData.lit){for(const [l,v,c] of baseLights){l.intensity=v;l.color.copy(c)}weatherRoot.userData.lit=false}
@@ -7272,7 +7323,9 @@ function alignSeatedAvatar(e,preview=false){
 function seatedViewPosition(){
  if(!editing&&localSeat===null&&sv.pose==='crouch'&&currentVariant===0&&!xrRig){
   const a=heading().yaw;
-  return [pos[0]-.14*Math.sin(a),pos[1]-.59,pos[2]-.14*Math.cos(a)];
+  const lean=clamp((-Math.min(wrists.left?.[1]??0,wrists.right?.[1]??0)-1)*2,0,1);
+  const ahead=.14+.095*lean;
+  return [pos[0]-ahead*Math.sin(a),pos[1]-.59-.08*lean,pos[2]-ahead*Math.cos(a)];
  }
  if(localSeat===null||!local||editing)return editing?pos:[pos[0],pos[1]-({crouch:.46,sit:.75,lie:1.34}[sv.pose]||0),pos[2]];
  const h=local.vrm?.humanoid,b=h?.getRawBoneNode?.('head')||h?.getNormalizedBoneNode?.('head');
