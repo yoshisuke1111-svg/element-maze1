@@ -765,16 +765,63 @@ function sheltered(x,y,z,wx,wz){
  }
  return false;
 }
+let soleMaps;
+function snowMaterial(T,geo){
+ const count=geo.attributes.position.count;
+ const sizes=Float32Array.from({length:count},()=>.45+Math.random()**2*1.2);
+ geo.setAttribute('flakeSize',new T.BufferAttribute(sizes,1));
+ const m=new T.PointsMaterial({size:.058,color:0xf5faff,transparent:true,depthWrite:false});
+ m.onBeforeCompile=s=>{
+  s.vertexShader='attribute float flakeSize; varying float visibilityFlake;\n'+s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+    visibilityFlake=smoothstep(.22,.92,-mvPosition.z)*(1.-smoothstep(9.,13.,length(mvPosition.xyz)));`).replace('#include <logdepthbuf_vertex>',`gl_PointSize=clamp(gl_PointSize*flakeSize,1.35,10.);
+    #include <logdepthbuf_vertex>`);
+  s.fragmentShader='varying float visibilityFlake;\n'+s.fragmentShader.replace('#include <map_particle_fragment>',`#include <map_particle_fragment>
+   vec2 flake=gl_PointCoord-.5;
+   diffuseColor.a*=visibilityFlake*(1.-smoothstep(.16,.51,length(flake)));`);
+ };
+ return m;
+}
+function soleTexture(T,side){
+ const c=document.createElement('canvas');c.width=64;c.height=128;
+ const g=c.getContext('2d');if(side<0){g.translate(64,0);g.scale(-1,1)}
+ g.beginPath();g.moveTo(23,7);g.bezierCurveTo(54,0,64,33,51,65);
+ g.bezierCurveTo(44,87,58,116,35,120);g.bezierCurveTo(4,125,9,100,16,78);
+ g.bezierCurveTo(21,61,-6,20,23,7);g.closePath();
+ g.lineWidth=5;g.strokeStyle='#e5edf8';g.stroke();
+ const grad=g.createLinearGradient(0,0,62,25);
+ grad.addColorStop(0,'#72869b');grad.addColorStop(.5,'#3b526a');grad.addColorStop(1,'#92a9c0');
+ g.fillStyle=grad;g.fill();g.clip();
+ g.strokeStyle='#c5d6e7';g.lineWidth=2;
+ for(let i=15;i<117;i+=12){g.beginPath();g.moveTo(6,i);g.lineTo(32,i+6);g.lineTo(56,i);g.stroke()}
+ const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;return tex;
+}
+function snowSurface(x,z){
+ if(onBridge(x,z))return bridgeHeight(x);
+ let h=shrineFloor(x,z);
+ if(!h&&shrinePaving.some(({poly:p})=>x>=p[0][0]&&x<=p[2][0]&&z>=p[0][1]&&z<=p[2][1]))h=SHRINE_PAVING_TOP;
+ return h;
+}
+function stepMark(T,e){
+ const a=e.angle+e.side*.08,x=e.x+.105*e.side*Math.cos(a),z=e.z-.105*e.side*Math.sin(a);
+ const h=snowSurface(x,z);
+ if(dryFloor(x,z)||Math.abs(e.y-h)>.18)return null;
+ const obj=new T.Mesh(new T.PlaneGeometry(.131,.287),new T.MeshBasicMaterial({map:soleMaps[e.side>0?1:0],transparent:true,opacity:.6,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));
+ obj.position.set(x,h+.009,z);obj.rotation.x=-Math.PI/2;obj.rotateZ(a);
+ if(onBridge(x,z))obj.rotateOnWorldAxis(new T.Vector3(0,0,1),Math.atan((bridgeHeight(x+.08)-bridgeHeight(x-.08))/.16));
+ return obj;
+}
+
 let lastWeatherPos=null;
 function precipitation(dt,rain,attr,count){
  const t=performance.now()*.001,wx=.42+.23*Math.sin(t*.45),wz=.26*Math.cos(t*.37);
  const last=lastWeatherPos||pos,dx=last[0]-pos[0],dy=last[1]-pos[1],dz=last[2]-pos[2];
  lastWeatherPos=pos.slice();
  for(let i=0;i<count;i++){
-  let x=attr.getX(i)+dx+dt*wx,z=attr.getZ(i)+dz+dt*wz,y=attr.getY(i)+dy-dt*(rain?11:1.1+(i%9)*.12);
+  const phase=i*2.39996+t*(.85+(i%7)*.12),sway=rain?0:.17+.05*(i%5);
+  let x=attr.getX(i)+dx+dt*(wx+sway*Math.cos(phase)),z=attr.getZ(i)+dz+dt*(wz+sway*Math.sin(phase*.82)),y=attr.getY(i)+dy-dt*(rain?11:.68+(i%13)*.095);
   if(Math.abs(x)>13||Math.abs(z)>13||Math.abs(y)>13){x=Math.random()*26-13;z=Math.random()*26-13;y=Math.random()*25-12}
   const X=x+pos[0],Z=z+pos[2],Y=y+pos[1],wind=rain?.28:1;
-  if(Y<0||y< -12||Y<8&&sheltered(X,Y,Z,wx*wind,wz*wind)){
+  if(Y<0||Y<1.25&&(onBridge(X,Z)?Y<bridgeHeight(X):Y<shrineFloor(X,Z))||y< -12||Y<8&&sheltered(X,Y,Z,wx*wind,wz*wind)){
    x=Math.random()*26-13;z=Math.random()*26-13;y=12+Math.random();
   }
   attr.setXYZ(i,x,y,z);
@@ -792,11 +839,11 @@ function setupWinter(){
  const T=THREE;
  weatherRoot=new T.Group();scene.add(weatherRoot);
  baseLights=scene.children.filter(x=>x.isLight).map(x=>[x,x.intensity,x.color.clone()]);
- const geo=new T.BufferGeometry(),a=new Float32Array(1500*3);
- setupLamps(T);
+ const geo=new T.BufferGeometry(),a=new Float32Array(3200*3);
+ setupLamps(T);soleMaps=[soleTexture(T,-1),soleTexture(T,1)];
  for(let i=0;i<a.length;i++)a[i]=Math.random()*26-13;
  geo.setAttribute('position',new T.BufferAttribute(a,3));
- skyDrops=new T.Points(geo,new T.PointsMaterial({size:.048,color:0xffffff,transparent:true,opacity:.86,depthWrite:false}));
+ skyDrops=new T.Points(geo,snowMaterial(T,geo));
  skyDrops.frustumCulled=false;weatherRoot.add(skyDrops);
  $('snowThrow').textContent='雪を拾う';
  $('snowThrow').onclick=()=>snowAction();
@@ -815,20 +862,17 @@ function receiveWinter(d){
  for(const e of d.events){
   const age=Math.max(0,(now-e.at)/1000);
   if(age>(e.ball?4:65)||!e.ball&&dryFloor(e.x,e.z))continue;
-  const obj=new T.Mesh(e.ball?new T.SphereGeometry(.105,10,8):new T.BoxGeometry(.106,.009,.265),new T.MeshBasicMaterial({color:e.ball?0xffffff:0x536677,transparent:true,opacity:.68}));
-  obj.position.set(e.x,e.y,e.z);
-  if(!e.ball){
-   obj.rotation.y=e.angle+e.side*.08;obj.translateX(.105*e.side);
-   obj.position.y=floorHeight(obj.position.x,obj.position.z)+.084;
-  }
-  weatherRoot.add(obj);snowFX.push({obj,e,age:0,vel:e.ball?.map((x,i)=>x*13+(i===1?2:0)),lag:e.ball?Math.min(age,.35):age});
+  const obj=e.ball?new T.Mesh(new T.SphereGeometry(.105,10,8),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.95})):stepMark(T,e);
+  if(!obj)continue;
+  if(e.ball)obj.position.set(e.x,e.y,e.z);
+  weatherRoot.add(obj);snowFX.push({obj,e,age:0,cover:0,vel:e.ball?.map((x,i)=>x*13+(i===1?2:0)),lag:e.ball?Math.min(age,.35):age});
  }
 }
 function snowTick(dt){
  if(packed&&(currentVariant!==0||!winterWorld.fight||winterWorld.depth<.1)){packed=false;heldBall=null;$('snowThrow').textContent='雪を拾う'}
  for(const x of xrHands)x.sphere.visible=packed&&heldBall===x.c;
  const w=winterWorld,active=currentVariant===0&&!!w.weather&&!transitioning;
- weatherRoot.visible=active;ice.value=active?Math.min(.94,w.depth*.155):0;
+ weatherRoot.visible=active;ice.value=active?Math.min(.98,1-Math.exp(-w.depth*.31)):0;
  $('snowThrow').hidden=!(active&&w.depth>.1&&w.fight&&(packed||!dryFloor(pos[0],pos[2]))&&readyMode()&&$('modeChoice').hidden);
  if(!active){
   for(const l of lightPool)l.intensity=0;lastWeatherPos=null;
@@ -842,8 +886,8 @@ function snowTick(dt){
  for(const [l,v,c] of baseLights){l.intensity=v*(.24+.76*day)*(w.weather==='clear'?1:.83);l.color.copy(c).multiply(new THREE.Color(tone)).lerp(new THREE.Color(0x90abef),.48*(1-day))}
  scene.background.set(0x152743).lerp(new THREE.Color(w.weather==='clear'?0xafd5ee:0xc5d1da),day);scene.fog.color.copy(scene.background);
  const rain=w.weather==='rain',a=skyDrops.geometry.attributes.position;
- skyDrops.visible=rain||w.weather==='snow';skyDrops.geometry.setDrawRange(0,w.power*(quality==='low'?6:15));
- skyDrops.material.size=rain?.024:.047;skyDrops.position.set(...pos);
+ skyDrops.visible=rain||w.weather==='snow';skyDrops.geometry.setDrawRange(0,Math.round(w.power*(rain?12:quality==='low'?10:quality==='medium'?20:32)));
+ skyDrops.material.size=rain?.024:.061;skyDrops.material.opacity=rain?.58:.88;skyDrops.position.set(...pos);
  if(skyDrops.visible)precipitation(dt,rain,a,skyDrops.geometry.drawRange.count);
  for(let i=snowFX.length-1;i>=0;i--){
   const f=snowFX[i],o=f.obj,p=o.position;
@@ -854,7 +898,10 @@ function snowTick(dt){
     if(overhead(p.x,p.y,p.z,.13)||p.y<floorHeight(p.x,p.z)+.13||solids.some(b=>p.y<b.top&&Math.abs(p.x-b.x)<b.hx+.08&&Math.abs(p.z-b.z)<b.hz+.08)||f.age>.14&&[...peers.values(),local].some(q=>q.pos&&Math.hypot(p.x-q.pos[0],p.z-q.pos[2])<.4&&p.y>q.pos[1]-1.65&&p.y<q.pos[1]+.22))f.hit=f.age;
    }
    if(f.hit){o.scale.setScalar(1+(f.age-f.hit)*11);o.material.opacity=1-(f.age-f.hit)*4}
-  }else o.material.opacity=w.depth<.1?0:.58-f.age*(w.weather==='snow'?.009+w.power*.00018:.009);
+  }else {
+   f.cover+=t*(1/65+(w.weather==='snow'?w.power*.00036:w.weather==='rain'?.033:0));
+   o.material.opacity=.71*clamp(w.depth/.8,0,1)*Math.max(0,1-f.cover)**1.25;
+  }
   if(f.age>(f.vel?4:65)||o.material.opacity<=0||i>130){o.removeFromParent();o.geometry.dispose();o.material.dispose();snowFX.splice(i,1)}
  }
 }
@@ -1279,7 +1326,7 @@ function fracturable(mat){
   shader.uniforms.iceCover=ice;
   const shade=[...commonRoofs,...extraRoofs[0]].map(a=>'if(p.y<'+(a.base+.04).toFixed(3)+' && all(lessThan(abs(p.xz-vec2('+a.x.toFixed(3)+','+a.z.toFixed(3)+')),vec2('+(a.w*.5-.24).toFixed(3)+','+(a.depth*.5-.24).toFixed(3)+')))) return 0.0;').join('\n');
   shader.vertexShader='varying vec3 snowPoint; varying float upFace;\n'+shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n snowPoint=(modelMatrix*vec4(position,1.0)).xyz; upFace=normal.y;');
-  shader.fragmentShader='varying vec3 snowPoint; float exposureSnow(vec3 p){'+shade+' return 1.0;} varying float upFace; uniform float iceCover;\n'+shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.79,.87,.94),iceCover*exposureSnow(snowPoint)*smoothstep(.48,.99,upFace));');
+  shader.fragmentShader='varying vec3 snowPoint; uniform float iceCover; float exposureSnow(vec3 p){'+shade+' float n=sin(p.x*2.7+sin(p.z*3.3))*cos(p.z*2.15+p.x*.9)*.12+sin(dot(p.xz,vec2(16.1,19.3)))*.025; return clamp(.93+n*(1.2-iceCover),0.,1.);} varying float upFace;\n'+shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.79,.87,.94),iceCover*exposureSnow(snowPoint)*smoothstep(.48,.99,upFace));');
   shader.vertexShader='attribute vec3 shardCenter; uniform float worldFracture;\n'+shader.vertexShader;
   shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
     float k=worldFracture;
