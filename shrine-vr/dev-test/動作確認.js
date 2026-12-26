@@ -1,1 +1,1 @@
-export const testValue = 2;
+export const testValue = 1;
