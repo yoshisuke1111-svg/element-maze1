@@ -4,9 +4,9 @@ function season(now){
  const d=new Date(now+32400000);
  return {year:d.getUTCFullYear(),open:d.getUTCMonth()===0&&d.getUTCDate()<=7};
 }
-function festival(db,online,reply,ability,save,inspect,control,ground=()=>0,rects=[]){
+function festival(db,online,reply,ability,save,inspect,control,ground=()=>0,rects=[],hurt,portals=[]){
  for(const x of [4.7,7.9])for(const z of [-3.9,-2.2])if(!rects.some(b=>Math.abs(b.x-x)+Math.abs(b.z-z)<.001))rects.push({x,z,hx:.08,hz:.08,top:2.98});
- const impact=require('./impact.cjs')(rects,online,ground);
+ const impact=require('./impact.cjs')(rects,online,ground,hurt,portals);
  const physics=require('./snowplay.cjs')(ground,rects,online,impact);
  let saving=false,lastStore=0;
  function persist(now){
@@ -41,7 +41,7 @@ function festival(db,online,reply,ability,save,inspect,control,ground=()=>0,rect
  const active=uid=>[...online.values()].find(p=>p.accountId===uid);
  function state(now){
   const s=season(now),hours=Math.max(0,now-cfg.since)/3600000;
-  return {...cfg,depth:Math.max(0,Math.min(40,cfg.depth+hours*(cfg.weather==='snow'?cfg.power/60:cfg.weather==='clear'?-2:0))),year:s.year,open:cfg.event&&s.open};
+  return {...cfg,depth:Math.max(0,Math.min(40,cfg.depth+hours*(cfg.weather==='snow'?cfg.power/12:cfg.weather==='clear'?-2:0))),year:s.year,open:cfg.event&&s.open};
  }
  const basic=['fly','map','teleport','rocket','invincible','timeStop','timeScale','timeIndividual','superGuard'];
  const attacks={attackRapid:'rapid',attackVolley:'volley',attackSurround:'surround'};
@@ -114,7 +114,7 @@ function festival(db,online,reply,ability,save,inspect,control,ground=()=>0,rect
    const data={weather,power,depth,hour,season,event:event===true,fight:fight===true,since:now};
    await sql("INSERT OR REPLACE INTO shrine_control(key,value) VALUES('world',?)",[JSON.stringify(data)]);cfg=data;
   }
-  if(s.op==='repair')impact.repair();
+  if(s.op==='repair')impact.repair(Date.now());
   if(s.op==='limit'){
    if(typeof s.uid!=='string'||typeof s.enabled!=='boolean'||!(await sql('SELECT id FROM shrine_accounts WHERE id=?',[s.uid])).rows.length)return fail(400,'対象を確認してください');
    await sql('INSERT OR REPLACE INTO shrine_control(key,value) VALUES(?,?)',['limit:'+s.uid,s.enabled?'1':'0']);
@@ -183,7 +183,13 @@ function festival(db,online,reply,ability,save,inspect,control,ground=()=>0,rect
    const digits=s.curls?.[side];
    if(Array.isArray(digits)&&digits.length===5&&digits.every(v=>Number.isInteger(v)&&v>=0&&v<=10))p.curls[side]=digits;
    const w=s.wrists?.[side];
-   if(Array.isArray(w)&&w.length===3&&w.every(Number.isFinite)&&Math.hypot(...w)<3)p.wrists[side]=w;
+   if(Array.isArray(w)&&w.length===3&&w.every(Number.isFinite)&&Math.hypot(...w)<3){
+    // Clip incoming wrist against solid geometry, leaving finger clearance.
+    const v=w.slice(),n=Math.hypot(...v);if(n>1.25)for(let i=0;i<3;i++)v[i]*=1.25/n;
+    for(let t=.15;t<=1;t+=.05){const a=p.pos.map((x,i)=>x+v[i]*t);
+     if(a[1]<impact.floor(a[0],a[2])+.035||rects.some(b=>a[1]<b.top+.04&&Math.abs(a[0]-b.x)<b.hx+.045&&Math.abs(a[2]-b.z)<b.hz+.045)){for(let i=0;i<3;i++)v[i]*=Math.max(0,t-.07);break}
+    }p.wrists[side]=v;
+   }
   }
   p.snowHand=world.fight&&world.depth>.1&&['left','right'].includes(s.snowHand)&&p.wrists[s.snowHand]?s.snowHand:null;
   events=events.filter(e=>now-e.at<(e.ball?4500:65000));
@@ -207,11 +213,15 @@ function festival(db,online,reply,ability,save,inspect,control,ground=()=>0,rect
     }
    }
   }
+  const dt=Math.min(1,Math.max(0,(now-(p.coatAt||now))/1000));p.coatAt=now;
+  const sheltered=rects.some(b=>b.top>p.pos[1]+.2&&Math.abs(p.pos[0]-b.x)<b.hx&&Math.abs(p.pos[2]-b.z)<b.hz)||Math.abs(p.pos[0])<9&&p.pos[2]<-10&&p.pos[2]>-22;
+  const rate=world.weather==='snow'&&!sheltered&&!p.walking?world.power*.000017:-.012;
+  p.snowCoat=Math.max(0,Math.min(.065,(p.snowCoat||0)+rate*dt));
   const field=impact.sync(p,s,now);
   const play=physics.sync(p,s,now,world);p.ballRadius=play.radius;
   persist(now);
-  return {field,play,world,events:events.filter(e=>e.n>(s.after||0)||s.after>seq),seq};
+  return {field,play,coat:p.snowCoat,world,events:events.filter(e=>e.n>(s.after||0)||s.after>seq),seq};
  }
- return {api,sync,init,admin,blocked,floor:impact.floor};
+ return {api,sync,init,admin,blocked,floor:impact.floor,portalBroken:impact.portalBroken};
 }
 module.exports={festival,season};

@@ -742,6 +742,7 @@ function processFloorFall(p,s,now,acceptPos){
 function portalFor(p,s,now){
  if(!travelReady(p,now)||p.deadUntil||p.fly||p.seat!==null&&p.seat!==undefined||now<(p.portalLock||0)||typeof s.portal!=='string')return null;
  const q=MAP_PORTALS.find(q=>q.id===s.portal&&q.from===p.variant);
+ if(p.variant===0&&q&&winter.portalBroken(q.id))return null;
  if(q?.victory&&!questRun?.completed)return null;
  if(q?.selection&&(!Number.isInteger(p.questSelection)||p.questSelection<1||p.questSelection>HARD_QUEST.number||playerHP(p)<=1||questPeople().length&&(!questRun||questRun.completed||questRun.number!==p.questSelection)))return null;
  if(!q||p.pos[1]<1.15||p.pos[1]>2.25||(q.style==='party'?!funEntryContains(p.pos,q,.15):Math.hypot(p.pos[0]-q.x,p.pos[2]-q.z)>1.35))return null;
@@ -2069,7 +2070,7 @@ function rocketConfigCommand(p,s,now,panel=false){
  }
  return {status:200,body:{action:'rocketConfig',orbit,volley,refill:command.refill,affected,skipped,scope:selection.scope,self:abilitySnapshot(p),roster:rosterFor(p,now),serverTime:now}};
 }
-function publicV2(p){return {id:p.id,stagger:p.variant===0?p.stagger||0:0,svLip:p.svLip||0,svPose:p.svPose||'',svGrip:p.svGrip,curls:p.curls,turns:p.turns,ballRadius:p.ballRadius,snowHand:p.variant===0?p.snowHand:null,wrists:p.variant===0?p.wrists:null,questPose:questPose(p),name:p.name||'',bot:p.bot===true,pos:p.pos,yaw:p.yaw,pitch:p.pitch,walking:p.walking,fly:p.fly,avatar:{...p.avatar,miko:p.miko===true},variant:p.variant,seat:Number.isInteger(p.seat)?p.seat:null,hp:Math.ceil(playerHP(p)),maxHP:maxHP(p),dead:!!p.deadUntil,running:p.running===true,speedMultiplier:p.speedMultiplier===3?3:p.speedMultiplier===2?2:1,throwAt:p.throwAt||0,scaleOffset:p.scaleOffset||0,scaleRate:actorScale(p),fireworkParty:false,superGuard:p.superGuard===true,superAttack:attackMode(p.superAttack),rocketSlots:rocketSlots(p),rocketStarts:rocketStarts(p),rocketRefill:rocketRefillMode(p.rocketRefill)};}
+function publicV2(p){return {id:p.id,snowCoat:p.snowCoat||0,stagger:p.variant===0?p.stagger||0:0,svLip:p.svLip||0,svPose:p.svPose||'',svGrip:p.svGrip,curls:p.curls,turns:p.turns,ballRadius:p.ballRadius,snowHand:p.variant===0?p.snowHand:null,wrists:p.variant===0?p.wrists:null,questPose:questPose(p),name:p.name||'',bot:p.bot===true,pos:p.pos,yaw:p.yaw,pitch:p.pitch,walking:p.walking,fly:p.fly,avatar:{...p.avatar,miko:p.miko===true},variant:p.variant,seat:Number.isInteger(p.seat)?p.seat:null,hp:Math.ceil(playerHP(p)),maxHP:maxHP(p),dead:!!p.deadUntil,running:p.running===true,speedMultiplier:p.speedMultiplier===3?3:p.speedMultiplier===2?2:1,throwAt:p.throwAt||0,scaleOffset:p.scaleOffset||0,scaleRate:actorScale(p),fireworkParty:false,superGuard:p.superGuard===true,superAttack:attackMode(p.superAttack),rocketSlots:rocketSlots(p),rocketStarts:rocketStarts(p),rocketRefill:rocketRefillMode(p.rocketRefill)};}
 
 
 function shiftTimer(o,key,delta){if(Number.isFinite(o[key])&&o[key]>0)o[key]+=delta;}
@@ -2348,7 +2349,7 @@ function panelControl(q,s,now){
   if(!r.body?.affected)return '討伐中の状態・数値・対象を確認してください';
  }else return '未対応の操作です';
 }
-const winter=require('./winter.cjs').festival(accountStore,sessionsV2,reply,applyAdminAbility,queueProfile,inspectPlayer,panelControl,shrineBed,outdoorRects.get(0));
+const winter=require('./winter.cjs').festival(accountStore,sessionsV2,reply,applyAdminAbility,queueProfile,inspectPlayer,panelControl,shrineBed,outdoorRects.get(0),(p,damage,now)=>{if(!p.invincible&&!p.deadUntil&&!(p.immuneUntil>now)&&damage>0){p.hp=Math.max(0,playerHP(p)-damage);p.healAfter=now+HP_REGEN_DELAY;if(!p.hp)killInRoom(p,now)}},MAP_PORTALS.filter(q=>q.from===0));
 const server=http.createServer((req,res)=>{
  const route=(req.url||'/').split('?')[0];
  if(req.method==='GET'&&(route==='/'||route==='/index.html')){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});const stream=fs.createReadStream(PAGE);stream.on('error',()=>res.destroy());stream.pipe(res);return;}

@@ -1,7 +1,7 @@
 'use strict';
 // Positions and radii in metres. Integrate once per room, never once per player.
 module.exports=function snowPlay(ground,rects,online,impact){
- const balls=[],trails=new Map(),max=120;
+ const balls=[],trails=new Map(),spots=[],max=120;
  let serial=0,tick=0,dirty=false,depth=0,worldFight=true;
  const length=Math.hypot,limit=(v,a,b)=>Math.min(b,Math.max(a,v));
  const near=(a,b)=>length(a.x-b.x,a.z-b.z);
@@ -87,7 +87,15 @@ module.exports=function snowPlay(ground,rects,online,impact){
    b.by=p.id;b.until=now+400;p.snowThrownId=b.id;
   }
  }
+ function stick(b,wall,oldX,oldZ,now){
+  const nx=Math.abs(oldX-wall.x)-wall.hx, nz=Math.abs(oldZ-wall.z)-wall.hz;
+  const axis=nx>nz?0:2,sign=Math.sign(axis===0?oldX-wall.x:oldZ-wall.z)||1;
+  const x=axis===0?wall.x+sign*(wall.hx+.012):b.x,z=axis===2?wall.z+sign*(wall.hz+.012):b.z;
+  spots.push([b.id,x,b.y,z,b.r*1.35,axis,sign,now]);if(spots.length>160)spots.shift();
+  free(b);b.gone=true;dirty=true;
+ }
  function advance(b,dt,now){
+  if(b.gone)return;
   if(b.holder){
    const p=Array.from(online.values()).find(person=>person.id===b.holder);
    if(worldFight&&depth>=.001&&p&&p.variant===0&&!p.deadUntil&&now-p.seen<8000){b.x=p.pos[0];b.z=p.pos[2];b.y=p.pos[1]-.25;return}
@@ -102,7 +110,7 @@ module.exports=function snowPlay(ground,rects,online,impact){
   if(Math.abs(b.x)>68||Math.abs(b.z)>68)hit();
   else for(const wall of rects){
    if(b.y-h<wall.top&&Math.abs(b.x-wall.x)<wall.hx+b.r&&Math.abs(b.z-wall.z)<wall.hz+b.r&&
-     !(Math.abs(oldX-wall.x)<wall.hx+b.r&&Math.abs(oldZ-wall.z)<wall.hz+b.r)){hit();break}
+     !(Math.abs(oldX-wall.x)<wall.hx+b.r&&Math.abs(oldZ-wall.z)<wall.hz+b.r)){if(length(b.u,b.v,b.w)>3){stick(b,wall,oldX,oldZ,now);return}hit();break}
   }
   const cover=overhead(b,h);
   if(cover){
@@ -147,13 +155,23 @@ module.exports=function snowPlay(ground,rects,online,impact){
   if(nextDepth!==depth)for(const b of balls)if(!b.holder&&(b.base||Math.abs(b.y-level(b.x,b.z)-b.r*b.flat)<.004))b.y+=nextDepth-depth;
   depth=nextDepth;worldFight=world.fight;
   let left=Math.min(1,Math.max(0,(now-(tick||now))/1000));tick=now;
-  while(left>1e-6){const dt=Math.min(left,.012);for(const b of balls)advance(b,dt,now);left-=dt}
+  while(left>1e-6){const dt=Math.min(left,.012);for(const b of balls)advance(b,dt,now-left*1000+dt*1000);left-=dt}
+  for(let i=balls.length-1;i>=0;i--)if(balls[i].gone)balls.splice(i,1);
+  for(let i=spots.length-1;i>=0;i--)if(now-spots[i][7]>(world.weather==='clear'?150000:900000)){spots.splice(i,1);dirty=true}
+  // The hand displaces local snow, using the same cell-volume budget as rolling balls.
+  if(world.fight&&depth>.002&&now-(p.snowBrushAt||0)>140){
+   p.snowBrushAt=now;
+   for(const w of Object.values(p.wrists||{})){const [x,y,z]=p.pos.map((v,i)=>v+w[i]);if(Math.abs(y-level(x,z))>.16)continue;
+    const key=Math.round(x*5)+','+Math.round(z*5),old=trails.get(key)||0;
+    trails.set(key,Math.min(depth*.85,old+depth*.18));dirty=true;if(trails.size>1500)trails.delete(trails.keys().next().value);
+   }
+  }
   act(p,s,now,world);
-  return {radius:balls.find(b=>b.holder===p.id)?.r||.105,ack:p.lastSnowOp,error:p.snowError,thrown:p.snowThrownId||0,hand:balls.find(b=>b.holder===p.id)?.id||0,
+  return {spots:spots.filter(b=>length(b[1]-p.pos[0],b[3]-p.pos[2])<28),radius:balls.find(b=>b.holder===p.id)?.r||.105,ack:p.lastSnowOp,error:p.snowError,thrown:p.snowThrownId||0,hand:balls.find(b=>b.holder===p.id)?.id||0,
    balls:balls.filter(b=>!b.holder).map(b=>[b.id,b.x,b.y,b.z,b.r,b.flat,b.base,b.u,b.v,b.w]),
    furrows:Array.from(trails).filter(([k])=>{const [a,c]=k.split(',');return length(a/5-p.pos[0],c/5-p.pos[2])<12}).slice(-160)};
  }
- function snapshot(){dirty=false;return JSON.stringify({serial,depth,balls:balls.map(({id,x,y,z,r,flat,base})=>({id,x,y,z,r,flat,base})),trails:[...trails]})}
- function load(data){const state=JSON.parse(data);serial=state.serial;depth=state.depth;for(const a of state.balls)balls.push({...a,u:0,v:0,w:0,holder:null});for(const [k,v] of state.trails)trails.set(k,v)}
+ function snapshot(){dirty=false;return JSON.stringify({serial,depth,balls:balls.map(({id,x,y,z,r,flat,base})=>({id,x,y,z,r,flat,base})),trails:[...trails],spots})}
+ function load(data){const state=JSON.parse(data);serial=state.serial;spots.push(...(state.spots||[]));depth=state.depth;for(const a of state.balls)balls.push({...a,u:0,v:0,w:0,holder:null});for(const [k,v] of state.trails)trails.set(k,v)}
  return {sync,snapshot,load,changed:()=>dirty,retry:()=>{dirty=true}};
 };

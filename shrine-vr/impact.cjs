@@ -1,11 +1,14 @@
 'use strict';
 // One shared simulation per shrine. All positions are in metres.
-module.exports=function impact(rects,online,ground){
+module.exports=function impact(rects,online,ground,hurt=()=>{},portals=[]){
  const original=rects.slice(),grants=new Set(),shots=[],damage=[],events=[];
  let tick=0,id=0,revision=Date.now();
  const len=Math.hypot,dist=(a,b)=>len(...a.map((n,i)=>n-b[i])),add=(a,d,t)=>a.map((n,i)=>n+d[i]*t);
  const digs=[],falls=[],waves=[];
- let landRev=revision;
+ let landRev=revision,restoring=0;
+ const brokenPortals=new Set(),rigid=require('./rigid.cjs')(floor,rects,hurt);
+ const portalParts=portals.flatMap(q=>[-1,1].map(side=>({x:q.x+side*1.625,z:q.z,hx:.20,hz:.22,top:3.65,portal:q.id})));
+ rects.push(...portalParts);original.push(...portalParts);
  const specs=[[0,-14.208,23.9575,14.787,4.12,2.91],[0,-9.155,13.32,6.1225,3.88,1.26],[-12.55,-10.9,5.15,5.65,3.05,.98],[12.55,-10.9,5.15,5.65,3.05,.98],[-8.35,-.15,4.35,4.2,3.1,1.03],[9.3,-5.4,3.85,1.1,2.3,.43],[-35,-34,6.3,5.3,3.13,1.48],[-28,26.55,6.5,5.45,3.08,1.15],[6.3,-3,4.42,2.98,2.89,.93],[-44,-19.5,7.4,5.4,3.22,1.4]];
  const supports=specs.map(([x,z,w,d,h],i)=>original.filter(b=>Math.abs(b.x-x)<w/2&&Math.abs(b.z-z)<d/2&&b.top>=h-.24&&b.top<h+.65&&Math.min(b.hx,b.hz)<.6&&(i!==0?i!==1||b.z> -11:b.z< -11)));
  function depth(x,z){
@@ -30,6 +33,7 @@ module.exports=function impact(rects,online,ground){
   const old=depth(x,z);
   if(old>=h-.02)return;
   digs.push([x,z,r,h].map(v=>Math.round(v*100)/100));landRev++;
+  for(let i=0;i<4;i++){const a=i*2.4;rigid.spawn([x+Math.cos(a)*r*.4,-.08,z+Math.sin(a)*r*.4],[.22,.17,.25],2,[Math.cos(a),0,Math.sin(a)],h*1.5)}
  }
  function checkRoofs(now){
   for(let i=0;i<specs.length;i++){
@@ -49,16 +53,17 @@ module.exports=function impact(rects,online,ground){
    const at=now+(cascade?300:0),bottom=ground(x,z,0)+.14;
    falls.push({i,x,z,w,d,base,rise,at,bottom,dx:Math.sign(dx),dz:Math.sign(dz)});
    revision++;
+   for(let j=0;j<8;j++)rigid.spawn([x+(j%4-1.5)*w/4,base+rise*.4,z+(Math.floor(j/4)-.5)*d/2],[w/8,.22,d/4],1,[Math.sign(dx),0,Math.sign(dz)],.6);
    for(const b of points)if(rects.includes(b))split(b,[b.x,1.35,b.z],1.65,[dx,0,dz],at,3);
   }
  }
  function wave(p,r,k,now,owner,skip){
-  waves.push({id:++id,p:p.slice(),r,k,at:now});if(waves.length>16)waves.shift();
+  rigid.impulse(p,r,9);waves.push({id:++id,p:p.slice(),r,k,at:now});if(waves.length>16)waves.shift();
   for(const q of online.values()){
    if(!eligible(q,now)||q.id===owner||q.id===skip)continue;
    const c=q.pos.slice();c[1]-=.68;
    const l=dist(c,p);if(l>r)continue;
-   force(q,c.map((v,i)=>v-p[i]),Math.min(13,16*(1-l/r)+2),now,false);
+   hurt(q,Math.round(28*(1-l/r)),now);force(q,c.map((v,i)=>v-p[i]),Math.min(13,16*(1-l/r)+2),now,false);
   }
  }
  function breakAround(p,r,k,now,dir,shot){
@@ -77,11 +82,12 @@ module.exports=function impact(rects,online,ground){
   wave(a.p,4.6,'r',now,a.owner,skip);breakAround(a.p,2.45,'r',now,a.d);
   if(a.p[1]<1.8)dig(a.p,2.65,Math.min(1.55,1.65-.49*a.p[1]));
  }
- function repair(){
+ function repair(now=0){if(now){if(!restoring)restoring=now+1650;shots.length=0;return;}
+  restoring=0;rigid.clear();brokenPortals.clear();
   rects.splice(0,rects.length,...original);digs.length=falls.length=waves.length=0;landRev++;damage.length=events.length=shots.length=0;revision++;
  }
  function split(b,p,r,dir,now,energy){
-  if(damage.length>=512||b.log)return false;
+  if(damage.length>=2048||b.log)return false;
   const tree=Math.abs(b.hx-b.hz)<.001&&b.top>2.7&&[.039,.044].some(k=>Math.abs(b.hx-b.top*k*1.04/.58)<.001);
   const axis=b.hx>b.hz?'x':'z',long=b['h'+axis],thin=Math.min(b.hx,b.hz);
   if(!tree&&(thin>1||b.top<.85||p[1]>b.top+.24))return false;
@@ -90,7 +96,7 @@ module.exports=function impact(rects,online,ground){
   if(tree){
    const uproot=energy>1.5+b.hx*1.9;
    if(energy<1.1+b.hx)return false;
-   const h=b.top/.58,stump=uproot?0:.78;
+   const h=b.top/.58,stump=uproot?0:Math.min(b.top-.3,Math.max(.65,p[1]));
    if(stump)parts.push({...b,top:stump,log:true});
    for(let t=.32;t<h*.78;t+=.44)parts.push({x:b.x+dx*t,z:b.z+dz*t,hx:b.hx*.69,hz:b.hz*.69,top:b.hx*1.35,log:true});
    damage.push({tree:true,root,parts,dx,dz,stump,at:now});
@@ -103,13 +109,17 @@ module.exports=function impact(rects,online,ground){
    if(parts.length===1&&Math.max(parts[0].hx,parts[0].hz)>=long-.01)return false;
    const at=[p[0],y,p[2]];at[axis==='x'?2:0]=b[axis==='x'?'z':'x'];
    if(long<.52&&!parts.length){at[0]=b.x;at[2]=b.z}
-   damage.push({source,root,parts,at:now,p:at,r,dx,dz});
+   damage.push({source,root,parts,at:now,p:at,r,dx,dz,axis});
+   if(b.portal)brokenPortals.add(b.portal);
+   const pieces=Math.min(8,Math.max(2,Math.ceil(Math.min(long*2,gap*2)*2)));
+   for(let j=0;j<pieces;j++){const f=(j+.5)/pieces-.5,pt=at.slice();pt[axis==='x'?0:2]+=f*Math.min(long*2,gap*1.6);pt[1]=Math.max(.15,Math.min(b.top-.15,y+Math.sin(j*3.4)*r*.45));rigid.spawn(pt,[axis==='x'?.38:.18,.26+(j%3)*.11,axis==='x'?.18:.38],thin<.23?0:1,[dx,0,dz],energy)}
+  
   }
   rects.splice(rects.indexOf(b),1,...parts);revision++;return true;
  }
  const eligible=(q,now)=>q.variant===0&&q.ready&&q.pos&&!q.deadUntil&&now-q.seen<8000;
  function force(q,dir,v,now,direct=true){
-  if(q.invincible||!q.blastTotal)return;
+  if(q.invincible||q.deadUntil||q.immuneUntil>now||!q.blastTotal)return;
   const n=len(dir[0],dir[2])||1;
   const impulse=[dir[0]/n*v,Math.min(5,v*.32),dir[2]/n*v];
   q.blastTotal=add(q.blastTotal,impulse,1);q.stagger=now+Math.min(850,v*65);q.blastUntil=now+1800;q.seat=null;
@@ -124,7 +134,7 @@ module.exports=function impact(rects,online,ground){
  }
  function advance(a,dt,now){
   if(a.end<=now)return false;
-  const blue=a.k==='b',purple=a.k==='p',r=purple?1.95:blue?5.8:.27;
+  const blue=a.k==='b',purple=a.k==='p',r=purple?2.7:blue?6.2:.27;
   if(!blue)a.p=add(a.p,a.d,dt*(purple?25:18));
   const p=a.p;
   if(a.k==='r'){
@@ -133,12 +143,13 @@ module.exports=function impact(rects,online,ground){
   }
   if(Math.abs(p[0])>70||Math.abs(p[2])>70)return false;
   const bed=floor(p[0],p[2]);
+  if(blue)rigid.impulse(p,6.2,38,dt,true);
   if(blue&&now>=(a.pulse||0)){
    a.pulse=now+320;breakAround(p,2.15,'b',now,a.d,a);
    if(p[1]<1.7)dig(p,2.25,Math.min(2,.5+depth(p[0],p[2])));
   }
   if(purple&&(!a.last||dist(a.last,p)>.8)){
-   a.last=p.slice();breakAround(p,2.12,'p',now,a.d,a);
+   a.last=p.slice();rigid.impulse(p,3.2,7);breakAround(p,2.8,'p',now,a.d,a);
    if(p[1]<2.1)dig(p,2.5,Math.min(2,2.18-p[1]));
   }
   if(!blue&&!purple&&(p[1]<=bed+.26||rects.some(b=>len(Math.max(0,Math.abs(p[0]-b.x)-b.hx),Math.max(0,Math.abs(p[2]-b.z)-b.hz),Math.max(0,p[1]-b.top))<r))){
@@ -152,26 +163,28 @@ module.exports=function impact(rects,online,ground){
     if(distance<r&&distance>.25&&!q.invincible&&q.blastTotal){
      const v=Math.min(15,30*(1-distance/r))*dt;
      q.blastTotal=add(q.blastTotal,p.map((x,i)=>x-c[i]),v/distance);
-     q.blastUntil=now+600;q.seat=null;
+     q.blastUntil=now+600;q.seat=null;if(distance<1.45&&now>(q.blueHurtAfter||0)){hurt(q,12,now);q.blueHurtAfter=now+450;q.stagger=now+350;}
     }
    }else if(len(c[0]-p[0],c[2]-p[2],Math.max(0,Math.abs(c[1]-p[1])-.58))<r+.32){
-    a.hit.add(q.id);force(q,a.d,purple?13:11,now,purple);
+    a.hit.add(q.id);hurt(q,purple?96:54,now);force(q,a.d,purple?13:11,now,purple);
     if(!purple){burst(a,now,q.id);return false}
    }
   }
   return true;
  }
  function sync(p,s,now){
+  if(restoring&&now>=restoring)repair();
   const prev=revision,terrain=landRev;
   let t=Math.max(tick||now,now-2400);
-  while(t<now&&shots.length){const step=Math.min(12,now-t);t+=step;
+  while(!restoring&&t<now&&(shots.length||rigid.bodies.some(b=>!b.sleep))){const step=Math.min(12,now-t);t+=step;
+   if(t>now-260)rigid.step(step/1000,t,online.values());
    for(let i=shots.length-1;i>=0;i--)if(!advance(shots[i],step/1000,t))shots.splice(i,1);
   }tick=now;
   if(prev!==revision||terrain!==landRev)checkRoofs(now);
   const allow=grants.has(p.accountId),a=s.cast;
   if(a&&Number.isSafeInteger(a.n)&&a.n>(p.castN||0)){
    p.castN=a.n;
-   if(allow&&!(p.stagger>now)&&eligible(p,now)&&!s.rapidPaused&&now>=(p.castReady||0)&&shots.length<24&&['b','r','p'].includes(a.k)){
+   if(!restoring&&allow&&!(p.stagger>now)&&eligible(p,now)&&!s.rapidPaused&&now>=(p.castReady||0)&&shots.length<24&&['b','r','p'].includes(a.k)){
     const pitch=Math.max(-1.4,Math.min(1.4,p.pitch||0)),c=Math.cos(pitch),d=[-Math.sin(p.yaw)*c,Math.sin(pitch),-Math.cos(p.yaw)*c];
     const k=a.k,blue=k==='b';p.castReady=now+(k==='p'?1800:620);
     const o=p.pos.slice();o[1]-=.16;
@@ -187,7 +200,7 @@ module.exports=function impact(rects,online,ground){
   }
   const from=s.landBase===landRev-digs.length&&Number.isInteger(s.landN)&&s.landN>=0&&s.landN<=digs.length?s.landN:0;
   const start=Number.isInteger(s.damageN)&&s.damageN>0&&s.damageN<=damage.length&&s.damageBase===revision-damage.length-falls.length?s.damageN:0;
-  return {damageBase:revision-damage.length-falls.length,start,landBase:landRev-digs.length,from,digs:digs.slice(from),falls,waves:waves.filter(w=>now-w.at<950),allow,ack:p.castN,revision,damage:s.impactRev===revision?undefined:damage.slice(start),shots:shots.filter(a=>a.end>now).map(({id,k,p,d,end})=>({id,k,p,d,end}))};
+  return {repairAt:restoring,portals:[...brokenPortals],rubble:rigid.snapshot(restoring,p.pos),damageBase:revision-damage.length-falls.length,start,landBase:landRev-digs.length,from,digs:digs.slice(from),falls,waves:waves.filter(w=>now-w.at<950),allow,ack:p.castN,revision,damage:s.impactRev===revision?undefined:damage.slice(start),shots:shots.filter(a=>a.end>now).map(({id,k,p,d,end})=>({id,k,p,d,end}))};
  }
- return {sync,repair,grants,depth,falls,floor};
+ return {sync,repair,grants,depth,falls,floor,portalBroken:id=>brokenPortals.has(id),rigid};
 };
