@@ -48,7 +48,7 @@ module.exports=function snowPlay(ground,rects,online){
  function act(p,s,now,weather){
   const a=s.snowOp;
   if(!a||!Number.isSafeInteger(a.n)||a.n<1||a.n<=p.lastSnowOp)return;
-  p.lastSnowOp=a.n;p.snowError='';
+  p.lastSnowOp=a.n;p.snowError='';p.snowThrownId=0;
   const bad=msg=>{p.snowError=msg};
   if(!p.ready||p.fly||p.deadUntil||!weather.fight||depth<.001)return bad('今は雪遊びができません');
   const [x,y,z]=p.pos,dx=-Math.sin(p.yaw),dz=-Math.cos(p.yaw);
@@ -82,7 +82,7 @@ module.exports=function snowPlay(ground,rects,online){
    const off=Array.isArray(s.launch)&&s.launch.length===3&&s.launch.every(Number.isFinite)&&length(...s.launch)<1.75?s.launch:[0,0,0];
    b.x=x+off[0];b.y=y+off[1];b.z=z+off[2];
    const v=Math.min(12,1.65/b.r);b.u=s.ball[0]*v;b.v=s.ball[1]*v+1.8;b.w=s.ball[2]*v;
-   b.by=p.id;b.until=now+270;
+   b.by=p.id;b.until=now+400;p.snowThrownId=b.id;
   }
  }
  function advance(b,dt,now){
@@ -147,7 +147,7 @@ module.exports=function snowPlay(ground,rects,online){
   let left=Math.min(1,Math.max(0,(now-(tick||now))/1000));tick=now;
   while(left>1e-6){const dt=Math.min(left,.012);for(const b of balls)advance(b,dt,now);left-=dt}
   act(p,s,now,world);
-  return {radius:balls.find(b=>b.holder===p.id)?.r||.105,ack:p.lastSnowOp,error:p.snowError,hand:balls.find(b=>b.holder===p.id)?.id||0,
+  return {radius:balls.find(b=>b.holder===p.id)?.r||.105,ack:p.lastSnowOp,error:p.snowError,thrown:p.snowThrownId||0,hand:balls.find(b=>b.holder===p.id)?.id||0,
    balls:balls.filter(b=>!b.holder).map(b=>[b.id,b.x,b.y,b.z,b.r,b.flat,b.base,b.u,b.v,b.w]),
    furrows:Array.from(trails).filter(([k])=>{const [a,c]=k.split(',');return length(a/5-p.pos[0],c/5-p.pos[2])<12}).slice(-160)};
  }

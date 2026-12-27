@@ -167,8 +167,10 @@ function festival(db,online,reply,ability,save,inspect,control,ground=()=>0,rect
  function sync(p,s,now){
   if(p.variant!==0)return;
   const world=state(now);
-  p.curls={};p.wrists={};
+  p.curls={};p.wrists={};p.turns={};
   for(const side of ['left','right']){
+   const q=s.turns?.[side];
+   if(Array.isArray(q)&&q.length===4&&q.every(Number.isFinite)&&Math.abs(Math.hypot(...q)-1)<.01)p.turns[side]=q;
    const digits=s.curls?.[side];
    if(Array.isArray(digits)&&digits.length===5&&digits.every(v=>Number.isInteger(v)&&v>=0&&v<=10))p.curls[side]=digits;
    const w=s.wrists?.[side];
@@ -182,8 +184,18 @@ function festival(db,online,reply,ability,save,inspect,control,ground=()=>0,rect
    if(world.fight&&!p.fly&&Array.isArray(s.scoop)&&s.scoop.length===2&&s.scoop.every(Number.isFinite)&&Math.hypot(...s.scoop)<1.1&&now-(p.lastScoop||0)>650){
     p.lastScoop=now;add({scoop:true,x:x+s.scoop[0],z:z+s.scoop[1],y:y-1.65,angle:0,side:0});
    }
-   if(s.walking&&!p.fly&&now-(p.lastPrint||0)>290&&(!p.track||Math.hypot(x-p.track[0],z-p.track[1])>.34)){
-    p.track=[x,z];p.lastPrint=now;p.side=-(p.side||1);add({x,z,y:y-1.65,angle:s.yaw,side:p.side});
+   if(!s.walking||p.fly)p.track=null;
+   else{
+    const step=s.running?.86:.59;
+    const dx=p.track?x-p.track[0]:0,dz=p.track?z-p.track[1]:0,d=Math.hypot(dx,dz);
+    if(!p.track||d>4){p.track=[x,z,y];p.side=-(p.side||1);add({x,z,y:y-1.65,angle:p.yaw,side:p.side})}
+    else if(d>=step){
+     const [ox,oz,oy]=p.track;
+     for(let a=step;a<=d;a+=step){
+      const f=a/d;p.track=[ox+dx*f,oz+dz*f,oy+(y-oy)*f];p.side=-(p.side||1);
+      add({x:p.track[0],z:p.track[1],y:p.track[2]-1.65,angle:p.yaw,side:p.side});
+     }
+    }
    }
   }
   const play=physics.sync(p,s,now,world);p.ballRadius=play.radius;
