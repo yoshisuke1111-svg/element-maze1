@@ -5,8 +5,9 @@ function season(now){
  return {year:d.getUTCFullYear(),open:d.getUTCMonth()===0&&d.getUTCDate()<=7};
 }
 function festival(db,online,reply,ability,save,inspect,control,ground=()=>0,rects=[]){
+ for(const x of [4.7,7.9])for(const z of [-3.9,-2.2])if(!rects.some(b=>Math.abs(b.x-x)+Math.abs(b.z-z)<.001))rects.push({x,z,hx:.08,hz:.08,top:2.98});
  const impact=require('./impact.cjs')(rects,online,ground);
- const physics=require('./snowplay.cjs')(ground,rects,online);
+ const physics=require('./snowplay.cjs')(ground,rects,online,impact);
  let saving=false,lastStore=0;
  function persist(now){
   if(!db.configured||saving||!physics.changed()||now-lastStore<1800)return;
@@ -211,6 +212,6 @@ function festival(db,online,reply,ability,save,inspect,control,ground=()=>0,rect
   persist(now);
   return {field,play,world,events:events.filter(e=>e.n>(s.after||0)||s.after>seq),seq};
  }
- return {api,sync,init,admin,blocked};
+ return {api,sync,init,admin,blocked,floor:impact.floor};
 }
 module.exports={festival,season};

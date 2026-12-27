@@ -919,9 +919,10 @@ function bakeLamps(T){
  const tex=new T.DataTexture(a,n,n,T.RedFormat);tex.magFilter=tex.minFilter=T.LinearFilter;tex.needsUpdate=true;nightMap.value=tex;
 }
 function lampShader(s){
- s.uniforms.nightPower=nightPower;s.uniforms.nightMap=nightMap;
+ s.uniforms.excavation=soilUniform;s.uniforms.dug=dugUniform;s.uniforms.nightPower=nightPower;s.uniforms.nightMap=nightMap;
  s.vertexShader='varying vec3 lightSite;\n'+s.vertexShader.replace('#include <project_vertex>','lightSite=(modelMatrix*vec4(transformed,1.)).xyz;\n#include <project_vertex>');
- s.fragmentShader='varying vec3 lightSite; uniform float nightPower; uniform sampler2D nightMap;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+ s.fragmentShader='varying vec3 lightSite; uniform sampler2D excavation;uniform float dug; uniform float nightPower; uniform sampler2D nightMap;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+ if(dug>0.5&&lightSite.y<.54&&texture2D(excavation,(lightSite.xz*4.+280.5)/561.).r>.001)discard;
  float energy=texture2D(nightMap,lightSite.xz/160.+.5).r*nightPower*(1.-smoothstep(2.,5.,lightSite.y));
  outgoingLight+=energy*vec3(.91,.47,.16)*diffuseColor.rgb*(.16+.84*(1.-smoothstep(.4,1.45,lightSite.y)));
  #include <opaque_fragment>`);
@@ -1215,14 +1216,17 @@ function updateLamps(brightness,dt){
 function canopy(a,x,z){
  const u=Math.abs(x-a.x)*2/a.w,t=Math.abs(z-a.z)*2/a.depth;
  if(u>1||t>1)return -Infinity;
- return Math.max(a.base+a.rise*(1-t)**1.45+.18*t**9+.22*u**8+.085,Math.abs(z-a.z)<=.17?a.base+a.rise+.28:0);
+ const top=Math.max(a.base+a.rise*(1-t)**1.45+.18*t**9+.22*u**8+.085,Math.abs(z-a.z)<=.17?a.base+a.rise+.28:0);
+ if(!a.drop)return top;
+ const h=a.rubble;
+ return top+(h.bottom+.16+(top-a.base)*.18-top)*a.drop;
 }
 function gateTop(dx){return 4.71+.38*(Math.abs(dx)/3.37)**4}
 function overhead(x,y,z,r){
  if(currentVariant!==0)return false;
  for(const a of roofSurfaces){
   const h=canopy(a,x,z);
-  if(y+r>h-.31&&y-r<h-.036)return true;
+  if(a.drop!==1&&y+r>h-.31&&y-r<h-.036)return true;
  }
  for(const [gx,gz] of gateSites){
   const dx=Math.abs(x-gx),dz=Math.abs(z-gz);
@@ -1307,6 +1311,7 @@ function terrainSnowY(x,z,d){
  return bed+d;
 }
 function packedFloor(x,z){
+ const pit=pitDepth(x,z);if(pit)return -pit;
  const depth=powderAt(x,z);
  const base=bareHeight(x,z);
  if(!depth)return Math.max(0,base);
@@ -1314,6 +1319,7 @@ function packedFloor(x,z){
  return Math.max(0,base,Math.max(0,base)+(bed-Math.max(0,base))*snowEdge(depth/.06)+depth-bootSink(depth));
 }
 function snowTop(x,z){
+ const pit=pitDepth(x,z);if(pit)return -pit;
  const d=powderAt(x,z);
  return d?Math.max(bareHeight(x,z),terrainSnowY(x,z,d)):Math.max(0,bareHeight(x,z));
 }
@@ -1917,6 +1923,100 @@ function color(h){
  if(!/^[0-9a-f]{6}$/i.test(hex))return [.5,.5,.5];
  return [0,2,4].map(i=>parseInt(hex.slice(i,i+2),16)/255);
 }
+let damageBase=null,soilBase=null,soilN=0,soilTex,soilMap=new Uint8Array(561*561),soilTiles=new Map(),fallList=[],shockFX=new Map();
+const soilUniform={value:null},dugUniform={value:0};
+function pitDepth(x,z){
+ if(!soilN||currentVariant!==0||Math.abs(x)>=70||Math.abs(z)>=70)return 0;
+ const a=x*4+280,b=z*4+280,i=Math.floor(a),j=Math.floor(b),u=a-i,v=b-j,k=i+j*561;
+ return ((soilMap[k]*(1-u)+soilMap[k+1]*u)*(1-v)+(soilMap[k+561]*(1-u)+soilMap[k+562]*u)*v)*2/255;
+}
+function terrainUpdate(f){
+ if(!f.digs)return;
+ const T=THREE,dirty=new Set();
+ if(f.landBase!==soilBase||f.from!==soilN){
+  soilBase=f.landBase;soilN=0;soilMap.fill(0);
+  for(const m of soilTiles.values())disposeField(m);soilTiles.clear();soilTex.needsUpdate=true;
+ }
+ if(f.from!==soilN){soilBase=null;return}
+ for(const [x,z,r,h] of f.digs){
+  soilN++;
+  for(let i=Math.max(0,Math.floor(280+(x-r)*4));i<=Math.min(560,280+(x+r)*4);i++)
+  for(let j=Math.max(0,Math.floor(280+(z-r)*4));j<=Math.min(560,280+(z+r)*4);j++){
+   const a=1-((i/4-70-x)**2+(j/4-70-z)**2)/(r*r);
+   if(a<=0)continue;
+   const k=i+j*561,n=Math.min(255,Math.round(h*a*a*127.5));if(n<=soilMap[k])continue;
+   soilMap[k]=n;
+   for(const A of [i-1,i])for(const B of [j-1,j])if(A>=0&&B>=0&&A<560&&B<560)dirty.add((A>>4)+35*(B>>4));
+  }
+ }
+ dugUniform.value=soilN?1:0;
+ if(!dirty.size)return;
+ soilTex.needsUpdate=true;
+ for(const k of dirty){
+  const x=k%35*4-68,z=Math.floor(k/35)*4-68;
+  let m=soilTiles.get(k);
+  if(!m){
+   const g=new T.PlaneGeometry(4,4,16,16);g.rotateX(-Math.PI/2);
+   g.setAttribute('color',new T.BufferAttribute(new Float32Array(289*3),3));
+   m=new T.Mesh(g,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,flatShading:true}));m.position.set(x,0,z);fieldRoot.add(m);soilTiles.set(k,m);
+  }
+  const g=m.geometry,p=g.attributes.position,c=g.attributes.color,faces=[];
+  for(let i=0;i<289;i++){
+   const X=x+p.getX(i),Z=z+p.getZ(i),d=pitDepth(X,Z);
+   p.setY(i,d?-d:Math.max(.004,snowSurface(X,Z)+powderAt(X,Z)));
+   const v=.64+.19*Math.sin(X*31+Z*17)+.13*Math.sin(d*37);
+   c.setXYZ(i,.32*v,.176*v,.082*v);
+  }
+  for(let j=0;j<16;j++)for(let i=0;i<16;i++){
+   const a=i+j*17;if(Math.min(p.getY(a),p.getY(a+1),p.getY(a+17),p.getY(a+18))<0)faces.push(a,a+17,a+1,a+1,a+17,a+18);
+  }
+  g.setIndex(faces);p.needsUpdate=c.needsUpdate=true;g.computeVertexNormals();g.computeBoundingSphere();
+ }
+}
+function dropRoof(a,f,t){
+ a.drop=t;a.rubble=f;
+ for(const part of a.parts){
+  const {g,cx,cz,start,end}=part,p=g.attributes.position;
+  if(!part.rest)part.rest=p.array.slice(start*3,end*3);
+  for(let i=start,j=0;i<end;i++,j+=3){
+   const X=part.rest[j],Y=part.rest[j+1],Z=part.rest[j+2];
+   const u=(X+cx-a.x)/a.w,v=(Z+cz-a.z)/a.depth;
+   const fall=t?clamp(t+t*(1-t)*1.8*(u*f.dx+v*f.dz),0,1):0;
+   const y=t?f.bottom+(Y-a.base)*.18+.08+.07*Math.sin(19*u+25*v):Y;
+   p.setY(i,Y+(y-Y)*fall);
+  }
+  p.needsUpdate=true;g.computeBoundingSphere();
+ }
+}
+function motionFX(now){
+ for(const a of fallList){
+  const f=a.rubble;if(!f||a.drop===1)continue;
+  const t=clamp((now-f.at)/1000,0,2);dropRoof(a,f,Math.min(1,4.905*t*t/(a.base-f.bottom)));
+  if(a.drop===1&&t<1.3)fieldBurst({p:[a.x,f.bottom+.36,a.z],dx:f.dx,dz:f.dz});
+ }
+ for(const [id,o] of shockFX){
+  const t=clamp((now-o.at)/650,0,1);o.m.scale.setScalar(o.r*(1-(1-t)**3));o.m.material.opacity=.48*(1-t);
+  if(t>=1){disposeField(o.m);shockFX.delete(id)}
+ }
+}
+function structureUpdate(f,now){
+ terrainUpdate(f);
+ if(f.falls&&f.damage){
+  for(const a of fallList)dropRoof(a,null,0);
+  fallList=[];
+  for(const h of f.falls){
+   const a=commonRoofs.concat(extraRoofs[0]).find(a=>Math.abs(a.x-h.x)+Math.abs(a.z-h.z)<.02);
+   if(a){a.rubble=h;a.drop=0;fallList.push(a)}
+  }
+  motionFX(now);
+ }
+ for(const w of f.waves||[]){
+  if(shockFX.has(w.id)||now-w.at>650)continue;
+  const T=THREE,m=new T.Mesh(new T.SphereGeometry(1,24,14),new T.MeshBasicMaterial({color:fieldColors[w.k],transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending}));
+  m.position.fromArray(w.p);fieldRoot.add(m);shockFX.set(w.id,{...w,m});
+ }
+}
+
 const grove=new Map(),fieldMeshes=new Map(),fieldMarks=[],fieldChips=[],fieldColors={b:0x218aff,r:0xff303b,p:0xaa46ff};
 let fieldGestures=true;
 let fieldRev=null,fieldDamage=[],fieldOn=false,fieldCast=null,fieldSeq=Date.now(),fieldBusy=0,fieldLock=0,fieldPose='',fieldSince=0,fieldFired='',fieldRoot,fieldHud,fieldStatus;
@@ -1932,6 +2032,7 @@ function poseField(c){
 }
 function fieldSetup(){
  const T=THREE;
+ soilTex=new T.DataTexture(soilMap,561,561,T.RedFormat);soilTex.minFilter=soilTex.magFilter=T.LinearFilter;soilTex.needsUpdate=true;soilUniform.value=soilTex;
  fieldRoot=new T.Group();scene.add(fieldRoot);
  fieldHud=document.createElement('div');fieldHud.hidden=true;
  fieldHud.style.cssText='position:absolute;z-index:28;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);padding:4px;background:#101627cc;border-radius:18px;white-space:nowrap;pointer-events:auto';
@@ -1976,14 +2077,24 @@ function scarWalls(hits){
  for(const chunk of commonChunks.concat(variantChunks[0])){
   const m=chunk.mesh;if(!m?.geometry?.attributes?.shardCenter)continue;
   if(chunk.intact){m.material.dispose();m.material=chunk.intact;chunk.intact=null}
-  const cuts=hits.filter(h=>!h.tree&&Math.abs(h.p[0]-chunk.x)<12&&Math.abs(h.p[2]-chunk.z)<12);
+  const cuts=hits.filter(h=>!h.tree&&Math.abs(h.p[0]-chunk.x)<11&&Math.abs(h.p[2]-chunk.z)<11);
   if(!cuts.length)continue;
   const base=chunk.intact=m.material,mat=m.material=base.clone();
   const holes=cuts.map(h=>new THREE.Vector4(...h.p,h.r));
-  mat.customProgramCacheKey=()=>base.customProgramCacheKey()+'-breach'+holes.length;
+  const posts=cuts.filter(h=>h.source&&Math.max(h.source[2],h.source[3])<.52&&!h.parts.length);
+  const shafts=posts.map(h=>new THREE.Vector4(h.source[0],h.source[1],Math.max(h.source[2],h.source[3])+.06,h.source[4]+.12));
+  mat.customProgramCacheKey=()=>base.customProgramCacheKey()+'-breach'+holes.length+'-'+shafts.length;
   mat.onBeforeCompile=shader=>{
    base.onBeforeCompile(shader);
    shader.uniforms.breaches={value:holes};
+   if(shafts.length){
+    shader.uniforms.shafts={value:shafts};
+    shader.fragmentShader='uniform vec4 shafts['+shafts.length+'];\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+     for(int j=0;j<${shafts.length};j++){
+      vec4 b=shafts[j];if(snowPoint.y>.055&&snowPoint.y<b.w&&all(lessThan(abs(snowPoint.xz-b.xy),vec2(b.z))))discard;
+     }
+     #include <opaque_fragment>`);
+   }
    shader.fragmentShader='uniform vec4 breaches['+holes.length+'];\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
     if(snowPoint.y>0.045){
      for(int i=0;i<${holes.length};i++){
@@ -2010,16 +2121,17 @@ function fieldBurst(h){
 }
 function receiveField(f){
  if(!f){fieldOn=false;fieldCast=null;fieldRev=null;for(const o of fieldMeshes.values())disposeField(o.m);fieldMeshes.clear();return}
- fieldOn=f.allow;
+ structureUpdate(f,Date.now()+clockOffset);fieldOn=f.allow;
  if(!fieldOn||fieldCast?.n===f.ack)fieldCast=null;
  const now=Date.now()+clockOffset;
  if(f.damage){
-  for(const t of fieldDamage)if(t.tree)bendGrove(t,0);
-  fieldDamage=f.damage;fieldRev=f.revision;
+  if(!f.start)for(const t of fieldDamage)if(t.tree)bendGrove(t,0);
+  damageBase=f.damageBase;
+  fieldDamage=f.start?fieldDamage.slice(0,f.start).concat(f.damage):f.damage;fieldRev=f.revision;
   if(currentVariant===0)solids=fieldSolids();
   scarWalls(fieldDamage);
   if(!fieldDamage.length){for(const c of fieldChips)disposeField(c.m);fieldChips.length=0}
-  for(const t of fieldDamage){
+  for(const t of f.damage){
    if(now-t.at<1000&&!fieldMarks.includes(t.at+':'+t.root)){fieldBurst(t);fieldMarks.push(t.at+':'+t.root)}
    if(t.tree){t.done=now-t.at>1350;if(t.done)bendGrove(t,1)}
   }
@@ -2038,6 +2150,12 @@ function receiveField(f){
     const ring=new T.Mesh(new T.TorusGeometry(1.14+i*.19,.027,5,48,4.7),new T.MeshBasicMaterial({color}));
     ring.rotation.set(i*1.1,.6*i,i);m.add(ring);
    }
+   if(a.k==='b'||a.k==='p'){
+    const arr=[];
+    for(let j=0;j<90;j++){const a=j*2.4,r=.7+(j%17)*.16;arr.push(Math.cos(a)*r,Math.sin(a)*r,Math.sin(j*2.85)*r*.5)}
+    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(arr,3));
+    m.add(new T.Points(g,new T.PointsMaterial({size:.048,color,transparent:true,opacity:.74,depthWrite:false})));
+   }
    m.scale.setScalar(a.k==='b'?.52:a.k==='p'?.61:.26);m.position.fromArray(a.p);fieldRoot.add(m);
    o={m,k:a.k};fieldMeshes.set(a.id,o);
   }
@@ -2050,6 +2168,7 @@ function fieldFrame(dt){
  const active=currentVariant===0&&!transitioning&&sv.entered;
  fieldRoot.visible=active;fieldHud.hidden=!active||!fieldOn||!readyMode()||!$('modeChoice').hidden||!!xrRig;
  if(!active)return;
+ motionFX(Date.now()+clockOffset);
  const now=performance.now();
  if(fieldOn){
   const hand=fieldGestures&&sv.cam&&(wrists.right?'right':wrists.left?'left':null);
@@ -2070,7 +2189,14 @@ function fieldFrame(dt){
  for(let i=fieldChips.length-1;i>=0;i--){
   const c=fieldChips[i],p=c.m.position;
   if((c.life-=dt)<0){disposeField(c.m);fieldChips.splice(i,1);continue}
-  if(c.rest)continue;
+  if(c.rest){
+   if(!Array.from(fieldMeshes.values()).some(o=>o.k==='b'&&o.m.position.distanceToSquared(p)<30))continue;
+   c.rest=false;
+  }
+  for(const o of fieldMeshes.values())if(o.k==='b'){
+   const d=o.m.position.clone().sub(p),l=d.length();
+   if(l<5.8&&l>.05){c.v.addScaledVector(d,dt*46/l);c.v.multiplyScalar(Math.exp(-dt*2))}
+  }
   c.v.y-=12*dt;p.addScaledVector(c.v,dt);c.m.rotation.x+=dt*7;c.m.rotation.z+=dt*4;
   const floor=floorHeight(p.x,p.z)+.055;if(p.y<floor){p.y=floor;c.rest=true}
  }
@@ -2344,13 +2470,13 @@ for(const x of [-3.7,0,3.7]){
  box(x,3.67,-14.62,.40,.075,.27,'70543e');box(x,3.18,-14.62,.36,.075,.25,'70543e');
 }
 // Roof with a curved pitch and rows of tile seams.
-function roof(x,z,w,depth,base,rise,col){roofSurfaces.push({x,z,w,depth,base,rise});let m=14;function pt(side,t,xx){return [x+xx,base+rise*Math.pow(1-t,1.45)+.18*Math.pow(t,9)+.22*Math.pow(Math.abs(xx)/(w/2),8),z+side*t*depth/2];}
+function roof(x,z,w,depth,base,rise,col){const roofPart={x,z,w,depth,base,rise,start:data.length,parts:[]};roofSurfaces.push(roofPart);(data.trees??=[]).push(roofPart);let m=14;function pt(side,t,xx){return [x+xx,base+rise*Math.pow(1-t,1.45)+.18*Math.pow(t,9)+.22*Math.pow(Math.abs(xx)/(w/2),8),z+side*t*depth/2];}
  for(const s of [-1,1]){for(let i=0;i<m;i++){let a=i/m,b=(i+1)/m;for(let j=0;j<16;j++){let l=-w/2+w*j/16,r=-w/2+w*(j+1)/16;const A=pt(s,a,l),B=pt(s,a,r),C=pt(s,b,r),E=pt(s,b,l);quad(A,B,C,E,scale(color(col),rng(.91,1.06)),norm([0,1,s*.6]));} }
   for(let j=0;j<=Math.round(w/.34);j++){let xx=-w/2+w*j/Math.round(w/.34);for(let i=0;i<8;i++){let a=pt(s,i/8,xx),b=pt(s,(i+1)/8,xx);a[1]+=.035;b[1]+=.035;tube(a,b,.046,.047,'555b57',5);}}
   for(let i=0;i<24;i++){let a=pt(s,1,-w/2+w*i/24),b=pt(s,1,-w/2+w*(i+1)/24);tube(a,b,.105,.105,'343d39',6);}
  }
  for(const side of [-1,1]){let xx=side*w/2;for(const s of [-1,1])for(let i=0;i<12;i++){let a=pt(s,i/12,xx),b=pt(s,(i+1)/12,xx);quad(a,b,[b[0],base-.10,b[2]],[a[0],base-.10,a[2]],'684c37',[side,0,0]);tube(a,b,.095,.095,'333b36',6);}}
- tube([x-w/2-.12,base+rise+.13,z],[x+w/2+.12,base+rise+.13,z],.15,.15,'333e39',9);box(x,base+rise+.08,z,w+.35,.13,.36,'555d55');}
+ tube([x-w/2-.12,base+rise+.13,z],[x+w/2+.12,base+rise+.13,z],.15,.15,'333e39',9);box(x,base+rise+.08,z,w+.35,.13,.36,'555d55');roofPart.end=data.length;}
 roof(0,-12.25,12.95,9.54,4.12,2.91,'4b5651');
 // Deep eaves, exposed rafters, small gabled entrance canopy.
 for(let x=-5.3;x<5.4;x+=.40)box(x,4.00,-8.2,.11,.16,1.19,'614633');
@@ -3104,7 +3230,7 @@ function surfaceHeight(x,z,limit=Infinity){
  let y=floorHeight(x,z);
  for(const b of solids){if(Math.abs(x-b.x)<=b.hx&&Math.abs(z-b.z)<=b.hz&&b.top<=limit)y=Math.max(y,b.top);}
  for(const a of roofSurfaces){
-  const h=canopy(a,x,z);if(h<=limit)y=Math.max(y,h);
+  const h=canopy(a,x,z);if(h<=limit||a.drop===1&&Number.isFinite(h))y=Math.max(y,h);
  }
  if(currentVariant===0)for(const [gx,gz] of gateSites){
   const dx=Math.abs(x-gx),dz=Math.abs(z-gz),h=gateTop(dx);
@@ -3122,6 +3248,7 @@ function returnToSolid(){
 function walkAxis(dx,dz){
  const x=pos[0]+dx,z=pos[2]+dz,foot=pos[1]-EYE_HEIGHT;
  const support=surfaceHeight(x,z,foot+(grounded?.32:.02)),nextFoot=grounded&&support>foot&&support-foot<=.32?support:foot;
+ if(currentVariant===0&&pitDepth(pos[0],pos[2])&&floorHeight(x,z)>foot+.33)return;
  if(!free(x,z,nextFoot)||overhead(x,nextFoot+.88,z,.86))return;
  pos[0]=x;pos[2]=z;
  if(grounded&&Math.abs(support-foot)<=.32)pos[1]=support+EYE_HEIGHT;
@@ -3185,6 +3312,7 @@ function updateHealthHud(){
 
 function applyGravity(dt){
  let foot=pos[1]-EYE_HEIGHT,support=surfaceHeight(pos[0],pos[2],foot+.025);
+ if(currentVariant===0&&!noclip&&foot<support-.03&&(support===floorHeight(pos[0],pos[2])||fallList.some(a=>a.drop===1&&Number.isFinite(canopy(a,pos[0],pos[2]))))){pos[1]=support+EYE_HEIGHT;grounded=true;verticalVelocity=0;return}
  if(grounded&&(Math.abs(foot-support)<=.32||currentVariant===0&&snowMetres>0&&foot<support&&support===floorHeight(pos[0],pos[2]))){pos[1]=support+EYE_HEIGHT;verticalVelocity=0;}
  else{grounded=false;verticalVelocity=Math.max(-22,verticalVelocity-9.81*dt);const next=foot+verticalVelocity*dt;
   if(verticalVelocity>0&&overhead(pos[0],next+EYE_HEIGHT,pos[2],.16)){verticalVelocity=0;}
@@ -7489,7 +7617,7 @@ async function networkLoop(){
  let delay=260;const authEpoch=accountEpoch;
  try{
   const sentOp=snowOp,sentScoop=scoopRequest,sentBall=nextBall,h=heading(),sent=Date.now(),epoch=codeEpoch,seatRequest=localSeat,seatVersion=seatEpoch,feedRequest=feedNonce,sentToken=token,rev=worldState.revision;
-  const r=await post('/api/presence-v2',{entry:worldEntry,cast:fieldCast,impactRev:fieldRev,after:afterEvent,ball:sentBall,snowOp:sentOp,curls:fingerData,turns:local.turns,launch,wrists,scoop:sentScoop,snowHand:packed?grabbing:null,svLip:Math.round(sv.mic*20)/20,svPose:sv.pose,svGrip:sv.hold,token,pos:pos.slice(),yaw:h.yaw,pitch:h.pitch,walking:walking&&!editing&&!settingsOpen,fly:noclip,avatar:config,variant:currentVariant,travelRevision:rev,portal:portalRequest(),floorNoclip:floorRequest(),running,life,viewMode,seat:seatRequest,feed:feedRequest,feedYaw,rocketAutoPaused:editing||fortuneOpen||questBagOpen||transitioning||!!floorFallState,rapidPaused:document.hidden||editing||settingsOpen||fortuneOpen||questBagOpen||transitioning||timeAffected()||deadUntil>Date.now()+clockOffset});
+  const r=await post('/api/presence-v2',{entry:worldEntry,cast:fieldCast,impactRev:fieldRev,damageBase,damageN:fieldDamage.length,landBase:soilBase,landN:soilN,after:afterEvent,ball:sentBall,snowOp:sentOp,curls:fingerData,turns:local.turns,launch,wrists,scoop:sentScoop,snowHand:packed?grabbing:null,svLip:Math.round(sv.mic*20)/20,svPose:sv.pose,svGrip:sv.hold,token,pos:pos.slice(),yaw:h.yaw,pitch:h.pitch,walking:walking&&!editing&&!settingsOpen,fly:noclip,avatar:config,variant:currentVariant,travelRevision:rev,portal:portalRequest(),floorNoclip:floorRequest(),running,life,viewMode,seat:seatRequest,feed:feedRequest,feedYaw,rocketAutoPaused:editing||fortuneOpen||questBagOpen||transitioning||!!floorFallState,rapidPaused:document.hidden||editing||settingsOpen||fortuneOpen||questBagOpen||transitioning||timeAffected()||deadUntil>Date.now()+clockOffset});
   if(authEpoch!==accountEpoch)return;
    if(typeof r.token!=='string'||!Array.isArray(r.players)||!validWorld(r.world))throw Error('invalid response');
   if(r.token!==sentToken){resetCombatState();resetTimeState();lastArrivalKey='';lastWorldKey='';latestServerTime=0;voiceClearLinks();life=0;rocketStamp=0;superGuardLocal=false;rocketNormalLocal=false;superAttackLocal=null;rapidOn=false;rapidPending=false;rapidStamp=0;rocketSlotsLocal=[];rocketStartsLocal=[];rocketAutoLocal=false;rocketAutoVisible=false;rocketOrbitLocal=30;rocketVolleyLocal=8;rocketVolleyConfiguredLocal=false;rocketRefillLocal='normal';abilityStamp=0;invincibleLocal=false;speedMultiplier=1;setMiniMap(false);setTeleport(false);setFly(false);setSecretMenu(false);}

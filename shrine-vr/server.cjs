@@ -1079,7 +1079,8 @@ const outdoorRects=new Map([[0,[[-2.35,8.5,0.33,0.33,4.65],[2.35,8.5,0.33,0.33,4
 const FUSUMA={x:0,z:-12.813,hx:2.95,hz:.075,bottom:1.105,top:3.86};
 let fusumaClosed=false;
 
-function rocketGround(x,z,v){
+function rocketGround(x,z,v){return v===0?winter.floor(x,z):0}
+function shrineBed(x,z,v){
  if(v!==0)return 0;
 
  if(Math.abs(x-25)<=10.35&&Math.abs(z-19)<=1.30)return .12+.91*Math.sin(Math.PI*Math.max(0,Math.min(1,(x-14.65)/20.7)));
@@ -2347,7 +2348,7 @@ function panelControl(q,s,now){
   if(!r.body?.affected)return '討伐中の状態・数値・対象を確認してください';
  }else return '未対応の操作です';
 }
-const winter=require('./winter.cjs').festival(accountStore,sessionsV2,reply,applyAdminAbility,queueProfile,inspectPlayer,panelControl,rocketGround,outdoorRects.get(0));
+const winter=require('./winter.cjs').festival(accountStore,sessionsV2,reply,applyAdminAbility,queueProfile,inspectPlayer,panelControl,shrineBed,outdoorRects.get(0));
 const server=http.createServer((req,res)=>{
  const route=(req.url||'/').split('?')[0];
  if(req.method==='GET'&&(route==='/'||route==='/index.html')){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});const stream=fs.createReadStream(PAGE);stream.on('error',()=>res.destroy());stream.pipe(res);return;}

@@ -1,6 +1,6 @@
 'use strict';
 // Positions and radii in metres. Integrate once per room, never once per player.
-module.exports=function snowPlay(ground,rects,online){
+module.exports=function snowPlay(ground,rects,online,impact){
  const balls=[],trails=new Map(),max=120;
  let serial=0,tick=0,dirty=false,depth=0,worldFight=true;
  const length=Math.hypot,limit=(v,a,b)=>Math.min(b,Math.max(a,v));
@@ -17,6 +17,7 @@ module.exports=function snowPlay(ground,rects,online){
  function overhead(b,h){
   if(b.y+h<2)return;
   for(const [x,z,w,d,base,rise] of roofs){
+   if(impact?.falls.some(f=>f.x===x&&Math.abs(f.z-z)<.01))continue;
    const u=Math.abs(b.x-x)*2/w,t=Math.abs(b.z-z)*2/d;
    if(u>1||t>1)continue;
    const top=base+rise*(1-t)**1.45+.18*t**9+.22*u**8+.085;
@@ -34,6 +35,7 @@ module.exports=function snowPlay(ground,rects,online){
  }
  function level(x,z){
   const y=ground(x,z,0);
+  if(impact){const surface=impact.floor(x,z);if(surface!==y)return surface}
   if(Math.abs(x)<9&&z< -10&&z> -22)return y;
   return (y||(Math.abs(x)<2.35&&z>=-7?.075:-.02))+depth;
  }
