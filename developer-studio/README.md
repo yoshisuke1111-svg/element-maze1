@@ -1,12 +1,17 @@
 # 神社VR 開発室
-Render の独立 Web Service。Node 22 以上、依存パッケージなし。
-- Deploy branch: shrine-dev-studio
-- Read only: main
-- Edit: shrine-dev-sandbox の shrine-vr/dev-test/ のみ（本番に反映されない）
-- Build: node --check developer-studio/server.cjs && node developer-studio/test.cjs
-- Start: node developer-studio/server.cjs
-- Health: /healthz
-- 設定: Renderのこのサービスだけに STUDIO_PASSWORD（12文字以上の固有パスワード）、GITHUB_TOKEN（対象リポジトリのみ Contents: Read and write の fine-grained PAT）を設定。秘密値はGitHubやチャットに貼らない。
-- GitHubのAPIトークンはサーバー側だけで使用。ログインは期限つきセッションとCSRF対策。パスワードは共有しない。
-- 各更新は単一Gitコミット。ブランチ更新は非強制。JavaScript・JSON・HTML内の対応スクリプトのみ構文検証し、実行しない。
-- 既存機能は未分割。テストフォルダの追加コードはゲームに自動ロードされない。実ゲームへの反映は別段階で明示的に設計・承認する。
+
+Render の独立した Node 22 以上のサービス。配信ブランチは shrine-dev-studio、作業ディレクトリは developer-studio。ビルドは node --check server.cjs && node --check app.js && node test.cjs、起動は node server.cjs、監視は /healthz。
+
+## ログイン
+
+専用の環境変数を両方とも設定していない場合は GitHub の所有者本人の fine-grained token を使用。element-maze1 だけを選び、Contents の読み書きを許可する。トークンは HTTPS で開発室に送り、GitHub の本人確認とリポジトリ操作に使用。ログアウト、サービスの再起動、最長1時間でセッションを破棄する。値はチャット・コード・ログに残さない。
+
+固定パスワード方式にする場合、開発室の Render サービスだけに STUDIO_PASSWORD（12文字以上）と GITHUB_TOKEN を両方設定する。パスワード方式のセッションは8時間。片方だけの設定時はログイン不可。
+
+## 更新
+
+練習は「テスト環境」から「記入例」を押す。shrine-dev-sandbox の shrine-vr/dev-test/ だけが対象。「本番」は main の shrine-vr/ が対象。ファイルを選び、コードの必要な範囲を選択して「AI用の依頼文をコピー」。回答を貼り付けて「変更を確認・テスト」を押す。
+
+対象の文字列は一意に一致する必要がある。前後に追加する際の改行はコードに含める。差分表示の行番号は操作直前の位置。任意の「確認」は最後のファイルの部分文字列を照合する。JavaScript、JSON、HTML内の対応スクリプトを検査する。実行や画面の動作確認は含まない。更新したコードは本番サービスの権限で動くため、差分を必ず確認する。新規コードの読み込みは呼び出し側にも追記する。
+
+確認の有効期間は15分。同時更新は停止する。公開後の自動デプロイ完了は Render で確認する。「直前の更新を戻す」はこの修正データ経由の直近コミットを対象に、新規追加も含めて逆の変更を作る。変更内容を再確認して公開すると新しいコミットになる。各ファイルの履歴からも復元可能。

@@ -1,7 +1,19 @@
 <!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>神社VR 開発室</title><link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script></head><body>
 <header><div><span class="brand">神社VR</span><h1>開発室</h1></div><button id="logout" hidden>ログアウト</button></header>
-<main><section id="login" class="login"><h2>開発者ログイン</h2><p id="setup" hidden>初期設定が必要です。Renderの環境変数に認証情報を登録してください。</p><form id="loginForm"><label>パスワード<input type="password" name="password" required autocomplete="current-password"></label><button class="primary">ログイン</button></form></section>
-<section id="studio" hidden><div class="top"><div class="mode"><button id="sandbox" class="selected">テスト環境</button><button id="live">本番（閲覧のみ）</button></div><button id="reload">再読み込み</button></div><p class="notice" id="notice"></p><div class="layout"><aside><div class="sectionhead"><h2>ファイル</h2><button id="add">＋ 追加</button></div><input id="search" placeholder="ファイル・機能名で検索" aria-label="検索"><div id="tree"></div><button id="deletedHistory">削除済みファイルの履歴</button></aside>
+<main><section id="login" class="login"><h2>開発者ログイン</h2><p id="setup" hidden>初期設定が必要です。Renderの環境変数に認証情報を登録してください。</p><div id="patInfo" hidden><p>GitHubの所有者専用です。<a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">専用トークンを作成</a></p><p>対象は「Only select repositories」で element-maze1 だけを選び、権限は「Contents」を「Read and write」にしてください。</p><p class="muted">トークンは開発室のサーバーのメモリで最長1時間使用します。チャットや修正データには貼らないでください。</p></div><form id="loginForm"><label><span id="credential">パスワード</span><input type="password" name="password" required autocomplete="current-password"></label><button class="primary">ログイン</button></form></section>
+<section id="studio" hidden><div class="top"><div class="mode"><button id="sandbox" class="selected">テスト環境</button><button id="live">本番</button></div><div class="mode"><button id="undo">直前の更新を戻す</button><button id="reload">再読み込み</button></div></div><p class="notice" id="notice"></p><section class="work">
+<div class="sectionhead"><h2>修正データ</h2><span id="target"></span></div>
+<p class="muted" id="usage"></p>
+<textarea id="patch" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="ここに修正データを丸ごと貼り付け" aria-label="修正データ"></textarea>
+<div class="actions"><button class="primary" id="inspect">変更を確認・テスト</button><button id="example">記入例</button><button id="promptCopy">AI用の依頼文をコピー</button></div>
+<details><summary>使い方と書式</summary>
+<p>「本番」を選んでゲームのコードを開き、必要な部分と依頼文をAIに渡します。返ってきた修正データを貼り付け、差分を確認してから公開します。</p>
+<p>検索する文字列は改行と空白も含めて1か所だけ一致する必要があります。範囲を指定するときは開始と終了の文字列も入れ替わります。操作は上から順に実行します。</p>
+<pre id="instructions"></pre>
+<p>テスト環境は練習用です。本番を選んでも「変更を確認・テスト」では書き込みません。構文と指定文字列を検査し、貼り付けたコードは実行しません。公開前に内容を読み、パスワードやトークンを含めないでください。</p></details>
+<p id="progress" role="status"></p><div id="review" hidden><div id="diff"></div><div class="actions"><button id="publish" class="primary"></button><button id="discard">確認を閉じる</button></div></div>
+</section>
+<div class="layout"><aside><div class="sectionhead"><h2>ファイル</h2><button id="add">＋ 追加</button></div><input id="search" placeholder="ファイル・機能名で検索" aria-label="検索"><div id="tree"></div><button id="deletedHistory">削除済みファイルの履歴</button></aside>
 <article><div class="sectionhead"><div><h2 id="title">ファイルを選択</h2><p class="muted" id="filepath"></p></div><button id="copy" disabled>コピー</button></div>
 <div id="editArea" hidden><label>コード<textarea id="code" spellcheck="false" autocorrect="off" autocapitalize="off"></textarea></label><div class="actions"><button id="replace" class="primary">入れ替えを予約</button><button id="del" class="danger">削除を予約</button><label class="fileButton">ファイルから読み込む<input id="upload" type="file" hidden></label></div><div id="history"><h3>更新履歴・復元</h3><div id="versions"></div></div></div></article></div>
 <section class="queue"><div class="sectionhead"><h2>更新予定 <span id="count">0</span> 件</h2><button id="clear">取り消し</button></div><div id="pending"></div><label>変更メモ（任意）<input id="message" placeholder="例：刀の動作テスト"></label><button id="apply" class="primary" disabled>まとめて更新</button><p class="muted">一括更新は1つのGitコミットに保存します。構文検証はJavaScript・JSON・HTML内の対応スクリプトが対象です。</p></section></section>
