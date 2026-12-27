@@ -11,9 +11,10 @@ module.exports=function impact(rects,online,ground,hurt=()=>{},portals=[]){
  rects.push(...portalParts);original.push(...portalParts);
  const specs=[[0,-14.208,23.9575,14.787,4.12,2.91],[0,-9.155,13.32,6.1225,3.88,1.26],[-12.55,-10.9,5.15,5.65,3.05,.98],[12.55,-10.9,5.15,5.65,3.05,.98],[-8.35,-.15,4.35,4.2,3.1,1.03],[9.3,-5.4,3.85,1.1,2.3,.43],[-35,-34,6.3,5.3,3.13,1.48],[-28,26.55,6.5,5.45,3.08,1.15],[6.3,-3,4.42,2.98,2.89,.93],[-44,-19.5,7.4,5.4,3.22,1.4]];
  const supports=specs.map(([x,z,w,d,h],i)=>original.filter(b=>Math.abs(b.x-x)<w/2&&Math.abs(b.z-z)<d/2&&b.top>=h-.24&&b.top<h+.65&&Math.min(b.hx,b.hz)<.6&&(i!==0?i!==1||b.z> -11:b.z< -11)));
+ const patches=new Map(),tile=(x,z)=>Math.floor(x/4)*512+Math.floor(z/4);
  function depth(x,z){
   let v=0;
-  for(const [a,b,r,h] of digs){
+  for(const [a,b,r,h] of patches.get(tile(x,z))||[]){
    const k=1-((x-a)**2+(z-b)**2)/(r*r);
    if(k>0)v=Math.max(v,h*k*k);
   }
@@ -33,6 +34,10 @@ module.exports=function impact(rects,online,ground,hurt=()=>{},portals=[]){
   const old=depth(x,z);
   if(old>=h-.02)return;
   digs.push([x,z,r,h].map(v=>Math.round(v*100)/100));landRev++;
+  const patch=digs.at(-1),[cx,cz,rad]=patch;
+  for(let i=Math.floor((cx-rad)/4);i<=Math.floor((cx+rad)/4);i++)for(let j=Math.floor((cz-rad)/4);j<=Math.floor((cz+rad)/4);j++){
+   const k=i*512+j;if(!patches.has(k))patches.set(k,[]);patches.get(k).push(patch)
+  }
   for(let i=0;i<4;i++){const a=i*2.4;rigid.spawn([x+Math.cos(a)*r*.4,-.08,z+Math.sin(a)*r*.4],[.22,.17,.25],2,[Math.cos(a),0,Math.sin(a)],h*1.5)}
  }
  function checkRoofs(now){
@@ -83,7 +88,7 @@ module.exports=function impact(rects,online,ground,hurt=()=>{},portals=[]){
   if(a.p[1]<1.8)dig(a.p,2.65,Math.min(1.55,1.65-.49*a.p[1]));
  }
  function repair(now=0){if(now){if(!restoring)restoring=now+1650;shots.length=0;return;}
-  restoring=0;rigid.clear();brokenPortals.clear();
+  restoring=0;rigid.clear();patches.clear();brokenPortals.clear();
   rects.splice(0,rects.length,...original);digs.length=falls.length=waves.length=0;landRev++;damage.length=events.length=shots.length=0;revision++;
  }
  function split(b,p,r,dir,now,energy){
@@ -177,10 +182,10 @@ module.exports=function impact(rects,online,ground,hurt=()=>{},portals=[]){
   const prev=revision,terrain=landRev;
   let t=Math.max(tick||now,now-2400);
   while(!restoring&&t<now&&(shots.length||rigid.bodies.some(b=>!b.sleep))){const step=Math.min(12,now-t);t+=step;
-   if(t>now-260)rigid.step(step/1000,t,online.values());
+   if(t>now-500&&rigid.bodies.length)rigid.step(step/1000,t,online.values());
    for(let i=shots.length-1;i>=0;i--)if(!advance(shots[i],step/1000,t))shots.splice(i,1);
   }tick=now;
-  if(prev!==revision||terrain!==landRev)checkRoofs(now);
+  if(prev!==revision||terrain!==landRev){checkRoofs(now);rigid.invalidate()}
   const allow=grants.has(p.accountId),a=s.cast;
   if(a&&Number.isSafeInteger(a.n)&&a.n>(p.castN||0)){
    p.castN=a.n;
@@ -200,7 +205,17 @@ module.exports=function impact(rects,online,ground,hurt=()=>{},portals=[]){
   }
   const from=s.landBase===landRev-digs.length&&Number.isInteger(s.landN)&&s.landN>=0&&s.landN<=digs.length?s.landN:0;
   const start=Number.isInteger(s.damageN)&&s.damageN>0&&s.damageN<=damage.length&&s.damageBase===revision-damage.length-falls.length?s.damageN:0;
-  return {repairAt:restoring,portals:[...brokenPortals],rubble:rigid.snapshot(restoring,p.pos),damageBase:revision-damage.length-falls.length,start,landBase:landRev-digs.length,from,digs:digs.slice(from),falls,waves:waves.filter(w=>now-w.at<950),allow,ack:p.castN,revision,damage:s.impactRev===revision?undefined:damage.slice(start),shots:shots.filter(a=>a.end>now).map(({id,k,p,d,end})=>({id,k,p,d,end}))};
+  const rows=rigid.snapshot(restoring,p.pos);
+  const delta=!!p.debrisCache&&s.debrisAck===p.debrisSeq;
+  const next=new Map(),rubble=[],removed=[];
+  for(const row of rows){
+   const old=delta&&p.debrisCache.get(row[0]);
+   if(!old||old.length!==row.length||row.some((x,i)=>x!==old[i]))rubble.push(row);
+   next.set(row[0],row)
+  }
+  if(delta)for(const id of p.debrisCache.keys())if(!next.has(id))removed.push(id);
+  p.debrisCache=next;p.debrisSeq=(p.debrisSeq||0)+1;
+  return {repairAt:restoring,portals:[...brokenPortals],rubble,removed,delta,debrisSeq:p.debrisSeq,damageBase:revision-damage.length-falls.length,start,landBase:landRev-digs.length,from,digs:digs.slice(from),falls,waves:waves.filter(w=>now-w.at<950),allow,ack:p.castN,revision,damage:s.impactRev===revision?undefined:damage.slice(start),shots:shots.filter(a=>a.end>now).map(({id,k,p,d,end})=>({id,k,p,d,end}))};
  }
  return {sync,repair,grants,depth,falls,floor,portalBroken:id=>brokenPortals.has(id),rigid};
 };

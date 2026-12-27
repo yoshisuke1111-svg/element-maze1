@@ -17,3 +17,23 @@ play.sync(p,{snowOp:{n:1,kind:'throw'},ball:[0,0,-1]},4000,weather);
 const s=play.sync(p,{},4500,weather);
 assert(s.spots.length===1);assert.equal(s.balls.length,0);
 console.log('PASS: damage, portal destruction, shared debris, reverse repair, sticky snowball');
+{
+ const rigid=require('./rigid.cjs'),sim=rigid(()=>0,[]);
+ const wood=sim.spawn([0,1,0],[.3,.3,.3],0),stone=sim.spawn([.22,1,0],[.3,.3,.3],1);
+ wood.v=[4,0,0];stone.v=[0,0,0];sim.step(.01,0,[]);
+ assert(Math.abs(stone.v[0]-wood.v[0]-4*.13)<1e-6);
+ assert(Math.abs(wood.v[0]/wood.inv+stone.v[0]/stone.inv-4/wood.inv)<1e-6);
+ for(let i=1;i<500;i++)sim.step(.012,i*12,[]);
+ assert(wood.sleep&&stone.sleep);
+ sim.impulse(wood.p.map(x=>x-.1),1,4);assert(!wood.sleep);
+ const wall={x:0,z:0,hx:.1,hz:4,top:3},w=rigid(()=>0,[wall]);
+ const piece=w.spawn([-.26,1,0],[.3,.3,.3],0);piece.v=[4,0,2];w.step(.012,0,[]);
+ assert(piece.v[0]<0&&piece.v[2]>=0);
+ const game=impact([],new Map(),()=>0);
+ game.rigid.spawn([0,2,0],[.3,.3,.3],1);
+ const first=game.sync(p,{},5000),next=game.sync(p,{debrisAck:first.debrisSeq},5000);
+ assert(next.delta);assert.equal(next.rubble.length,0);
+ const lost=game.sync(p,{debrisAck:first.debrisSeq},5000);assert(!lost.delta&&lost.rubble.length===1);
+ game.repair();assert.deepEqual(game.sync(p,{debrisAck:lost.debrisSeq},5000).removed,[1]);
+ console.log('PASS: material collision, momentum, friction, sleep, wake, sync recovery and deletion');
+}

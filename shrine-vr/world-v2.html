@@ -2158,18 +2158,41 @@ function fieldBurst(h){
   fieldRoot.add(m);fieldChips.push({m,v:new T.Vector3(h.dx*4+Math.random()*5-2.5,1+Math.random()*5,h.dz*4+Math.random()*5-2.5),life:7+Math.random()*5});
  }
 }
-function rebuildRubble(rows,at){
- restoreFieldAt=at||0;
- const T=THREE,seen=new Set();
- for(const row of rows||[]){const [id,x,y,z,rx,ry,rz,sx,sy,sz,kind,hx,hy,hz]=row;seen.add(id);let o=debrisMaps.get(id);
-  if(!o){const m=new T.Mesh(new T.DodecahedronGeometry(1,0),new T.MeshLambertMaterial({color:[0x856145,0x88827a,0x75563b][kind],flatShading:true}));m.scale.set(sx*.65,sy*.65,sz*.65);m.position.set(x,y,z);fieldRoot.add(m);o={m,to:new T.Vector3(x,y,z)};debrisMaps.set(id,o)}
+let debrisAck=null,rubbleBatch,rubblePose,rubbleTint;
+function rebuildRubble(f){
+ restoreFieldAt=f.repairAt||0;debrisAck=f.debrisSeq??null;
+ if(!f.delta)debrisMaps.clear();
+ for(const id of f.removed||[])debrisMaps.delete(id);
+ const T=THREE;
+ for(const [id,x,y,z,rx,ry,rz,sx,sy,sz,kind,hx,hy,hz] of f.rubble||[]){
+  let o=debrisMaps.get(id);
+  if(!o){o={p:new T.Vector3(x,y,z),to:new T.Vector3(),size:new T.Vector3(sx*.65,sy*.65,sz*.65),kind};debrisMaps.set(id,o)}
   o.to.set(x,y,z);o.rot=[rx,ry,rz];o.home=Number.isFinite(hx)?new T.Vector3(hx,hy,hz):null;
  }
- for(const [id,o] of debrisMaps)if(!seen.has(id)){disposeField(o.m);debrisMaps.delete(id)}
+}
+function drawRubble(dt,t){
+ const T=THREE;
+ if(!debrisMaps.size){if(rubbleBatch)rubbleBatch.count=0;return}
+ if(!rubbleBatch){
+  rubbleBatch=new T.InstancedMesh(new T.DodecahedronGeometry(1,0),new T.MeshLambertMaterial({flatShading:true}),360);
+  rubbleBatch.frustumCulled=false;rubbleBatch.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  fieldRoot.add(rubbleBatch);rubblePose=new T.Object3D();rubbleTint=[0x856145,0x88827a,0x75563b].map(c=>new T.Color(c));
+ }
+ let count=0;
+ const range=quality==='low'?24:42,alpha=1-Math.exp(-dt*19);
+ for(const o of debrisMaps.values()){
+  if(o.to.distanceToSquared(camera.position)>range*range)continue;
+  const m=rubblePose;m.position.copy(o.to);if(o.home)m.position.lerp(o.home,t*t);
+  o.p.lerp(m.position,alpha);m.position.copy(o.p);m.scale.copy(o.size);
+  m.rotation.set(o.rot[0]*(1-t),o.rot[1]*(1-t),o.rot[2]*(1-t));m.updateMatrix();
+  rubbleBatch.setMatrixAt(count,m.matrix);rubbleBatch.setColorAt(count++,rubbleTint[o.kind]);
+ }
+ rubbleBatch.count=count;
+ if(count){rubbleBatch.instanceMatrix.needsUpdate=true;rubbleBatch.instanceColor.needsUpdate=true}
 }
 function receiveField(f){
- if(!f){selfCoat=0;fieldOn=false;fieldCast=null;fieldRev=null;for(const o of fieldMeshes.values())disposeField(o.m);fieldMeshes.clear();return}
- rebuildRubble(f.rubble,f.repairAt);
+ if(!f){debrisAck=null;debrisMaps.clear();selfCoat=0;fieldOn=false;fieldCast=null;fieldRev=null;for(const o of fieldMeshes.values())disposeField(o.m);fieldMeshes.clear();return}
+ rebuildRubble(f);
  brokenPortals.clear();for(const id of f.portals||[])brokenPortals.add(id);
  structureUpdate(f,Date.now()+clockOffset);fieldOn=f.allow;
  if(!fieldOn||fieldCast?.n===f.ack)fieldCast=null;
@@ -2220,11 +2243,7 @@ function fieldFrame(dt){
  if(!active)return;
  motionFX(Date.now()+clockOffset);
  const repairT=restoreFieldAt?clamp(1-(restoreFieldAt-Date.now()-clockOffset)/1650,0,1):0;
- for(const o of debrisMaps.values()){
-  const target=o.home?o.to.clone().lerp(o.home,repairT*repairT):o.to;
-  o.m.visible=target.distanceToSquared(camera.position)<42*42;
-  o.m.position.lerp(target,1-Math.exp(-dt*19));o.m.rotation.set(...o.rot.map(x=>x*(1-repairT)));
- }
+ drawRubble(dt,repairT);
  for(const m of worldRoot.children)if(m.name.startsWith('Map entrance / ')){const gone=brokenPortals.has(m.name.slice(15));m.scale.y=gone?Math.max(.02,repairT):1;}
  const now=performance.now();
  if(fieldOn){
@@ -7674,7 +7693,7 @@ async function networkLoop(){
  let delay=260;const authEpoch=accountEpoch;
  try{
   const sentOp=snowOp,sentScoop=scoopRequest,sentBall=nextBall,h=heading(),sent=Date.now(),epoch=codeEpoch,seatRequest=localSeat,seatVersion=seatEpoch,feedRequest=feedNonce,sentToken=token,rev=worldState.revision;
-  const r=await post('/api/presence-v2',{entry:worldEntry,cast:fieldCast,impactRev:fieldRev,damageBase,damageN:fieldDamage.length,landBase:soilBase,landN:soilN,after:afterEvent,ball:sentBall,snowOp:sentOp,curls:fingerData,turns:local.turns,launch,wrists,scoop:sentScoop,snowHand:packed?grabbing:null,svLip:Math.round(sv.mic*20)/20,svPose:sv.pose,svGrip:sv.hold,token,pos:pos.slice(),yaw:h.yaw,pitch:h.pitch,walking:walking&&!editing&&!settingsOpen,fly:noclip,avatar:config,variant:currentVariant,travelRevision:rev,portal:portalRequest(),floorNoclip:floorRequest(),running,life,viewMode,seat:seatRequest,feed:feedRequest,feedYaw,rocketAutoPaused:editing||fortuneOpen||questBagOpen||transitioning||!!floorFallState,rapidPaused:document.hidden||editing||settingsOpen||fortuneOpen||questBagOpen||transitioning||timeAffected()||deadUntil>Date.now()+clockOffset});
+  const r=await post('/api/presence-v2',{entry:worldEntry,cast:fieldCast,debrisAck,impactRev:fieldRev,damageBase,damageN:fieldDamage.length,landBase:soilBase,landN:soilN,after:afterEvent,ball:sentBall,snowOp:sentOp,curls:fingerData,turns:local.turns,launch,wrists,scoop:sentScoop,snowHand:packed?grabbing:null,svLip:Math.round(sv.mic*20)/20,svPose:sv.pose,svGrip:sv.hold,token,pos:pos.slice(),yaw:h.yaw,pitch:h.pitch,walking:walking&&!editing&&!settingsOpen,fly:noclip,avatar:config,variant:currentVariant,travelRevision:rev,portal:portalRequest(),floorNoclip:floorRequest(),running,life,viewMode,seat:seatRequest,feed:feedRequest,feedYaw,rocketAutoPaused:editing||fortuneOpen||questBagOpen||transitioning||!!floorFallState,rapidPaused:document.hidden||editing||settingsOpen||fortuneOpen||questBagOpen||transitioning||timeAffected()||deadUntil>Date.now()+clockOffset});
   if(authEpoch!==accountEpoch)return;
    if(typeof r.token!=='string'||!Array.isArray(r.players)||!validWorld(r.world))throw Error('invalid response');
   if(r.token!==sentToken){resetCombatState();resetTimeState();lastArrivalKey='';lastWorldKey='';latestServerTime=0;voiceClearLinks();life=0;rocketStamp=0;superGuardLocal=false;rocketNormalLocal=false;superAttackLocal=null;rapidOn=false;rapidPending=false;rapidStamp=0;rocketSlotsLocal=[];rocketStartsLocal=[];rocketAutoLocal=false;rocketAutoVisible=false;rocketOrbitLocal=30;rocketVolleyLocal=8;rocketVolleyConfiguredLocal=false;rocketRefillLocal='normal';abilityStamp=0;invincibleLocal=false;speedMultiplier=1;setMiniMap(false);setTeleport(false);setFly(false);setSecretMenu(false);}
