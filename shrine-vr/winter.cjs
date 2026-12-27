@@ -5,6 +5,7 @@ function season(now){
  return {year:d.getUTCFullYear(),open:d.getUTCMonth()===0&&d.getUTCDate()<=7};
 }
 function festival(db,online,reply,ability,save,inspect,control,ground=()=>0,rects=[]){
+ const impact=require('./impact.cjs')(rects,online,ground);
  const physics=require('./snowplay.cjs')(ground,rects,online);
  let saving=false,lastStore=0;
  function persist(now){
@@ -23,6 +24,7 @@ function festival(db,online,reply,ability,save,inspect,control,ground=()=>0,rect
    await sql('CREATE TABLE IF NOT EXISTS shrine_newyear (uid TEXT,year INTEGER,result TEXT NOT NULL,PRIMARY KEY(uid,year))');
    for(const row of (await sql('SELECT key,value FROM shrine_control')).rows){
     if(row.key.startsWith('block:'))blocked.add(row.key.slice(6));
+    if(row.key.startsWith('limit:')&&row.value==='1')impact.grants.add(row.key.slice(6));
     if(row.key==='snowballs')physics.load(row.value);
     if(row.key==='world')cfg={...cfg,...JSON.parse(row.value)};
    }
@@ -111,6 +113,12 @@ function festival(db,online,reply,ability,save,inspect,control,ground=()=>0,rect
    const data={weather,power,depth,hour,season,event:event===true,fight:fight===true,since:now};
    await sql("INSERT OR REPLACE INTO shrine_control(key,value) VALUES('world',?)",[JSON.stringify(data)]);cfg=data;
   }
+  if(s.op==='repair')impact.repair();
+  if(s.op==='limit'){
+   if(typeof s.uid!=='string'||typeof s.enabled!=='boolean'||!(await sql('SELECT id FROM shrine_accounts WHERE id=?',[s.uid])).rows.length)return fail(400,'対象を確認してください');
+   await sql('INSERT OR REPLACE INTO shrine_control(key,value) VALUES(?,?)',['limit:'+s.uid,s.enabled?'1':'0']);
+   if(s.enabled)impact.grants.add(s.uid);else impact.grants.delete(s.uid);
+  }
   const q=active(s.uid);
   if(s.op==='suspend'||s.op==='allow'){
    if(s.uid===id||typeof s.uid!=='string')return fail(400,'対象外です');
@@ -161,7 +169,7 @@ function festival(db,online,reply,ability,save,inspect,control,ground=()=>0,rect
   return ok({id,name:user.name,world:state(now),users:users.map(({id,name,year,profile_json,last_login,created_at})=>{
    const q=active(id);let data={};
    if(q)data=inspect(q);else try{data=stored(JSON.parse(profile_json))}catch{}
-   return {id,name,year,lastLogin:Number(last_login),created:Number(created_at),blocked:blocked.has(id),online:!!q,...data};
+   return {id,name,year,lastLogin:Number(last_login),created:Number(created_at),blocked:blocked.has(id),online:!!q,...data,limit:impact.grants.has(id)};
   })});
  }
  function sync(p,s,now){
@@ -198,9 +206,10 @@ function festival(db,online,reply,ability,save,inspect,control,ground=()=>0,rect
     }
    }
   }
+  const field=impact.sync(p,s,now);
   const play=physics.sync(p,s,now,world);p.ballRadius=play.radius;
   persist(now);
-  return {play,world,events:events.filter(e=>e.n>(s.after||0)||s.after>seq),seq};
+  return {field,play,world,events:events.filter(e=>e.n>(s.after||0)||s.after>seq),seq};
  }
  return {api,sync,init,admin,blocked};
 }

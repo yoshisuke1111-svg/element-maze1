@@ -34,7 +34,7 @@ details{border-top:1px solid #e1dbcc;padding:8px 0}summary{cursor:pointer;font-w
 <label><input type="checkbox" id="fight"> 雪合戦を全員に開放</label></div>
 <label><input type="checkbox" id="event"> 新春御神籤を開催（日本時間 1/1〜1/7）</label>
 <button type="submit">全員の世界に反映</button></form>
-<section><button style="float:right" id="reload">更新</button><h2>参拝者</h2><div id="counts"></div><small>緑は許可中。離席中に変更した権限は次のログインで反映されます。</small>
+<section><button style="float:right" id="reload">更新</button><h2>参拝者</h2><button type="button" id="repairWorld">境内を修復</button><div id="counts"></div><small>緑は許可中。離席中に変更した権限は次のログインで反映されます。</small>
 <div class="tools"><input type="search" id="search" placeholder="名前で検索" aria-label="名前で検索"><select id="filter" aria-label="表示対象"><option value="all">全員</option><option value="online">接続中</option><option value="offline">離席</option><option value="blocked">利用停止中</option><option value="drawn">新春くじ済</option></select><small id="matches"></small></div><div id="users"></div></section></div></main>
 <dialog id="resetDialog" aria-labelledby="resetTitle">
 <form id="resetForm" autocomplete="off">
@@ -74,7 +74,7 @@ async function run(op='list',extra={}){
  display(d.users);
  }catch{msg('接続を確認してください。再読み込みしてお試しください。')}
 }
-const labels={fly:'飛行',map:'地図',teleport:'転移',speed2:'移動速度 2倍',speed3:'移動速度 3倍',avatar:'専用アバター',invincible:'無敵',timeStop:'時止め',timeScale:'全体時間操作',timeIndividual:'個別時間操作',rocket:'ロケ花',rocketAutoDisplay:'フルオート表示',superGuard:'超ガード',attackRapid:'超攻撃・連射',attackVolley:'超攻撃・一斉',attackSurround:'超攻撃・包囲'};
+const labels={limit:'無下限',fly:'飛行',map:'地図',teleport:'転移',speed2:'移動速度 2倍',speed3:'移動速度 3倍',avatar:'専用アバター',invincible:'無敵',timeStop:'時止め',timeScale:'全体時間操作',timeIndividual:'個別時間操作',rocket:'ロケ花',rocketAutoDisplay:'フルオート表示',superGuard:'超ガード',attackRapid:'超攻撃・連射',attackVolley:'超攻撃・一斉',attackSurround:'超攻撃・包囲'};
 const places=['神社','旧境内','バックルーム','Fun!','通路','テスト部屋','モデル確認部屋','討伐拠点','討伐地'];
 function tag(parent,t,text,cls){
  const a=document.createElement(t);if(text!=null)a.textContent=text;if(cls)a.className=cls;parent.append(a);return a;
@@ -135,12 +135,12 @@ function display(users){
    }catch{note.textContent='通信に失敗しました。更新して確認してください。'}
    finally{working=false;list.inert=false}
   }
-  const abilities=fold(row,'個別権限　'+active.length+' / 16',u.id+'-a',first&&u.online&&users.length<=4);
-  const groups=[['移動・外見','fly','map','teleport','speed2','speed3','avatar'],['時間','timeStop','timeScale','timeIndividual'],['戦闘・ロケ花','invincible','rocket','rocketAutoDisplay','superGuard','attackRapid','attackVolley','attackSurround']];
+  const abilities=fold(row,'個別権限　'+active.length+' / 17',u.id+'-a',first&&u.online&&users.length<=4);
+  const groups=[['移動・外見','fly','map','teleport','speed2','speed3','avatar'],['時間','timeStop','timeScale','timeIndividual'],['戦闘・ロケ花','limit','invincible','rocket','rocketAutoDisplay','superGuard','attackRapid','attackVolley','attackSurround']];
   for(const [title,...keys] of groups){
    const group=tag(abilities,'div',null,'group');tag(group,'b',title);
    for(const k of keys){
-    const b=button(group,labels[k],()=>act('ability',{ability:k,enabled:!u[k]}),u[k]?'on':'');
+    const b=button(group,labels[k],()=>act(k==='limit'?'limit':'ability',{ability:k,enabled:!u[k]}),u[k]?'on':'');
     b.setAttribute('aria-pressed',String(!!u[k]));b.disabled=k==='avatar'&&!u.online&&!u.avatar;
    }
   }
@@ -228,5 +228,6 @@ el('settings').onsubmit=e=>{e.preventDefault();run('save',Object.fromEntries(['p
 if(location.pathname.startsWith('/subjugation')){document.querySelector('header a').href='/subjugation/';document.querySelector('header a').textContent='拠点へ戻る';el('settings').hidden=true;document.querySelector('h1').textContent='討伐依頼　利用者管理'}
 el('login').onsubmit=e=>{e.preventDefault();run('signin',{password:el('pass').value});el('pass').value=''};
 el('endSession').onclick=()=>run('signout');
+el('repairWorld').onclick=async()=>{if(confirm('全員の境内の破壊跡と飛行中の術をリセットしますか？'))await run('repair')};
 el('reload').onclick=()=>run('abilityList');run();
 </script></html>

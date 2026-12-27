@@ -47,6 +47,18 @@ async function test(){
  const ar=await presence(a.token,'shrine',aa,{snowOp:{kind:'throw',n:1},ball:[0,0,-1],turns:{left:[0,0,0,1],right:[1,1,1,1]},wrists:{left:[0.2,-.3,-.4],right:[100,0,0]}});
  assert.equal(ar.winter.play.ack,1);assert.ok(ar.winter.play.thrown,ar.winter.play.error);assert(ar.winter.play.balls.some(b=>b[0]===ar.winter.play.thrown));
  const br=await presence(b.token,'shrine',bb);assert(br.winter.play.balls.some(b=>b[0]===ar.winter.play.thrown));assert.deepEqual(br.players[0].turns,{left:[0,0,0,1]});assert(br.winter.events.some(e=>e.side));assert.deepEqual(br.players[0].wrists,{left:[0.2,-.3,-.4]});
+ const caster=result.users.find(u=>u.name==='alpha').id;
+ await send('winter',{op:'repair',token:a.token},401);
+ await send('winter',{op:'limit',uid:caster,enabled:true,token:a.token},401);
+ assert.equal(ar.winter.field.allow,false);
+ assert((await adm('limit',{uid:caster,enabled:true})).users.find(u=>u.id===caster).limit);
+ const shot=await presence(a.token,'shrine',ar,{cast:{n:1,k:'b'}});
+ assert.equal(shot.winter.field.shots[0].k,'b');
+ const peer=await presence(b.token,'shrine',br,{cast:{n:1,k:'p'}});
+ assert.equal(peer.winter.field.shots.length,1);assert.equal(peer.winter.field.allow,false);
+ await adm('repair');await adm('limit',{uid:caster,enabled:false});
+ const afterRepair=await presence(a.token,'shrine',shot,{cast:{n:2,k:'r'}});
+ assert.equal(afterRepair.winter.field.shots.length,0);assert.equal(afterRepair.winter.field.allow,false);
  const lottery=await Promise.all(Array.from({length:6},()=>send('winter',{op:'draw',token:a.token})));assert(lottery.every(l=>JSON.stringify(l)===JSON.stringify(lottery[0])));
  const uid=result.users.find(u=>u.name==='beta').id;
  assert((await adm('ability',{uid,ability:'fly'})).users.find(u=>u.id===uid).fly);
