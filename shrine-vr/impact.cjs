@@ -68,7 +68,7 @@ module.exports=function impact(rects,online,ground,hurt=()=>{},portals=[]){
    if(!eligible(q,now)||q.id===owner||q.id===skip)continue;
    const c=q.pos.slice();c[1]-=.68;
    const l=dist(c,p);if(l>r)continue;
-   hurt(q,Math.round(28*(1-l/r)),now);force(q,c.map((v,i)=>v-p[i]),Math.min(13,16*(1-l/r)+2),now,false);
+   hurt(q,Math.round(28*(1-l/r)),now);force(q,c.map((v,i)=>v-p[i]),36*(1-l/r)**1.3,now,false);
   }
  }
  function breakAround(p,r,k,now,dir,shot){
@@ -77,6 +77,8 @@ module.exports=function impact(rects,online,ground,hurt=()=>{},portals=[]){
    const x=Math.max(b.x-b.hx,Math.min(p[0],b.x+b.hx)),z=Math.max(b.z-b.hz,Math.min(p[2],b.z+b.hz));
    const d=len(x-p[0],z-p[2],Math.max(0,p[1]-b.top));
    if(d>=r)continue;
+   if(k==='p'&&shot?.origin&&(x-shot.origin[0])*dir[0]+(z-shot.origin[2])*dir[2]<-.25)continue;
+   if(k==='p'&&(x-p[0])*dir[0]+(z-p[2])*dir[2]>1.2)continue;
    const key=(b.root||[b.x,b.z]).slice(0,2).join(',');
    if(shot){shot.broken??=new Map();const last=shot.broken.get(key);if(last&&len(last[0]-x,last[1]-z)<r*1.25)continue}
    const sign=k==='b'?-1:1,aim=k==='p'?dir:[(x-p[0])*sign,0,(z-p[2])*sign];
@@ -84,11 +86,11 @@ module.exports=function impact(rects,online,ground,hurt=()=>{},portals=[]){
   }
  }
  function burst(a,now,skip){
-  wave(a.p,4.6,'r',now,a.owner,skip);breakAround(a.p,2.45,'r',now,a.d);
-  if(a.p[1]<1.8)dig(a.p,2.65,Math.min(1.55,1.65-.49*a.p[1]));
+  wave(a.p,24,'r',now,a.owner,skip);breakAround(a.p,8,'r',now,a.d);
+  if(a.p[1]<1.8)dig(a.p,5.5,Math.min(1.55,1.65-.49*a.p[1]));
  }
  function repair(now=0){if(now){if(!restoring)restoring=now+1650;shots.length=0;return;}
-  restoring=0;rigid.clear();patches.clear();brokenPortals.clear();
+  restoring=0;flights.clear();rigid.clear();patches.clear();brokenPortals.clear();
   rects.splice(0,rects.length,...original);digs.length=falls.length=waves.length=0;landRev++;damage.length=events.length=shots.length=0;revision++;
  }
  function split(b,p,r,dir,now,energy){
@@ -106,7 +108,7 @@ module.exports=function impact(rects,online,ground,hurt=()=>{},portals=[]){
    for(let t=.32;t<h*.78;t+=.44)parts.push({x:b.x+dx*t,z:b.z+dz*t,hx:b.hx*.69,hz:b.hz*.69,top:b.hx*1.35,log:true});
    damage.push({tree:true,root,parts,dx,dz,stump,at:now});
   }else{
-   const gap=Math.sqrt(Math.max(0,r*r-(y-1.04)**2));if(gap<.42)return false;
+   const gap=long<.52?Math.max(1.4,r):Math.sqrt(Math.max(0,r*r-(y-1.04)**2));if(gap<.42)return false;
    const lo=b[axis]-long,hi=b[axis]+long;
    for(const [a,c] of [[lo,Math.min(hi,center-gap*.8)],[Math.max(lo,center+gap*.8),hi]]){
     if(c-a>.05)parts.push({...b,root,[axis]:(a+c)/2,['h'+axis]:(c-a)/2});
@@ -123,39 +125,75 @@ module.exports=function impact(rects,online,ground,hurt=()=>{},portals=[]){
   rects.splice(rects.indexOf(b),1,...parts);revision++;return true;
  }
  const eligible=(q,now)=>q.variant===0&&q.ready&&q.pos&&!q.deadUntil&&now-q.seen<8000;
- function force(q,dir,v,now,direct=true){
+ const flights=new Map();
+ function launch(q,impulse,now){
   if(q.invincible||q.deadUntil||q.immuneUntil>now||!q.blastTotal)return;
-  const n=len(dir[0],dir[2])||1;
-  const impulse=[dir[0]/n*v,Math.min(5,v*.32),dir[2]/n*v];
-  q.blastTotal=add(q.blastTotal,impulse,1);q.stagger=now+Math.min(850,v*65);q.blastUntil=now+1800;q.seat=null;
-  if(direct&&v>=9){
-   const d=[dir[0]/n,0,dir[2]/n];
-   for(let t=.2;t<3.8;t+=.14){
-    const p=add(q.pos,d,t);p[1]-=.53;
-    const b=rects.find(b=>Math.abs(p[0]-b.x)<b.hx+.23&&Math.abs(p[2]-b.z)<b.hz+.23&&p[1]<b.top);
-    if(b){split(b,p,1.34,d,now,v/6);break}
+  let f=flights.get(q);
+  if(!f||f.epoch!==q.blastEpoch){q.landed=null;f={epoch:q.blastEpoch,p:q.pos.slice(),v:[0,0,0],at:now};flights.set(q,f)}
+  f.v=add(f.v,impulse,1);
+  const speed=len(...f.v);if(speed>52)f.v=f.v.map(x=>x*52/speed);
+  q.blastTotal=add(q.blastTotal,impulse,1);q.stagger=now+320;q.blastUntil=now+600;q.seat=null;
+ }
+ function force(q,dir,v,now){
+  const n=len(...dir)||1;
+  launch(q,[dir[0]*v/n,Math.max(-15,Math.min(14,dir[1]*v/n)),dir[2]*v/n],now);
+ }
+ function moveBodies(dt,now){
+  for(const [q,f] of flights){
+   if(!eligible(q,now)||q.invincible||q.blastEpoch!==f.epoch){flights.delete(q);continue}
+   const v=f.v,p=f.p;
+   const steps=Math.max(1,Math.ceil(len(...v)*dt/.16)),h=dt/steps;
+   for(let j=0;j<steps;j++){
+    v[1]-=9.81*h;
+    const a=add(p,v,h);
+    if(Math.abs(a[0])>68.9||a[2]<-68.9||a[2]>71.9){v[0]=v[2]=0;a[0]=p[0];a[2]=p[2]}
+    const b=rects.find(w=>a[1]-1.65<w.top-.04&&Math.abs(a[0]-w.x)<w.hx+.22&&Math.abs(a[2]-w.z)<w.hz+.22);
+    if(b){
+     const speed=len(v[0],v[2]),loss=10+Math.min(b.hx,b.hz)*24;
+     const hit=[a[0],Math.min(b.top,a[1]-.57),a[2]];
+     if(speed>loss&&split(b,hit,1.65,v,now,speed/7)){
+      const k=Math.sqrt(1-(loss/speed)**2)*.92;v[0]*=k;v[2]*=k;
+     }else{
+      if(speed>10)hurt(q,Math.min(28,speed*.65),now);
+      v[0]=v[2]=0;a[0]=p[0];a[2]=p[2];
+     }
+    }
+    const bed=floor(a[0],a[2])+1.65,contact=a[1]<=bed;
+    if(contact){
+     if(v[1]<-8){dig(a,1.15,Math.min(.65,-v[1]*.035));hurt(q,Math.min(20,-v[1]*.8),now)}
+     a[1]=bed;v[1]=v[1]<-5?-v[1]*.16:Math.max(0,v[1]);
+    }
+    const speed=len(v[0],v[2]),drag=Math.max(0,1-h*(.003*speed+(contact?8.6/Math.max(speed,.001):0)));
+    v[0]*=drag;v[2]*=drag;
+    for(let k=0;k<3;k++)p[k]=a[k];
+    if(q.deadUntil)break;
+   }
+   if(q.deadUntil){flights.delete(q);continue}
+   q.pos=p.slice();q.stagger=now+300;q.blastUntil=now+500;
+   if((len(...v)<.25&&p[1]<=floor(p[0],p[2])+1.66)||now-f.at>7000){
+    flights.delete(q);q.landed={p:p.slice(),epoch:f.epoch};q.stagger=now+180;
    }
   }
  }
  function advance(a,dt,now){
   if(a.end<=now)return false;
-  const blue=a.k==='b',purple=a.k==='p',r=purple?2.7:blue?6.2:.27;
+  const blue=a.k==='b',purple=a.k==='p',r=purple?8:blue?18:.27;
   if(!blue)a.p=add(a.p,a.d,dt*(purple?25:18));
   const p=a.p;
   if(a.k==='r'){
    const b=shots.find(b=>b.k==='b'&&b.end>now&&dist(b.p,p)<1.1);
-   if(b){b.end=0;a.k='p';a.end=now+1850;wave(p,3.4,'p',now,a.owner);return true}
+   if(b){b.end=0;a.k='p';a.origin=p.slice();a.end=now+8000;wave(p,3.4,'p',now,a.owner);return true}
   }
   if(Math.abs(p[0])>70||Math.abs(p[2])>70)return false;
   const bed=floor(p[0],p[2]);
-  if(blue)rigid.impulse(p,6.2,38,dt,true);
+  if(blue)rigid.impulse(p,18,46,dt,true);
   if(blue&&now>=(a.pulse||0)){
-   a.pulse=now+320;breakAround(p,2.15,'b',now,a.d,a);
-   if(p[1]<1.7)dig(p,2.25,Math.min(2,.5+depth(p[0],p[2])));
+   a.pulse=now+320;breakAround(p,6,'b',now,a.d,a);
+   if(p[1]<1.7)dig(p,4.5,Math.min(2,.5+depth(p[0],p[2])));
   }
-  if(purple&&(!a.last||dist(a.last,p)>.8)){
-   a.last=p.slice();rigid.impulse(p,3.2,7);breakAround(p,2.8,'p',now,a.d,a);
-   if(p[1]<2.1)dig(p,2.5,Math.min(2,2.18-p[1]));
+  if(purple&&(!a.last||dist(a.last,p)>1.45)){
+   a.last=p.slice();rigid.impulse(p,10,6);breakAround(p,8,'p',now,a.d,a);
+   if(p[1]<2.1)dig(p,7,Math.min(2,3.5-p[1]));
   }
   if(!blue&&!purple&&(p[1]<=bed+.26||rects.some(b=>len(Math.max(0,Math.abs(p[0]-b.x)-b.hx),Math.max(0,Math.abs(p[2]-b.z)-b.hz),Math.max(0,p[1]-b.top))<r))){
    burst(a,now);return false;
@@ -164,14 +202,17 @@ module.exports=function impact(rects,online,ground,hurt=()=>{},portals=[]){
   for(const q of online.values()){
    if(!eligible(q,now)||q.id===a.owner||a.hit.has(q.id))continue;
    const c=q.pos.slice();c[1]-=.65;const distance=dist(c,p);
+   if(purple&&a.origin&&c.reduce((n,x,i)=>n+(x-a.origin[i])*a.d[i],0)<-.25)continue;
    if(blue){
-    if(distance<r&&distance>.25&&!q.invincible&&q.blastTotal){
-     const v=Math.min(15,30*(1-distance/r))*dt;
-     q.blastTotal=add(q.blastTotal,p.map((x,i)=>x-c[i]),v/distance);
+    if(distance<r&&distance>.25&&!q.invincible&&!(q.immuneUntil>now)&&q.blastTotal){
+     const v=Math.min(42,52*(1-distance/r))*dt;
+     launch(q,p.map((x,i)=>(x-c[i])*v/distance),now);
      q.blastUntil=now+600;q.seat=null;if(distance<1.45&&now>(q.blueHurtAfter||0)){hurt(q,12,now);q.blueHurtAfter=now+450;q.stagger=now+350;}
     }
    }else if(len(c[0]-p[0],c[2]-p[2],Math.max(0,Math.abs(c[1]-p[1])-.58))<r+.32){
-    a.hit.add(q.id);hurt(q,purple?96:54,now);force(q,a.d,purple?13:11,now,purple);
+    a.hit.add(q.id);hurt(q,purple?96:54,now);const side=c.map((x,i)=>x-p[i]),along=side.reduce((u,x,i)=>u+x*a.d[i],0);
+    const radial=side.map((x,i)=>x-along*a.d[i]);
+    force(q,purple?a.d.map((x,i)=>x+radial[i]*.45):a.d,purple?39:46,now);
     if(!purple){burst(a,now,q.id);return false}
    }
   }
@@ -181,9 +222,10 @@ module.exports=function impact(rects,online,ground,hurt=()=>{},portals=[]){
   if(restoring&&now>=restoring)repair();
   const prev=revision,terrain=landRev;
   let t=Math.max(tick||now,now-2400);
-  while(!restoring&&t<now&&(shots.length||rigid.bodies.some(b=>!b.sleep))){const step=Math.min(12,now-t);t+=step;
+  while(!restoring&&t<now&&(shots.length||flights.size||rigid.bodies.some(b=>!b.sleep))){const step=Math.min(12,now-t);t+=step;
    if(t>now-500&&rigid.bodies.length)rigid.step(step/1000,t,online.values());
    for(let i=shots.length-1;i>=0;i--)if(!advance(shots[i],step/1000,t))shots.splice(i,1);
+   if(flights.size)moveBodies(step/1000,t);
   }tick=now;
   if(prev!==revision||terrain!==landRev){checkRoofs(now);rigid.invalidate()}
   const allow=grants.has(p.accountId),a=s.cast;
@@ -200,7 +242,7 @@ module.exports=function impact(rects,online,ground,hurt=()=>{},portals=[]){
       at=add(o,d,Math.max(.25,j-.3));break;
      }
     }
-    shots.push({id:++id,k,p:at,d,owner:p.id,hit:new Set(),end:now+(blue?4200:2000)});
+    shots.push({id:++id,k,p:at,d,origin:o,owner:p.id,hit:new Set(),end:now+(blue?4200:k==='p'?8000:3000)});
    }
   }
   const from=s.landBase===landRev-digs.length&&Number.isInteger(s.landN)&&s.landN>=0&&s.landN<=digs.length?s.landN:0;
@@ -215,7 +257,10 @@ module.exports=function impact(rects,online,ground,hurt=()=>{},portals=[]){
   }
   if(delta)for(const id of p.debrisCache.keys())if(!next.has(id))removed.push(id);
   p.debrisCache=next;p.debrisSeq=(p.debrisSeq||0)+1;
-  return {repairAt:restoring,portals:[...brokenPortals],rubble,removed,delta,debrisSeq:p.debrisSeq,damageBase:revision-damage.length-falls.length,start,landBase:landRev-digs.length,from,digs:digs.slice(from),falls,waves:waves.filter(w=>now-w.at<950),allow,ack:p.castN,revision,damage:s.impactRev===revision?undefined:damage.slice(start),shots:shots.filter(a=>a.end>now).map(({id,k,p,d,end})=>({id,k,p,d,end}))};
+  const f=flights.get(p);
+  const flight=f?{p:f.p.slice(),v:f.v.slice()}:p.landed&&p.landed.epoch===p.blastEpoch?{p:p.landed.p,v:[0,0,0],end:true}:null;
+  p.landed=null;
+  return {flight,repairAt:restoring,portals:[...brokenPortals],rubble,removed,delta,debrisSeq:p.debrisSeq,damageBase:revision-damage.length-falls.length,start,landBase:landRev-digs.length,from,digs:digs.slice(from),falls,waves:waves.filter(w=>now-w.at<950),allow,ack:p.castN,revision,damage:s.impactRev===revision?undefined:damage.slice(start),shots:shots.filter(a=>a.end>now).map(({id,k,p,d,end})=>({id,k,p,d,end}))};
  }
  return {sync,repair,grants,depth,falls,floor,portalBroken:id=>brokenPortals.has(id),rigid};
 };
