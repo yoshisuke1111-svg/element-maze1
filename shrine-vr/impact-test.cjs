@@ -8,7 +8,7 @@ assert.equal(cast(1000,'p').shots.length,0);
 g.grants.add('a');cast(1100,'p');const f=cast(1600);
 assert.equal(f.damage.length,2);assert.equal(f.damage[1].stump,0);assert.equal(f.damage[0].parts.length,2);
 g.repair();assert.deepEqual(rects,[wall,tree]);
-rects.splice(0);cast(3200,'b');cast(4000,'r');assert.deepEqual(cast(4300).shots.map(a=>a.k),['p']);
+rects.splice(0);cast(3200,'b');cast(4000,'r');assert.deepEqual(cast(4650).shots.map(a=>a.k),['p']);
 g.repair();
 const q={...p,id:'two',accountId:'b',pos:[0,1.65,-1.6],blastTotal:[0,0,0],seen:5100};
 online.set(2,q);cast(5100,'r');assert.equal(cast(5400).damage.length,2);assert(q.blastTotal[2]<-8);
@@ -22,9 +22,9 @@ console.log('PASS: grant, purple wall penetration, uprooting, repair, fusion, kn
  assert(after.falls.some(a=>a.i===5));assert(after.waves.length);room.repair();
  assert.equal(poles.length,2);assert.equal(room.falls.length,0);
  p.pos=[0,1.65,20];p.pitch=-1.36;sim(10400,'p');const shot=sim(10800);
- assert(shot.digs.length);assert(shot.digs.every(d=>d[3]<=2));
+ assert(shot.digs.length);assert(shot.digs.every(d=>d[3]<=4));
  const sync=room.sync(p,{landBase:shot.landBase,landN:shot.digs.length},10800);
- assert.equal(sync.digs.length,0);assert(room.depth(0,19.55)>1.85);
+ assert.equal(sync.digs.length,0);assert(room.depth(0,19.55)>3.8);
  room.repair();assert.equal(room.depth(0,19.55),0);
  console.log('PASS: roof collapse, blast wave, depth cap, terrain delta and restoration');
 }
@@ -39,4 +39,17 @@ console.log('PASS: grant, purple wall penetration, uprooting, repair, fusion, kn
  assert.equal(rest.start,first.damage.length);
  room.repair();assert.equal(posts.length,70);
  console.log('PASS: 70 supports, incremental sync, restore');
+}
+{
+ const root={x:1,z:-10,hx:.3066,hz:.3066,top:3.886};
+ const player={...p,pos:[0,1.65,0],seen:20000,pitch:0};
+ const rects=[root],g=impact(rects,new Map([[1,player]]),()=>0);g.grants.add('a');
+ const at=g.sync(player,{cast:{k:'b',n:++seq}},20000).shots[0].p;
+ assert.equal(at[2],-10);
+ for(let i=1;i<16;i++)g.sync(player,{},20000+i*180);
+ assert.equal(g.floor(0,-10),-4);
+ const logs=rects.filter(b=>b.log);assert(logs.length>3);
+ for(const b of logs)assert(Math.abs(b.top-g.floor(b.x,b.z)-b.height)<.0001);
+ g.repair();assert.equal(g.floor(0,-10),0);assert.deepEqual(rects,[root]);
+ console.log('PASS: 10m blue, excavation, log contact, restoration');
 }

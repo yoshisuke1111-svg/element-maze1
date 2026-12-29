@@ -24,6 +24,7 @@ module.exports=function snowPlay(ground,rects,online,impact){
    if(b.y+h>top-.31&&b.y-h<top)return [top,.31,z];
   }
   for(const [x,z] of gates){
+   if(impact?.gateDown?.(x,z))continue;
    const a=Math.abs(b.x-x),c=Math.abs(b.z-z);
    if(a>3.37+b.r||c>.44+b.r)continue;
    const top=4.71+.38*(a/3.37)**4;

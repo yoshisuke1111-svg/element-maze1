@@ -1258,7 +1258,7 @@ function canopy(a,x,z){
  const top=Math.max(a.base+a.rise*(1-t)**1.45+.18*t**9+.22*u**8+.085,Math.abs(z-a.z)<=.17?a.base+a.rise+.28:0);
  if(!a.drop)return top;
  const h=a.rubble;
- return top+(h.bottom+.16+(top-a.base)*.18-top)*a.drop;
+ return top+(h.bottom-pitDepth(x,z)+.16+(top-a.base)*.18-top)*a.drop;
 }
 function gateTop(dx){return 4.71+.38*(Math.abs(dx)/3.37)**4}
 function overhead(x,y,z,r){
@@ -1268,6 +1268,7 @@ function overhead(x,y,z,r){
   if(a.drop!==1&&y+r>h-.31&&y-r<h-.036)return true;
  }
  for(const [gx,gz] of gateSites){
+  if(fallenGates.has(groveKey(gx,gz)))continue;
   const dx=Math.abs(x-gx),dz=Math.abs(z-gz);
   if(dz>.44+r||dx>3.37+r)continue;
   if(y+r>gateTop(dx)-.3&&y-r<gateTop(dx)-.036)return true;
@@ -1286,6 +1287,7 @@ function sheltered(x,y,z,wx,wz){
   if(y<=canopy(a,x-wx*f,z-wz*f))return true;
  }
  for(const [gx,gz] of gateSites){
+  if(fallenGates.has(groveKey(gx,gz)))continue;
   const f=clamp((4.6-y)*.4,0,1),dx=x-gx-wx*f,dz=z-gz-wz*f;
   if(Math.abs(dx)<=3.37&&Math.abs(dz)<=.44&&y<=gateTop(dx))return true;
  }
@@ -1983,7 +1985,7 @@ const soilUniform={value:null},dugUniform={value:0};
 function pitDepth(x,z){
  if(!soilN||currentVariant!==0||Math.abs(x)>=70||Math.abs(z)>=70)return 0;
  const a=x*4+280,b=z*4+280,i=Math.floor(a),j=Math.floor(b),u=a-i,v=b-j,k=i+j*561;
- return ((soilMap[k]*(1-u)+soilMap[k+1]*u)*(1-v)+(soilMap[k+561]*(1-u)+soilMap[k+562]*u)*v)*2/255;
+ return ((soilMap[k]*(1-u)+soilMap[k+1]*u)*(1-v)+(soilMap[k+561]*(1-u)+soilMap[k+562]*u)*v)*4/255;
 }
 function terrainUpdate(f){
  if(!f.digs)return;
@@ -1999,7 +2001,7 @@ function terrainUpdate(f){
   for(let j=Math.max(0,Math.floor(280+(z-r)*4));j<=Math.min(560,280+(z+r)*4);j++){
    const a=1-((i/4-70-x)**2+(j/4-70-z)**2)/(r*r);
    if(a<=0)continue;
-   const k=i+j*561,n=Math.min(255,Math.round(h*a*a*127.5));if(n<=soilMap[k])continue;
+   const k=i+j*561,n=Math.min(255,Math.round(h*a*a*63.75));if(n<=soilMap[k])continue;
    soilMap[k]=n;
    for(const A of [i-1,i])for(const B of [j-1,j])if(A>=0&&B>=0&&A<560&&B<560)dirty.add((A>>4)+35*(B>>4));
   }
@@ -2037,7 +2039,7 @@ function dropRoof(a,f,t){
    const X=part.rest[j],Y=part.rest[j+1],Z=part.rest[j+2];
    const u=(X+cx-a.x)/a.w,v=(Z+cz-a.z)/a.depth;
    const fall=t?clamp(t+t*(1-t)*1.8*(u*f.dx+v*f.dz),0,1):0;
-   const y=t?f.bottom+(Y-a.base)*.18+.08+.07*Math.sin(19*u+25*v):Y;
+   const y=t?f.bottom-pitDepth(X+cx,Z+cz)+(Y-a.base)*.18+.08+.07*Math.sin(19*u+25*v):Y;
    p.setY(i,Y+(y-Y)*fall);
   }
   p.needsUpdate=true;g.computeBoundingSphere();
@@ -2077,6 +2079,25 @@ const grove=new Map(),fieldMeshes=new Map(),fieldMarks=[],fieldChips=[],fieldCol
 let fieldGestures=true;
 let fieldRev=null,fieldDamage=[],fieldOn=false,fieldCast=null,fieldSeq=Date.now(),fieldBusy=0,fieldLock=0,fieldPose='',fieldSince=0,fieldFired='',fieldRoot,fieldHud,fieldStatus;
 const groveKey=(x,z)=>x.toFixed(3)+','+z.toFixed(3);
+const crossbars=[],fallenGates=new Set();
+function syncCrossbars(){
+ fallenGates.clear();
+ for(const a of crossbars){
+  const down=[-1,1].every(side=>fieldDamage.some(h=>!h.tree&&Math.abs(h.root[0]-a.x-side*2.35)<.01&&Math.abs(h.root[1]-a.z)<.01&&!h.parts.length));
+  if(down)fallenGates.add(groveKey(a.x,a.z));
+  if(!down&&!a.down)continue;
+  a.down=down;
+  for(const part of a.parts){
+   const {g,start,end,cx,cz}=part,p=g.attributes.position;
+   part.rest??=p.array.slice(start*3,end*3);
+   for(let i=start,j=0;i<end;i++,j+=3){
+    const X=part.rest[j],Y=part.rest[j+1],Z=part.rest[j+2];
+    p.setXYZ(i,X,down?floorHeight(X+cx,Z+cz)+.06+(Y-3.1)*.18:Y,Z);
+   }
+   p.needsUpdate=true;g.computeBoundingSphere()
+  }
+ }
+}
 function requestField(k){
  if(!fieldOn||fieldCast||currentVariant!==0||!readyMode()||timeLocked()||performance.now()<Math.max(fieldBusy,fieldLock)||!sv.entered||document.hidden||packed)return;
  fieldCast={n:++fieldSeq,k};fieldBusy=performance.now()+(k==='p'?1800:660);wakeSnowPoll();
@@ -2114,19 +2135,32 @@ function fieldSolids(){
  return list;
 }
 function bendGrove(t,f){
- const {root:[x,z,r],dx,dz,stump}=t,tree=grove.get(groveKey(x,z));if(!tree)return;
- const a=f*1.50,s=Math.sin(a),c=Math.cos(a);
+ const {root:[x,z,r],dx,dz,stump}=t;
+ const tree=grove.get(groveKey(x,z))||Array.from(grove.values()).find(a=>Math.abs(a.x-x)+Math.abs(a.z-z)<.002);
+ if(!tree)return;
+ const angle=f*Math.PI*.5,s=Math.sin(angle),c=Math.cos(angle);
+ const bed=floorHeight(x,z);
+ if(stump&&f&&!tree.stump){
+  tree.stump=new THREE.Mesh(new THREE.CylinderGeometry(r*.75,r,stump,9),new THREE.MeshLambertMaterial({color:0x71523b}));
+  fieldRoot.add(tree.stump)
+ }
+ if(tree.stump){
+  if(!f){disposeField(tree.stump);tree.stump=null}
+  else tree.stump.position.set(x,bed+stump/2,z)
+ }
  for(const part of tree.parts){
   const {g,cx,cz,start,end}=part,p=g.attributes.position;
-  if(!part.rest)part.rest=p.array.slice(start*3,end*3);
+  part.rest??=p.array.slice(start*3,end*3);
   for(let i=start,j=0;i<end;i++,j+=3){
    const X=part.rest[j],Y=part.rest[j+1],Z=part.rest[j+2];
-   if(Y<stump)continue;
-   const u=(X+cx-x)*dx+(Z+cz-z)*dz,v=Y-stump;
-   const shift=u*(c-1)+v*s;
-   p.setXYZ(i,X+dx*shift,stump+v*c-u*s+f*(stump?-.28:r*.92),Z+dz*shift);
+   if(!f){p.setXYZ(i,X,Y,Z);continue}
+   const u=(X+cx-x)*dx+(Z+cz-z)*dz,v=Math.max(0,Y-stump);
+   const shift=u*(c-1)+v*s,xx=X+dx*shift,zz=Z+dz*shift;
+   const h=floorHeight(xx+cx,zz+cz);
+   const base=bed+(h-bed)*s*s+stump*c+r*.66*s;
+   p.setXYZ(i,xx,Math.max(h+.012,base+v*c-u*s),zz);
   }
-  p.needsUpdate=true;g.computeBoundingSphere();
+  p.needsUpdate=true;g.computeBoundingSphere()
  }
 }
 function scarWalls(hits){
@@ -2140,7 +2174,7 @@ function scarWalls(hits){
   const bounds=cuts.map(h=>new THREE.Vector4(...(h.source||h.root).slice(0,4)));
   const axes=cuts.map(h=>h.axis==='x'?1:0);
   const posts=cuts.filter(h=>h.source&&Math.max(h.source[2],h.source[3])<.52&&!h.parts.length);
-  const shafts=posts.map(h=>new THREE.Vector4(h.source[0],h.source[1],Math.max(h.source[2],h.source[3])+.06,h.source[4]+.12));
+  const shafts=posts.map(h=>new THREE.Vector4(h.source[0],h.source[1],Math.max(h.source[2],h.source[3])+.15,h.source[4]+.12));
   mat.customProgramCacheKey=()=>base.customProgramCacheKey()+'-breach'+holes.length+'-'+shafts.length;
   mat.onBeforeCompile=shader=>{
    base.onBeforeCompile(shader);
@@ -2213,7 +2247,54 @@ function drawRubble(dt,t){
  rubbleBatch.count=count;
  if(count){rubbleBatch.instanceMatrix.needsUpdate=true;rubbleBatch.instanceColor.needsUpdate=true}
 }
+function blueOrb(){
+ const T=THREE,age={value:0};
+ const core=new T.Mesh(new T.SphereGeometry(.82,24,16),new T.ShaderMaterial({
+  uniforms:{age},
+  vertexShader:`varying vec3 P,N,V;
+   void main(){
+    P=position;N=normalMatrix*normal;
+    vec4 eye=modelViewMatrix*vec4(position,1.);
+    V=-eye.xyz;gl_Position=projectionMatrix*eye;
+   }`,
+  fragmentShader:`varying vec3 P,N,V;uniform float age;
+   void main(){
+    float rim=pow(1.-clamp(dot(normalize(N),normalize(V)),0.,1.),2.);
+    vec3 q=normalize(P);
+    float w=sin(10.*q.y+4.*sin(q.x*3.+age*2.)+3.*cos(q.z*4.-age*2.3));
+    float filament=pow(.5+.5*w,7.);
+    vec3 col=mix(vec3(.003,.014,.09),vec3(.008,.19,.95),.27+.5*filament);
+    gl_FragColor=vec4(col+vec3(.43,1.1,1.5)*(rim*1.6+filament*.24),1.);
+   }`
+ }));
+ // Six oblique streams wind inward in world space, behind and in front of the core.
+ const coords=[],indices=[],steps=quality==='low'?30:54;
+ for(let i=0;i<6;i++)for(let j=0;j<=steps;j++){
+  const k=coords.length/3;
+  for(const side of [-1,1])coords.push(j/steps,i,side);
+  if(j<steps)indices.push(k,k+1,k+2,k+1,k+3,k+2)
+ }
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(coords,3));g.setIndex(indices);
+ g.boundingSphere=new T.Sphere(new T.Vector3(),2.9);
+ const streams=new T.Mesh(g,new T.ShaderMaterial({uniforms:{age},side:T.DoubleSide,transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+  vertexShader:`uniform float age;varying float intensity;
+   void main(){
+    float u=position.x,i=position.y;
+    float a=i*2.4+u*6.4+age*(1.6+i*.11);
+    float tilt=.44+.38*i+.25*sin(age+i);
+    float r=.78+1.88*u*u+position.z*(.048+.08*u)*sin(3.14159*u);
+    vec3 p=r*vec3(cos(a),sin(a)*cos(tilt),sin(a)*sin(tilt));
+    p.y+=.17*sin(3.*a+i)*u;
+    intensity=(1.-u)*(.38+.62*pow(.5+.5*cos(u*19.+age*7.+i),3.));
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+   }`,
+  fragmentShader:`varying float intensity;
+   void main(){gl_FragColor=vec4(.18,.71,1.,intensity);}`
+ }));
+ core.add(streams);return core;
+}
 function fieldOrb(k){
+ if(k==='b')return blueOrb();
  const T=THREE,mode=k==='b'?0:k==='r'?1:2;
  const mat=new T.ShaderMaterial({
   transparent:true,depthWrite:false,uniforms:{age:{value:0},mode:{value:mode}},
@@ -2255,6 +2336,7 @@ function receiveField(f){
  if(!f){debrisAck=null;debrisMaps.clear();selfCoat=0;fieldOn=false;fieldCast=null;fieldRev=null;for(const o of fieldMeshes.values())disposeField(o.m);fieldMeshes.clear();return}
  rebuildRubble(f);
  brokenPortals.clear();for(const id of f.portals||[])brokenPortals.add(id);
+ const soilChanged=f.landBase!==soilBase||!!f.digs?.length;
  structureUpdate(f,Date.now()+clockOffset);fieldOn=f.allow;
  if(!fieldOn||fieldCast?.n===f.ack)fieldCast=null;
  const now=Date.now()+clockOffset;
@@ -2270,6 +2352,14 @@ function receiveField(f){
    if(t.tree){t.done=now-t.at>1350;if(t.done)bendGrove(t,1)}
   }
   if(!fieldDamage.length)fieldMarks.length=0;
+ }
+ if(f.damage||soilChanged){
+  syncCrossbars();
+  if(soilChanged)for(const a of fallList)if(a.drop===1)dropRoof(a,a.rubble,1);
+  for(const t of fieldDamage)if(t.tree){
+   for(const b of t.parts)if(b.log&&b.height)b.top=floorHeight(b.x,b.z)+b.height;
+   if(soilChanged&&t.done&&(!f.digs?.length||f.digs.some(([x,z,r])=>Math.hypot(t.root[0]-x,t.root[1]-z)<r+t.root[4]*2.2)))bendGrove(t,1)
+  }
  }
  const T=THREE,seen=new Set();
  for(const a of f.shots){
@@ -2305,6 +2395,7 @@ function fieldFrame(dt){
  for(const o of fieldMeshes.values()){
   const step=Math.min(dt,o.left);o.left-=step;o.target.addScaledVector(o.v,step);
   o.m.position.lerp(o.target,1-Math.exp(-dt*29));o.m.material.uniforms.age.value+=dt;
+  if(o.k==='b'){o.m.rotation.y+=dt*1.35;o.m.rotation.z+=dt*.57}
  }
  for(const t of fieldDamage)if(t.tree&&!t.done){
   const f=clamp((Date.now()+clockOffset-t.at)/1300,0,1);bendGrove(t,f*f*(2-f));t.done=f>=1;
@@ -2501,12 +2592,13 @@ for(const x of [-2.49,2.49])for(let z=-8;z<19;z+=1.1)box(x,.08,z,.22,.15,1.07,'9
 // vermilion torii, curved black-capped top crossbeam.
 const red='a33d32',redlit='b64e3f',dark='343b3b',wood='694737',cream='e3d9bd';
 function torii(x,z){gateSites.push([x,z]);for(const side of [-1,1]){let xx=x+side*2.35;tube([xx,.1,z],[xx-side*.16,4.65,z],.26,.22,redlit,12);tube([xx,.05,z],[xx,.69,z],.34,.30,dark,12);block(xx,z,.33,.33,4.65);}
+ const bar={x,z,start:data.length,parts:[]};crossbars.push(bar);(data.trees??=[]).push(bar);
  box(x,3.25,z,6.04,.28,.37,red);box(x,4.31,z,5.82,.30,.53,redlit);box(x,3.77,z,.56,1.05,.21,'6e342b');box(x,3.75,z+.13,.42,.65,.065,'a78b50');for(let i=0;i<25;i++){let xx=-3.37+i*6.74/25,xx2=-3.37+(i+1)*6.74/25,y1=4.58+.38*Math.pow(Math.abs(xx)/3.37,4),y2=4.58+.38*Math.pow(Math.abs(xx2)/3.37,4),c=x+(xx+xx2)/2;// Adjacent roof-core segments meet edge-to-edge instead of overlapping.
  let A=[x+xx,y1-.12,z-.375],B=[x+xx2,y2-.12,z-.375],C=[x+xx2,y2+.12,z-.375],E=[x+xx,y1+.12,z-.375];
  let F=[A[0],A[1],z+.375],G=[B[0],B[1],z+.375],H=[C[0],C[1],z+.375],I=[E[0],E[1],z+.375];
  quad(A,B,C,E,redlit);quad(F,I,H,G,redlit);quad(A,F,G,B,redlit);
  if(i===0)quad(A,E,I,F,redlit);if(i===24)quad(B,G,H,C,redlit);
- let a=[x+xx,y1+.13,z-.44],b=[x+xx2,y2+.13,z-.44],d=[x+xx,y1+.13,z+.44],cc=[x+xx2,y2+.13,z+.44];quad(a,d,cc,b,dark,Y);quad(d,[d[0],d[1]-.12,d[2]], [cc[0],cc[1]-.12,cc[2]],cc,dark);quad(a,b,[b[0],b[1]-.12,b[2]],[a[0],a[1]-.12,a[2]],dark);}}
+ let a=[x+xx,y1+.13,z-.44],b=[x+xx2,y2+.13,z-.44],d=[x+xx,y1+.13,z+.44],cc=[x+xx2,y2+.13,z+.44];quad(a,d,cc,b,dark,Y);quad(d,[d[0],d[1]-.12,d[2]], [cc[0],cc[1]-.12,cc[2]],cc,dark);quad(a,b,[b[0],b[1]-.12,b[2]],[a[0],a[1]-.12,a[2]],dark);}bar.end=data.length;}
 torii(0,8.5);
 // Main sanctuary, based on the atmosphere of a mountain shrine rather than a copied model.
 const shrineGeoStart=data.length,shrineSolidStart=solids.length,shrineRoofStart=roofSurfaces.length;
@@ -2665,7 +2757,7 @@ function tree(x,z,h,cherry=false,species='auto',special=false){
  const cedar=species==='cedar'||!cherry&&species==='auto'&&pr()<.53,bark=cherry?'716052':cedar?'77634c':'736350';
  const a=[x,0,z],b=[x+pp(-.27,.27),h*.46,z+pp(-.27,.27)],top=[x+pp(-.34,.34),h*.84,z+pp(-.34,.34)];
  for(let i=0;i<4;i++){const t=i*2.39996,rr=h*.12;disk(x+Math.cos(t)*rr,z+Math.sin(t)*rr,h*.12*pp(.75,1.3),h*.10*pp(.8,1.2),pc(['465936','50643b','596a41']),.012+i*.0005,7);}
- const record={start:data.length,parts:[]};grove.set(groveKey(x,z),record);
+ const record={x,z,start:data.length,parts:[]};grove.set(groveKey(x,z),record);
  (data.trees??=[]).push(record);
  for(let i=0;i<5;i++){const t=i*2*PI/5+pp(-.23,.23),rr=r*pp(2,3.3);tube([x,.27,z],[x+Math.cos(t)*rr,.025,z+Math.sin(t)*rr],r*.43,.018,bark,5);}
  tube(a,[x,.38,z],r*1.28,r*.94,bark,9);tube([x,.38,z],b,r*.94,r*.64,bark,9);tube(b,top,r*.64,r*.13,bark,7);
@@ -3356,6 +3448,7 @@ function surfaceHeight(x,z,limit=Infinity){
   const h=canopy(a,x,z);if(h<=limit||a.drop===1&&Number.isFinite(h))y=Math.max(y,h);
  }
  if(currentVariant===0)for(const [gx,gz] of gateSites){
+  if(fallenGates.has(groveKey(gx,gz)))continue;
   const dx=Math.abs(x-gx),dz=Math.abs(z-gz),h=gateTop(dx);
   if(dx<=3.37&&dz<=.44&&h<=limit)y=Math.max(y,h);
   if(dx<=3.02&&dz<=.185&&3.39<=limit)y=Math.max(y,3.39);
